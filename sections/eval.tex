@@ -246,6 +246,8 @@ Table~\ref{tab:fastpath} lists the services measured this way, each over five pa
 On the requests the component serves, throughput reaches 1.44 to 14.0 times Native.
 % 在组件所服务的请求上，吞吐达到 Native 的 1.44 到 14.0 倍。
 A second set of DNS runs, with sixteen client connections and the DNS service alone in its window, measures Native at 10--26 thousand queries per second and the components at 0.76 times that for Unbound and 0.45 times for BIND, with median latency of 0.005--0.019~ms against 0.14--0.24~ms, p99 of 0.1--1.5~ms against 0.6--5~ms, and the guest 70--85\% idle in the component windows.
+A version that leaves one query per 50~ms on each connection to the service, which answers it and restarts its idle timers, runs at 1.23 times Native for Unbound and 1.32 times for BIND under the same protocol (14,733 against 13,125 and 15,687 against 11,884 queries per second), with all sixteen connections open and zero lost queries in all twenty windows.
+% 另一个版本在每条连接上每 50~ms 留一个查询给服务本身，由服务回答并重置自己的空闲计时器；在同样的协议下，它的吞吐是 Native 的 1.23 倍（Unbound）和 1.32 倍（BIND）（每秒 14,733 对 13,125、15,687 对 11,884 个查询），二十个窗口中十六条连接全部保持，丢失查询为零。
 % 第二组 DNS 实验用十六条客户端连接、窗口中只运行 DNS 服务，测得 Native 每秒 1 万到 2.6 万个查询，组件为其 0.76 倍（Unbound）和 0.45 倍（BIND），中位延迟为 0.005--0.019~ms 对 0.14--0.24~ms，p99 为 0.1--1.5~ms 对 0.6--5~ms，组件窗口中客体有 70--85\% 的时间空闲。
 The rows also carry their costs: in the trusted runs Unbound and BIND each lose one query and the service beside BIND runs 10.3\% slower, and a Memcached component that passes requests to the application after the first write costs 3.6--16.3\% across write ratios.
 % 这些行也列出了代价：在 trusted 运行中，Unbound 和 BIND 各丢失一个查询，BIND 旁边的服务慢了 10.3\%；Memcached 组件在第一次写入后把请求交给应用处理，在不同写比例下代价为 3.6--16.3\%。
@@ -272,15 +274,15 @@ The fast path's own code thus carries the verifier's guarantee under the options
 \toprule
 Service & Trusted & Verified & Costs and failures\\
 \midrule
-BIND & 11.1$\times$ & 14.0$\times$ & 0 lost; peer $-$10.3\%; alone 0.45$\times$\\
-Unbound & 8.0$\times$ & 11.6$\times$ & 0 lost (verified); alone 0.76$\times$\\
+BIND & 11.1$\times$ & 14.0$\times$ & 0 lost; peer $-$10.3\%; alone 0.45$\times$, 1.32$\times$ with heartbeat\\
+Unbound & 8.0$\times$ & 11.6$\times$ & 0 lost (verified); alone 0.76$\times$, 1.23$\times$ with heartbeat\\
 Apache & 7.2$\times$ & 11.0$\times$ & peer +97.7\% (trusted)\\
 Memcached GET & 2.2$\times$ & 2.9$\times$ & 0 misses\\
 HAProxy & 1.44$\times$ & 0.57$\times$ & verified: after the lease fix, alone\\
 Redis GET & 2.4$\times$ & 2.5$\times$ & first version 1.08$\times$; verified p99 0.58--0.85~ms\\
 \bottomrule
 \end{tabular}
-\caption{Application fast paths. Each fast path is a component scoped to one service. The table reports median paired Native+component over Native throughput ratios on the requests the component serves, with five pairs per cohort; ``alone'' is the second DNS set with sixteen connections and the DNS service alone in its window. Each cohort ran once.}
+\caption{Application fast paths. Each fast path is a component scoped to one service. The table reports median paired Native+component over Native throughput ratios on the requests the component serves, with five pairs per cohort; ``alone'' is the second DNS set with sixteen connections and the DNS service alone in its window; ``with heartbeat'' is the version that leaves one query per 50~ms on each connection to the service. Each cohort ran once.}
 % 表注：应用快路径。每个快路径都是只作用于一个服务的组件。表中给出组件所服务请求上"Native 加组件"与 Native 的配对吞吐比中位数，每组五对；"alone"是第二组 DNS 实验，用十六条连接、窗口中只运行 DNS 服务。每组实验运行一次。
 \label{tab:fastpath}
 \end{table}
@@ -380,5 +382,5 @@ With a verified fixed \texttt{clone\_mnt}, an upstream mount test passes 6 of 6 
 
 Shared state couples the services that use it: machine-wide direct queueing raises PostgreSQL and nginx and lowers Redis in both concurrent runs, per-service wakeup versions record gains of up to 477.9\%, and a fast path can slow its neighbour, as BIND's does by 10.3\%.
 % 共享状态把使用它的服务联系在一起：在两次同时运行中，整机直接入队都提高了 PostgreSQL 和 nginx、降低了 Redis；按服务的唤醒版本记录到最高 477.9\% 的收益；快路径也可能拖慢邻居，例如 BIND 的快路径让邻居慢了 10.3\%。
-In answer to RQ5, fast paths scoped to one service reach 1.44 to 14.0 times Native throughput with an nginx neighbour under wrk load (4 threads, 32 connections), with five services keeping their gains in the verified tier; alone, Apache reaches 13.45 times, the DNS components run at 0.45--0.76 times with median latency below 0.02~ms, and the HAProxy relay at 0.57 times; the case studies select kernel code per process, per request and per container, and scoped publication measures each service's change, including its effect on the services beside it, on the running system.
-% 对 RQ5 的回答：在旁边的 nginx 承受 wrk 负载（4 线程、32 连接）时，只作用于一个服务的快路径让吞吐达到 Native 的 1.44 到 14.0 倍，五个服务在 verified 层级保持了收益；单独运行时，Apache 达到 13.45 倍，DNS 组件为 0.45--0.76 倍且中位延迟低于 0.02~ms，HAProxy 转发组件为 0.57 倍；案例研究按进程、按请求和按容器选择内核代码，而按作用域发布可以在运行中的系统上测出每个服务的变化，包括它对旁边服务的影响。
+In answer to RQ5, fast paths scoped to one service reach 1.44 to 14.0 times Native throughput with an nginx neighbour under wrk load (4 threads, 32 connections), with five services keeping their gains in the verified tier; alone, Apache reaches 13.45 times, the DNS components run at 0.45--0.76 times with median latency below 0.02~ms and at 1.23--1.32 times with the heartbeat version, and the HAProxy relay at 0.57 times; the case studies select kernel code per process, per request and per container, and scoped publication measures each service's change, including its effect on the services beside it, on the running system.
+% 对 RQ5 的回答：在旁边的 nginx 承受 wrk 负载（4 线程、32 连接）时，只作用于一个服务的快路径让吞吐达到 Native 的 1.44 到 14.0 倍，五个服务在 verified 层级保持了收益；单独运行时，Apache 达到 13.45 倍，DNS 组件为 0.45--0.76 倍且中位延迟低于 0.02~ms，带心跳的版本为 1.23--1.32 倍，HAProxy 转发组件为 0.57 倍；案例研究按进程、按请求和按容器选择内核代码，而按作用域发布可以在运行中的系统上测出每个服务的变化，包括它对旁边服务的影响。
