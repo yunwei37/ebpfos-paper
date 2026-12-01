@@ -69,8 +69,10 @@ A Lean model of the running mixed-version system states four guarantees: every o
 
 We evaluate \sys{} on Linux 7.1.8 in KVM, measuring cost as the linked image against the native build of the same source, and component effects as that native build against itself plus one component.
 % 我们在 KVM 中基于 Linux 7.1.8 评估 \sys{}：开销用链接后的镜像与同一源码的原生编译版对比，组件的效果用原生编译版与"原生编译版加一个组件"对比。
-In the isolation configuration, \RfourRunning{} of \RfourDefinitions{} functions run as eBPF from boot, \RfourVerified{} (\RfourVerifiedShare{}) verify, and \RfourLiveReplaceable{} (\RfourLiveShare{}) can each be replaced and restored in the running kernel; (\S\ref{sec:eval-coverage}); applications run at \RealRedisGetCost{}--\RealNginxCost{} times the native build's cost (\S\ref{sec:eval-perf}).
-% 在隔离配置中，\RfourDefinitions{} 个函数里有 \RfourRunning{} 个从启动起以 eBPF 运行，\RfourVerified{} 个（\RfourVerifiedShare{}）通过验证，\RfourLiveReplaceable{} 个（\RfourLiveShare{}）可以在运行中的内核里逐个替换并恢复（\S\ref{sec:eval-coverage}）；应用的开销是原生编译版的 \RealRedisGetCost{}--\RealNginxCost{} 倍（\S\ref{sec:eval-perf}）。
+In the isolation configuration, \RfourRunning{} of \RfourDefinitions{} functions run as eBPF from boot, \RfourVerified{} (\RfourVerifiedShare{}) verify, and \RfourLiveReplaceable{} (\RfourLiveShare{}) can each be replaced and restored in the running kernel (\S\ref{sec:eval-coverage}).
+% 在隔离配置中，\RfourDefinitions{} 个函数里有 \RfourRunning{} 个从启动起以 eBPF 运行，\RfourVerified{} 个（\RfourVerifiedShare{}）通过验证，\RfourLiveReplaceable{} 个（\RfourLiveShare{}）可以在运行中的内核里逐个替换并恢复（\S\ref{sec:eval-coverage}）。
+Applications run at \RealRedisGetCost{}--\RealNginxCost{} times the native build's cost (\S\ref{sec:eval-perf}).
+% 应用的开销是原生编译版的 \RealRedisGetCost{}--\RealNginxCost{} 倍（\S\ref{sec:eval-perf}）。
 Whole upstream components replace their running counterparts while applications keep running: the virtio-net driver of Linux v7.2-rc1 publishes all \VirtWholeEntries{} entries under HTTP and Redis and lowers HTTP p99 latency by \VirtHttpTailShare{}, and the upstream ext4 file system publishes and restores \ExtWholeEntries{} entries and \ExtWholeOperations{} operations tables.
 % 整个上游组件在应用持续运行时替换正在运行的对应部分：Linux v7.2-rc1 的 virtio-net 驱动在 HTTP 和 Redis 负载下发布了全部 \VirtWholeEntries{} 个入口，并让 HTTP 的 p99 延迟降低 \VirtHttpTailShare{}；上游 ext4 文件系统发布并恢复了 \ExtWholeEntries{} 个入口和 \ExtWholeOperations{} 张操作表。
 Across \SwitchCount{} switches per image of a two-function component under load, no operation mixed two versions (\S\ref{sec:eval-scope}).

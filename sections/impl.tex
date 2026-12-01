@@ -11,8 +11,10 @@ Over the v7.1.8 release tag, the kernel tree changes 250 files, 128 of them new.
 % 相对 v7.1.8 发布标签，内核树改动了 250 个文件，其中 128 个是新文件。
 Most of it is new code: 94 files under \texttt{kernel/ebpfos} hold the entry-replacement link, binding rules and kernel views, the quiescent text transaction and the KOperation semantics; 23 files in \texttt{kernel/bpf} extend the verifier, the JIT and the system-call interface for the calling convention, frame budgets and relocatable output; 17 files in \texttt{arch/x86} cover the JIT and text patching; and 33 files in \texttt{tools} adapt libbpf, \texttt{resolve\_btfids} and objtool to the compiled image.
 % 其中大部分是新代码：\texttt{kernel/ebpfos} 下的 94 个文件实现入口替换 link、绑定规则和内核视图、静止点代码事务以及 KOperation 语义；\texttt{kernel/bpf} 中的 23 个文件为调用约定、栈帧预算和可重定位输出扩展 verifier、JIT 和系统调用接口；\texttt{arch/x86} 中的 17 个文件涉及 JIT 和代码补丁；\texttt{tools} 中的 33 个文件让 libbpf、\texttt{resolve\_btfids} 和 objtool 适配编译后的镜像。
-Of the modified files, 60 change the body of a C function Linux already has, 329 functions in all, mostly in the BPF subsystem and x86 code (the verifier, the JIT, text patching and system-call entry), and the rest at object creation and release, task creation and entry points.
-% 在被修改的文件中，有 60 个改动了 Linux 已有 C 函数的函数体，共 329 个函数，主要在 BPF 子系统和 x86 代码中（verifier、JIT、代码补丁和系统调用入口），其余在对象的创建与释放、任务创建和各入口点。
+Sixty modified files change 329 existing Linux C functions.
+% 60 个被修改的文件改动了 329 个已有的 Linux C 函数。
+Most of these changes are in the BPF subsystem and x86 code, including the verifier, the JIT, text patching and system-call entry; the rest concern object creation and release, task creation and entry points.
+% 其中大部分改动位于 BPF 子系统和 x86 代码中，包括 verifier、JIT、代码补丁和系统调用入口；其余涉及对象的创建与释放、任务创建和各入口点。
 
 \paragraph{The toolchain.}
 % 工具链。

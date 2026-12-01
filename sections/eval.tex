@@ -145,8 +145,10 @@ A newer file system is therefore a choice per workload, which scoped publication
 % 一连串上游改动。
 Successive upstream fixes to ext4 can each be published while services run.
 % 上游对 ext4 的一个个修复，都可以在服务运行时逐一发布。
-Applying \UpdLiveTotal{} of them as components in separate guests, \UpdLiveApplied{} reach a live entry, with a median publication time of \UpdPauseMedian{}.
-% 把其中 \UpdLiveTotal{} 个作为组件在不同客体中应用，有 \UpdLiveApplied{} 个进入了生效的入口，发布时间中位数为 \UpdPauseMedian{}。
+Of \UpdLiveTotal{} fixes applied as components in separate guests, \UpdLiveApplied{} reach a live entry.
+% 在不同客体中作为组件应用的 \UpdLiveTotal{} 个修复里，有 \UpdLiveApplied{} 个进入了生效的入口。
+Their median publication time is \UpdPauseMedian{}.
+% 它们的发布时间中位数为 \UpdPauseMedian{}。
 In one running guest, a stream of twelve versions publishes one after another under continuous PostgreSQL load, with \UpdPgTransactions{} transactions and zero failures.
 % 在一个运行中的客体里，十二个版本组成的序列在持续的 PostgreSQL 负载下依次发布，共 \UpdPgTransactions{} 个事务，失败为零。
 A running kernel can thus follow an upstream stream version by version without a reboot.
@@ -198,8 +200,10 @@ Over 104 publications and 104 restorations, every sampled body ran in its own sc
 % 一瞬间生效，并可撤销。
 The single visibility instant is a property of the publication transaction in the model; the observable consequences are what clients wait during a switch and whether every switch can be undone.
 % 单一可见时刻是模型中发布事务的性质；可观测的推论是客户端在切换期间要等待多久，以及每次切换是否都能撤销。
-Switching the whole virtio-net driver every two seconds, 100 times, the largest client gap within an update bracket has a median of \SwitchGapMedian{} and a maximum of \SwitchGapMax{}, and the link update itself takes 0.05~ms at the median.
-% 每两秒切换一次整个 virtio-net 驱动，共 100 次，单次更新期间客户端最大间隔的中位数为 \SwitchGapMedian{}，最大值为 \SwitchGapMax{}；link 更新本身的中位耗时为 0.05~ms。
+We switch the whole virtio-net driver every two seconds, 100 times, and measure the largest client gap within each update bracket.
+% 我们每两秒切换一次整个 virtio-net 驱动，共 100 次，并测量每个更新区间内客户端的最大间隔。
+These maxima have a median of \SwitchGapMedian{} and a maximum of \SwitchGapMax{}, and the median link update takes 0.05~ms.
+% 这些最大间隔的中位数为 \SwitchGapMedian{}，最大值为 \SwitchGapMax{}；link 更新耗时的中位数为 0.05~ms。
 Every restoration in RQ2 and RQ3 returned the original entries with zero errors.
 % RQ2 和 RQ3 中的每次恢复都以零错误回到了原来的入口。
 In answer to RQ3, every observed consequence of the four guarantees held under load: zero mixed operations, zero executions outside the selected scope, zero shared-data mismatches and zero failed restorations.
@@ -228,8 +232,10 @@ The AOT bzImage is 1.34 times the native one (6.7 against 5.0~MB) and vmlinux 1.
 % AOT 的 bzImage 是原生的 1.34 倍（6.7 MB 对 5.0 MB），vmlinux 是 1.16 倍（177 MB 对 153 MB）；启动后的内存总量相差 \RealMemTotalGap{}~KiB。
 A published component adds its programs' memory: the whole ext4 component holds 24.4~MB of JIT code for 842 programs.
 % 一个已发布的组件会增加其程序所占的内存：整个 ext4 组件的 842 个程序共占 24.4~MB 的 JIT 代码。
-In answer to RQ4, linked eBPF costs applications 1.4--14.2\%, the compressed boot image 34\% more space and vmlinux 16\%, and each published component adds the memory of its JIT code and metadata.
-% 对 RQ4 的回答：链接后的 eBPF 给应用带来 1.4--14.2\% 的开销，压缩后的启动镜像多占 34\% 的空间，vmlinux 多占 16\%，每个已发布组件会增加其 JIT 代码和元数据所占的内存。
+In answer to RQ4, linked eBPF increases application cost by 1.4--14.2\%.
+% 对 RQ4 的回答：链接后的 eBPF 使应用开销增加 1.4--14.2\%。
+The compressed boot image grows by 34\% and vmlinux by 16\%, and each published component adds memory for its JIT code and metadata.
+% 压缩后的启动镜像增大 34\%，vmlinux 增大 16\%，每个已发布组件会为其 JIT 代码和元数据增加内存。
 
 % ---------------------------------------------------------------------------
 \subsection{RQ5: Components Scoped to One Service}
@@ -276,17 +282,21 @@ HAProxy & 1.44$\times$ & & 0 read errors after the fix\\
 Redis GET & 1.08$\times$ & & all five pairs faster\\
 \bottomrule
 \end{tabular}
-\caption{Application fast paths, each a component scoped to one service: medians of paired Native+component over Native throughput ratios on the declared requests, five pairs per cohort. The verified column comes from separate cohorts run while host load1 was 18--23; HAProxy's while it was 24--34.}
-% 表注：应用快路径，每个都是只作用于一个服务的组件：声明请求上"Native 加组件"与 Native 的配对吞吐比中位数，每组五对。verified 一列来自单独的实验，运行时主机 load1 为 18--23；HAProxy 的实验运行时为 24--34。
+\caption{Application fast paths. Each fast path is a component scoped to one service. The table reports median paired Native+component over Native throughput ratios on the declared requests, with five pairs per cohort. The verified cohorts ran while host load1 was 18--23, and the HAProxy cohort while it was 24--34.}
+% 表注：应用快路径。每个快路径都是只作用于一个服务的组件。表中给出声明请求上"Native 加组件"与 Native 的配对吞吐比中位数，每组五对。verified 一列的实验运行时主机 load1 为 18--23，HAProxy 的实验运行时为 24--34。
 \label{tab:fastpath}
 \end{table}
 
 \paragraph{Versions of one scheduler decision.}
 % 同一个调度决策的多个版本。
-Profiling PostgreSQL point reads shows cross-CPU wakeups dominating its kernel time: the IPI send path takes 10.0\% of all samples.
-% 对 PostgreSQL 点查询做 profile 发现，跨 CPU 唤醒占了它的大部分内核时间：发送 IPI 的路径占全部采样的 10.0\%。
-Every version here chooses between paths the original kernel already takes: a CPU in the task's affinity mask, and, for queueing, either the wakelist interrupt or the direct enqueue under the target run queue's lock that the kernel uses when it skips the wakelist.
-% 这里的每个版本都只是在原内核已有的路径之间做选择：亲和掩码中的某个 CPU；对于入队，则在 wakelist 中断与内核跳过 wakelist 时使用的"持有目标运行队列锁直接入队"之间选择。
+Profiling PostgreSQL point reads shows cross-CPU wakeups as a main kernel cost.
+% 对 PostgreSQL 点查询进行性能剖析发现，跨 CPU 唤醒是其内核时间中的主要开销。
+The IPI send path takes 10.0\% of all samples.
+% IPI 发送路径占全部样本的 10.0\%。
+Every version here chooses a CPU within the task's affinity mask and uses an existing queueing path.
+% 这里的每个版本都在任务的亲和掩码内选择 CPU，并使用已有的入队路径。
+Queueing uses either the wakelist interrupt or the direct enqueue under the target run queue's lock, which the original kernel uses when it skips the wakelist.
+% 入队要么使用 wakelist 中断，要么在持有目标运行队列锁的情况下直接入队；原内核在跳过 wakelist 时就使用后者。
 Each version therefore keeps the run queue's layout, lock protocol and invariants, the condition \S\ref{sec:scope} sets for versions over shared global state.
 % 因此每个版本都保持了运行队列的布局、加锁协议和不变式，这正是 \S\ref{sec:scope} 对共享全局状态上的版本提出的条件。
 \emph{Placement} keeps a synchronous wakee near its waker, \emph{direct queueing} enqueues a remote wakee without the wakelist interrupt, and three versions aimed at nginx keep an idle previous CPU, restrict the affine choice to an otherwise empty waker CPU, or search for an idle CPU after the original choice.
@@ -353,8 +363,10 @@ Inside one nginx, a component selected per request serves \CaseRequestResponses{
 
 \paragraph{Case study 5: a verified view for a container.}
 % 案例研究 5：为容器提供验证视图。
-A container runs on a kernel view that publishes verified bodies for the \CaseViewVerified{} of the \CaseViewMatched{} definitions matched on its paths that verify; the rest of its paths keep their tier, and other services keep the full kernel.
-% 一个容器运行在一个内核视图上，该视图为其路径上匹配到的 \CaseViewMatched{} 个定义中通过验证的 \CaseViewVerified{} 个发布 verified 函数体；其路径的其余部分保持原有层级，其他服务保留完整的内核。
+Of the \CaseViewMatched{} definitions matched on a container's paths, \CaseViewVerified{} verify, and the container's kernel view publishes verified bodies for them.
+% 在一个容器路径上匹配到的 \CaseViewMatched{} 个定义中，有 \CaseViewVerified{} 个通过验证，该容器的内核视图为它们发布 verified 函数体。
+The remaining definitions keep their tiers, and other services keep the full kernel.
+% 其余定义保持原有层级，其他服务保留完整的内核。
 Inside the view, nginx reaches \ViewNginxShare{} and PostgreSQL \ViewPgShare{} of Native throughput, against 7.3\% for nginx under gVisor.
 % 在视图内，nginx 的吞吐达到 Native 的 \ViewNginxShare{}，PostgreSQL 达到 \ViewPgShare{}，而 nginx 在 gVisor 下只有 7.3\%。
 Two further configurations of the view carry fixed versions: with a verified fixed \texttt{clone\_mnt}, an upstream mount test passes 6 of 6 assertions inside and 1 of 6 outside; with a fixed BTF name check, which loads with two trusted programs beside the verified set, an upstream BTF test passes 3 of 3 inside against 2 of 3 outside.
