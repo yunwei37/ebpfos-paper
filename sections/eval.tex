@@ -226,8 +226,8 @@ The AOT bzImage is 1.34 times the native one (6.7 against 5.0~MB) and vmlinux 1.
 % AOT 的 bzImage 是原生的 1.34 倍（6.7 MB 对 5.0 MB），vmlinux 是 1.16 倍（177 MB 对 153 MB）；启动后的内存总量相差 \RealMemTotalGap{}~KiB。
 Published components add their programs' memory: the 692 components of the upstream ext4 hold 24.2~MB of JIT code in 842 programs.
 % 已发布的组件会增加其程序所占的内存：上游 ext4 的 692 个组件共有 842 个程序，占 24.2~MB 的 JIT 代码。
-In answer to RQ4, on a shared host the four applications run at \RealRedisGetCost{} to \RealNginxCost{} times Native cost over ten alternating pairs each.
-% 对 RQ4 的回答：在共享主机上，四个应用各做十对交替实验，开销是 Native 的 \RealRedisGetCost{} 到 \RealNginxCost{} 倍。
+In answer to RQ4, the four applications run at \RealRedisGetCost{} to \RealNginxCost{} times Native cost over ten alternating pairs each.
+% 对 RQ4 的回答：四个应用各做十对交替实验，开销是 Native 的 \RealRedisGetCost{} 到 \RealNginxCost{} 倍。
 The compressed boot image grows by 34\% and vmlinux by 16\%, and each published component adds memory for its JIT code and metadata.
 % 压缩后的启动镜像增大 34\%，vmlinux 增大 16\%，每个已发布组件会为其 JIT 代码和元数据增加内存。
 
