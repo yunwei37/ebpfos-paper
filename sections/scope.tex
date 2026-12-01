@@ -31,8 +31,8 @@ Links can be pinned, and \texttt{bpftool} shows every version and binding with i
 
 A transaction first prepares: it resolves each target's native entry and each program's callable address, and for an entry that lacks patch padding it collects the direct call sites to rewrite.
 % 一次事务首先做准备：解析每个目标的原生入口和每个程序的可调用地址；对没有补丁填充的入口，收集需要改写的直接调用点。
-Admission is the verifier's alone (\S\ref{sec:safety}); the link only publishes.
-% 准入只由 verifier 决定（\S\ref{sec:safety}）；link 只负责发布。
+Verifier acceptance decides the verified tier, the publisher's policy decides which verified or trusted programs may load (\S\ref{sec:safety}), and the link publishes programs that are already loaded.
+% verifier 是否接受决定 verified 层级，发布者的策略决定哪些 verified 或 trusted 程序可以加载（\S\ref{sec:safety}），link 发布的是已经加载的程序。
 The transaction then applies one batched text update through the x86 text patcher, which has one visibility point.
 % 随后事务通过 x86 代码补丁器做一次批量的代码更新，这次更新只有一个可见时刻。
 A failed preparation or update restores the previous generation.
@@ -97,18 +97,18 @@ Versions differ at one of three levels, each with its own condition:
 
 A type's version is its BTF layout, and each shared type has one live layout.
 % 类型的版本就是它的 BTF 布局，每个共享类型只有一个生效的布局。
-A version that keeps every layout runs at the cost of the original, and every version in our evaluation keeps every layout.
-% 保持所有布局的版本以原来的开销运行，我们评估中的每个版本都保持了所有布局。
+A version that keeps every layout needs no object migration, and every version in our evaluation keeps every layout; its code, dispatch and publication costs are measured in \S\ref{sec:eval-perf}.
+% 保持所有布局的版本不需要迁移对象，我们评估中的每个版本都保持了所有布局；它的代码、分派和发布开销在 \S\ref{sec:eval-perf} 中测量。
 For a version that needs a layout change, the design relocates field accesses with CO-RE, keeps added fields in a side table keyed by the object, or runs a migration epoch that quiesces, migrates and republishes together.
 % 对需要改变布局的版本，设计上用 CO-RE 重定位字段访问、把新增字段放进以对象为键的旁表，或者运行一个迁移 epoch，把静止、迁移和重新发布一起完成。
 
 \paragraph{What it costs.}
 % 开销在哪里。
-By construction, an ordinary direct call inside a view is the same direct call as before, operations-table dispatch is already indirect in Linux, and a rule runs once per binding point and epoch.
-% 按构造，视图内的普通直接调用与以前是同一个直接调用，操作表分派在 Linux 中本来就是间接的，规则在每个绑定点每个 epoch 只运行一次。
+By construction, an ordinary direct call inside a view is the same direct call as before, operations-table dispatch is already indirect in Linux, and each operation pins one configuration from a cache that the resolver refills only when the rule's epoch advances.
+% 按构造，视图内的普通直接调用与以前是同一个直接调用，操作表分派在 Linux 中本来就是间接的，每个操作从缓存中固定一个配置，解析器只在规则的 epoch 推进后重新填充缓存。
 The costs that remain are a mapping switch between views, memory for differing text, and the code quality of eBPF-compiled bodies (\S\ref{sec:eval-perf}).
 % 剩下的开销是视图之间的映射切换、不同代码所占的内存，以及 eBPF 编译出的函数体的代码质量（\S\ref{sec:eval-perf}）。
 System calls are the one indirect step on ordinary paths: Linux 7.1 dispatches them through a switch of direct calls, and \sys{} replaces that with an indirect call through a per-task table, built on a new task's first system call.
 % 系统调用是普通路径上唯一的间接步骤：Linux 7.1 通过一组直接调用的 switch 分派它们，而 \sys{} 把它换成了通过每任务表的一次间接调用，这张表在新任务第一次系统调用时建立。
 Disassembly of the final isolation image confirms direct calls on the sampled ordinary paths: \texttt{ext4\_file\_write\_iter} contains \DisasmExtCalls{} direct calls and \texttt{tcp\_sendmsg} contains \DisasmTcpCalls{}.
-% 对最终隔离镜像的反汇编证实了抽样的普通路径上都是直接调用：\texttt{ext4\_file\_write\_iter} 含 \DisasmExtCalls{} 个直接调用，\texttt{tcp\_sendmsg} 含 \DisasmTcpCalls{} 个。
+% 对最终隔离镜像的反汇编确认，抽样的普通路径上存在直接调用：\texttt{ext4\_file\_write\_iter} 含 \DisasmExtCalls{} 个直接调用，\texttt{tcp\_sendmsg} 含 \DisasmTcpCalls{} 个。

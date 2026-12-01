@@ -13,8 +13,8 @@ This requires compiling C written for a C compiler, running versions side by sid
 % 这需要编译原本为 C 编译器写的 C 代码、在共享的内核对象上让多个版本并存运行，并说明混合版本的内核能保证什么。
 \sys{} compiles Linux 7.1.8 to eBPF, runs the verifier and JIT on every function at build time, and links the result into the boot image.
 % \sys{} 把 Linux 7.1.8 编译成 eBPF，在构建时对每个函数运行 verifier 和 JIT，并把结果链接进启动镜像。
-While applications run, it activates new component versions for the machine, a process tree, a cgroup or one object, and a Lean model of the running system proves four guarantees for these updates.
-% 在应用运行时，它为整机、一棵进程树、一个 cgroup 或单个对象启用组件的新版本；一个关于运行中系统的 Lean 模型证明了这些更新的四条保证。
+While applications run, it activates new component versions for the machine, a process tree, a cgroup or one object, and a Lean model of the running system proves four guarantees for these updates, which hold for the implementation under stated component contracts.
+% 在应用运行时，它为整机、一棵进程树、一个 cgroup 或单个对象启用组件的新版本；一个关于运行中系统的 Lean 模型证明了这些更新的四条保证，在声明的组件契约下它们对实现成立。
 On real applications in KVM, we compare the linked image with the native build for cost, and the native build with and without one component for its effect.
 % 我们在 KVM 中用真实应用评估：开销用链接后的镜像与原生编译版对比，组件的效果用原生编译版在有无该组件时对比。
 All C functions but one run as eBPF and \RfourVerifiedShare{} verify, at \RealRedisGetCost{}--\RealNginxCost{} times native cost; whole upstream drivers and file systems replace running ones under load; and components scoped to one service reach 11.0 times Native throughput for Apache with every program verified and 11.1 times for BIND.

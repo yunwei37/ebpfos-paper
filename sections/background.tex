@@ -33,8 +33,8 @@ Livepatch and RCU establish how to retire code once every thread has left it.
 % 动机：因服务而异的内核决策。
 Kernel decisions that help one workload often cost another, and we measured three of them on Linux 7.1.8 (\S\ref{sec:eval}).
 % 帮助一个负载的内核决策往往让另一个负载付出代价，我们在 Linux 7.1.8 上测量了其中三项（\S\ref{sec:eval}）。
-A change to the BPF map ID allocator shortens kernel and LLVM builds and lengthens an npm test run; the upstream ext4 file system raises HTTP throughput and lowers PostgreSQL's; and each version of the scheduler's wakeup decision raises one service's throughput while costing another's.
-% 对 BPF map ID 分配器的一项修改缩短了内核和 LLVM 的编译、却让 npm 测试变长；上游 ext4 文件系统提高了 HTTP 吞吐、却降低了 PostgreSQL 的吞吐；调度器唤醒决策的每个版本都提高某一个服务的吞吐、同时让另一个服务付出代价。
+A change to the BPF map ID allocator shortens a kernel build by \AgentKernelBuildGain{} and an LLVM build by \AgentLlvmGain{} and lengthens an npm test run by \AgentNpmCost{}; the upstream ext4 file system raises HTTP throughput and lowers PostgreSQL's (\S\ref{sec:eval-replace}); and the versions of the scheduler's wakeup decision raise one service's throughput while costing another's (\S\ref{sec:eval-usecases}).
+% 对 BPF map ID 分配器的一项修改让内核编译缩短 \AgentKernelBuildGain{}、LLVM 编译缩短 \AgentLlvmGain{}，却让 npm 测试变长 \AgentNpmCost{}；上游 ext4 文件系统提高了 HTTP 吞吐、却降低了 PostgreSQL 的吞吐（\S\ref{sec:eval-replace}）；调度器唤醒决策的各个版本提高某一个服务的吞吐、同时让另一个服务付出代价（\S\ref{sec:eval-usecases}）。
 On one kernel, each of these selects one implementation for the whole machine, whether it is installed through a reboot or a live patch.
 % 在同一个内核上，每一项都为整台机器选定同一种实现，无论是通过重启还是热补丁安装。
 Hook-based extension reaches none of them: the allocator and the file system expose no hook, and \texttt{sched\_ext} replaces the whole scheduling class, while the wakeup decision lives inside the default one.

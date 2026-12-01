@@ -22,8 +22,8 @@ Such a change arrives either as a new kernel, which needs a reboot that stops ev
 
 The cause is structural: Linux binds every function into one image at build time, and code can differ per process only at extension points its developers prepared.
 % 原因在结构上：Linux 在构建时把每个函数绑定进同一个镜像，只有在开发者预先准备好的扩展点上，代码才能按进程不同。
-A function outside those points has exactly one body for the whole machine, for the whole uptime.
-% 不在这些扩展点上的函数，在整台机器、整个运行期间都只有一个函数体。
+A function outside those points has one active body for the whole machine at any moment, and a live patch changes that body for every task at once.
+% 不在这些扩展点上的函数，在任一时刻对整台机器只有一个生效的函数体，热补丁也是一次为所有任务改变这个函数体。
 
 Each earlier line of work removes part of this restriction, and each fixes in advance where a change may happen.
 % 以往的每一类工作都解除了这一限制的一部分，而每一类都预先规定了改动可以发生在哪里。
@@ -44,8 +44,8 @@ We observe that Linux already carries a checker for kernel code it did not ship:
 % 我们注意到，Linux 本身已经带着一个检查器，用来检查并非随内核发布的代码：eBPF verifier，以及把检查过的代码挂到运行中内核上的 JIT 和加载器。
 If the kernel's own C source is compiled to eBPF, every function of the kernel becomes code of that kind.
 % 如果把内核自己的 C 源码编译成 eBPF，内核的每个函数就都成了这种代码。
-Each function can then be checked by the kernel's verifier, linked like any other program, and replaced in the running kernel for a chosen scope, so the place a change happens is any function, chosen when the change is made.
-% 于是每个函数都能由内核的 verifier 检查，像其他程序一样被链接，并在运行中的内核里为选定的作用域替换；改动发生的位置因此可以是任何函数，在做改动时才选定。
+Each function can then be checked by the kernel's verifier, linked like any other program, and replaced in the running kernel for a chosen scope, so where a change happens is chosen among the kernel's own functions when the change is made.
+% 于是每个函数都能由内核的 verifier 检查，像其他程序一样被链接，并在运行中的内核里为选定的作用域替换；改动发生在哪里，因此是在做改动时从内核自己的函数中选定的。
 A monolith built as one program thereby becomes a system whose every part composes, without a rewrite.
 % 一个作为单一程序构建的单体内核，由此不经重写就变成了每个部分都可组合的系统。
 
@@ -62,10 +62,10 @@ The third is \emph{guarantees}: a kernel that mixes versions at run time needs a
 % \sys{} 对每个问题各用一种机制回答。
 Generic compiler rules convert every instance of each Linux idiom, and each function lands in one of three tiers, \tier{verified}, \tier{trusted} or \tier{native}, while the whole kernel keeps booting (\S\ref{sec:compile}); ahead-of-time linking places the JIT output in the boot image, so ordinary calls stay direct calls (\S\ref{sec:aot}).
 % 通用的编译规则转换每种 Linux 惯用写法的所有实例，每个函数落入 \tier{verified}、\tier{trusted} 或 \tier{native} 三个层级之一，而整个内核仍能启动（\S\ref{sec:compile}）；预先链接把 JIT 产物放进启动镜像，使普通调用仍是直接调用（\S\ref{sec:aot}）。
-A version is resolved once, at the outermost binding point of an operation, and inner calls and deferred work inherit that choice (\S\ref{sec:scope}).
-% 版本只在一个操作最外层的绑定点解析一次，内部调用和延迟执行的工作沿用这一选择（\S\ref{sec:scope}）。
-A Lean model of the running mixed-version system states four guarantees: every operation, with the work it defers, runs under one version configuration; each scope behaves as if it had its own system; a version affects other scopes only through declared shared data; and a switch takes effect at one instant and can be undone (\S\ref{sec:safety}).
-% 一个关于运行中多版本系统的 Lean 模型陈述了四条保证：每个操作连同它延迟的工作都在同一组版本配置下运行；每个作用域的行为就像拥有自己的系统；一个版本只通过已声明的共享数据影响其他作用域；切换在一个瞬间生效并且可以撤销（\S\ref{sec:safety}）。
+A version configuration, one version per component, is resolved once at the outermost binding point of an operation such as a system call, and inner calls and deferred work inherit it (\S\ref{sec:scope}).
+% 版本配置（每个组件各一个版本）只在一个操作（例如一次系统调用）最外层的绑定点解析一次，内部调用和延迟执行的工作沿用它（\S\ref{sec:scope}）。
+A Lean model of the running mixed-version system proves four guarantees, which carry to the implementation under stated component contracts: every operation, with the work it defers, runs under one version configuration; each scope behaves as if it had its own system; a version affects other scopes only through declared shared data; and a switch takes effect at one instant and rolls back to the previous code and bindings (\S\ref{sec:safety}).
+% 一个关于运行中多版本系统的 Lean 模型证明了四条保证，在声明的组件契约下它们适用于实现：每个操作连同它延迟的工作都在同一组版本配置下运行；每个作用域的行为就像拥有自己的系统；一个版本只通过已声明的共享数据影响其他作用域；切换在一个瞬间生效，并能回滚到之前的代码和绑定（\S\ref{sec:safety}）。
 
 We evaluate \sys{} on Linux 7.1.8 in KVM, measuring cost as the linked image against the native build of the same source, and component effects as that native build against itself plus one component.
 % 我们在 KVM 中基于 Linux 7.1.8 评估 \sys{}：开销用链接后的镜像与同一源码的原生编译版对比，组件的效果用原生编译版与"原生编译版加一个组件"对比。
@@ -79,8 +79,8 @@ Five case studies select components for one service and measure what they change
 % 五个案例研究为一个服务选择组件，并测量这对同一台机器上其他服务的影响（\S\ref{sec:eval-usecases}）。
 Fast paths scoped to one service reach \UcBindRatio{} times Native throughput for BIND and, with every program verified, 11.0 times for Apache and 11.6 times for Unbound; inside a verified view, an upstream mount test passes 6 of 6 assertions, against 1 of 6 outside it.
 % 只作用于一个服务的快路径让 BIND 的吞吐达到 Native 的 \UcBindRatio{} 倍；在所有程序都通过验证的情况下，Apache 达到 11.0 倍、Unbound 达到 11.6 倍；在验证视图内，一个上游挂载测试的 6 个断言全部通过，而在视图外只通过 1 个。
-When PostgreSQL, Redis and nginx share one guest, a wakeup decision over their shared run queues moves throughput between them: direct queueing for the whole machine raises PostgreSQL's throughput by 84.7\% and lowers Redis SET by 14.5\%, and scoped publication measures each service's effect in place.
-% 当 PostgreSQL、Redis 和 nginx 共用一个客体时，作用于共享运行队列的唤醒决策会在它们之间转移吞吐：整机采用直接入队让 PostgreSQL 的吞吐提高 84.7\%、Redis SET 下降 14.5\%，而按作用域发布可以就地测出每个服务受到的影响。
+When PostgreSQL, Redis and nginx share one guest, scoped publication measures in place how a wakeup decision over their shared run queues acts on each of them: in one run, direct queueing for the whole machine comes with PostgreSQL throughput 84.7\% higher and Redis SET 14.5\% lower than Native.
+% 当 PostgreSQL、Redis 和 nginx 共用一个客体时，按作用域发布可以就地测出作用于共享运行队列的唤醒决策对每个服务的影响：在一次运行中，整机采用直接入队时，PostgreSQL 的吞吐比 Native 高 84.7\%，Redis SET 低 14.5\%。
 
 \paragraph{Contributions.}
 % 贡献。
