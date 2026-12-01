@@ -36,7 +36,3 @@ Building a configuration takes about an hour, checking every function with the v
 Each configuration's built set, its census and its live run are kept, so every number in this paper traces to the run that produced it and the image that run read.
 % 每个配置的构建产物、普查结果和在线运行记录都被保留，所以本文的每个数字都能追溯到产生它的那次运行，以及那次运行读取的镜像。
 
-\paragraph{What the design rests on.}
-% 设计依赖什么。
-Four choices carry the implementation: tiers let the whole kernel run before much of it verifies, the JIT's output is ordinary input to the Kbuild link, scopes reuse Linux's own function entries and operations tables, and, because every construct appears thousands of times, each failure class gets one generic rule that covers all its instances (\S\ref{sec:compile}--\S\ref{sec:scope}).
-% 实现依赖四个选择：层级让整个内核在大部分代码通过验证之前就能运行；JIT 的输出是 Kbuild 链接的普通输入；作用域复用 Linux 自己的函数入口和操作表；而由于每种结构都会出现成千上万次，每一类失败都对应一条覆盖全部实例的通用规则（\S\ref{sec:compile}--\S\ref{sec:scope}）。

@@ -61,8 +61,6 @@ Each cohort runs once and records its host load and vCPU wait beside its numbers
 % RQ1：覆盖范围
 \label{sec:eval-coverage}
 
-RQ1 asks how much of Linux runs as components and how much of it verifies.
-% RQ1 问的是：Linux 有多少部分作为组件运行，其中有多少通过验证。
 Six numbers per kernel configuration describe coverage, all produced by one command: \emph{definitions} (C function symbols in the image), \emph{compiled}, \emph{running as eBPF from boot}, \emph{verified}, \emph{live-replaceable} and \emph{native}.
 % 每个内核配置用六个数描述覆盖情况，全部由同一条命令产生：\emph{定义数}（镜像中的 C 函数符号）、\emph{已编译}、\emph{从启动起以 eBPF 运行}、\emph{已验证}、\emph{可在运行中替换}和\emph{原生}。
 A function counts as running from boot when its compiled body is linked into an image that boots in KVM and matches the native build of the same configuration on the tested outputs; which functions execute under applications is sampled separately below.
@@ -122,8 +120,6 @@ In answer to RQ1, all C functions but one run as eBPF on every configuration, tw
 % RQ2：替换完整组件
 \label{sec:eval-replace}
 
-RQ2 asks whether a different implementation of a whole component, from a newer upstream release or a different algorithm, can replace the running one while applications keep running, and what that changes for them.
-% RQ2 问的是：一个完整组件的不同实现（来自更新的上游版本或不同的算法）能否在应用持续运行时替换正在运行的实现，以及这给应用带来什么变化。
 
 \paragraph{A whole upstream driver.}
 % 整个上游驱动。
@@ -153,8 +149,6 @@ Their median publication time is \UpdPauseMedian{}.
 % 它们的发布时间中位数为 \UpdPauseMedian{}。
 In one running guest, a stream of twelve versions publishes one after another under continuous PostgreSQL load, with \UpdPgTransactions{} transactions and zero failures.
 % 在一个运行中的客体里，十二个版本组成的序列在持续的 PostgreSQL 负载下依次发布，共 \UpdPgTransactions{} 个事务，失败为零。
-A running kernel can thus follow an upstream stream version by version without a reboot.
-% 因此，运行中的内核可以不重启地逐个版本跟进上游的更新序列。
 
 \paragraph{A different congestion control per port.}
 % 按端口使用不同的拥塞控制。
@@ -218,8 +212,6 @@ In answer to RQ3, every observed consequence held under load: every operation ra
 % RQ4：开销
 \label{sec:eval-perf}
 
-RQ4 asks what running Linux as linked eBPF costs applications in time and space.
-% RQ4 问的是：把 Linux 作为链接后的 eBPF 运行，在时间和空间上给应用带来多少开销。
 
 \paragraph{Time.}
 % 时间。
@@ -244,8 +236,6 @@ The compressed boot image grows by 34\% and vmlinux by 16\%, and each published 
 % RQ5：只作用于一个服务的组件
 \label{sec:eval-usecases}
 
-RQ5 asks what a component published for one service gives that service, and what it costs its neighbours, on real applications.
-% RQ5 问的是：在真实应用上，为一个服务发布的组件给该服务带来什么，又让它的邻居付出什么。
 
 \paragraph{Application fast paths.}
 % 应用快路径。
@@ -323,8 +313,6 @@ In both runs, direct queueing for the whole machine raises PostgreSQL by 84.7\% 
 % 两次运行中，整机采用直接入队都让 PostgreSQL 提高 84.7\% 和 54.2\%、nginx 提高 30.5\% 和 34.0\%，让 Redis SET 下降 14.5\% 和 43.7\%，并把每个请求的 CAL 与 RES 中断从 0.33 降到 0.003 以下。
 With each service running its own version, the first run records +5.8\% to $-$8.3\% and the second $-$30.5\% to $-$43.3\%, a window that waited 36.0~s for vCPUs against 10.5~s in its Native window.
 % 每个服务各自运行自己的版本时，第一次运行记录到 +5.8\% 到 $-$8.3\%，第二次为 $-$30.5\% 到 $-$43.3\%，而这个窗口的 vCPU 等待为 36.0~s，Native 窗口为 10.5~s。
-A decision over shared run queues thus acts on every service that shares them, and scoped publication measures each service's change under that decision in place, on the running system.
-% 因此，作用于共享运行队列的决策会作用于共享它们的每个服务，而按作用域发布可以在运行中的系统上就地测出每个服务在这一决策下的变化。
 
 \begin{table}[t]
 \centering
@@ -391,8 +379,6 @@ Two further configurations of the view carry fixed versions.
 % 视图的另外两种配置携带了修复后的版本。
 With a verified fixed \texttt{clone\_mnt}, an upstream mount test passes 6 of 6 assertions inside the view and 1 of 6 outside; a fixed BTF name check, which loads two trusted programs beside the verified set, passes an upstream BTF test 3 of 3 inside against 2 of 3 outside.
 % 带有通过验证的修复版 \texttt{clone\_mnt} 时，一个上游挂载测试在视图内 6 个断言全部通过，在视图外只通过 1 个；修复版 BTF 名字检查（它在 verified 集合旁加载了两个 trusted 程序）让一个上游 BTF 测试在视图内 3 个全通过，视图外通过 2 个。
-The container's view thus runs verified bodies for \CaseViewVerified{} of its \CaseViewMatched{} matched definitions and fixes the other services do not take, while the remaining code keeps its tier, nginx keeps \ViewNginxShare{} of Native throughput and PostgreSQL \ViewPgShare{}.
-% 于是容器的视图为它匹配到的 \CaseViewMatched{} 个定义中的 \CaseViewVerified{} 个运行经过验证的函数体，并带有其他服务没有采用的修复，其余代码保持原来的层级；nginx 保留了 Native 吞吐的 \ViewNginxShare{}，PostgreSQL 保留了 \ViewPgShare{}。
 
 Shared state couples the services that use it: machine-wide direct queueing raises PostgreSQL and nginx and lowers Redis in both concurrent runs, versions scoped to one service's wakeups stay within the host's drift, and a fast path can slow its neighbour, as BIND's does by 10.3\%.
 % 共享状态把使用它的服务联系在一起：在两次同时运行中，整机直接入队都提高了 PostgreSQL 和 nginx、降低了 Redis；只作用于一个服务唤醒的版本落在主机漂移之内；快路径也可能拖慢邻居，例如 BIND 的快路径让邻居慢了 10.3\%。
