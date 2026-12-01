@@ -35,8 +35,10 @@ Admission is the verifier's alone (\S\ref{sec:safety}); the link only publishes.
 % 准入只由 verifier 决定（\S\ref{sec:safety}）；link 只负责发布。
 The transaction then applies one batched text update through the x86 text patcher, which has one visibility point.
 % 随后事务通过 x86 代码补丁器做一次批量的代码更新，这次更新只有一个可见时刻。
-A failed preparation or update restores the previous generation, and old code retires only once a stack check finds every frame outside it.
-% 准备或更新失败会恢复上一代；旧代码只有在栈检查确认所有栈帧都已离开它之后才被回收。
+A failed preparation or update restores the previous generation.
+% 准备或更新失败会恢复上一代。
+Old code retires once a stack check finds every frame outside it; until then, and while queued work or a stored callback address still refers to an old program, that program stays loaded, so deferred work always finds the version its operation selected.
+% 旧代码在栈检查确认所有栈帧都已离开它之后才被回收；在此之前，以及在排队的工作或已保存的回调地址仍然引用某个旧程序时，该程序都保持加载，因此延迟工作总能找到其操作所选择的版本。
 A linked function costs one direct jump at its entry, as a live-patched function does.
 % 被链接的函数在入口处多一次直接跳转，和热补丁函数一样。
 

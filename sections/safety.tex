@@ -4,16 +4,16 @@
 
 \paragraph{What the verifier claims.}
 % verifier 给出的结论。
-\sys{} uses the stock verifier and JIT.
-% \sys{} 使用标准的 verifier 和 JIT。
+\sys{} extends the upstream verifier and JIT: a sixth argument register, stack-passed and by-value arguments, larger frame budgets and relocatable output (\S\ref{sec:compile}, \S\ref{sec:aot}), the semantics of single-instruction kernel operations, and the relaxations A--F below, which each verified function's log records.
+% \sys{} 扩展了上游的 verifier 和 JIT：第六个参数寄存器、栈传参和按值参数、更大的栈帧预算、可重定位输出（\S\ref{sec:compile}、\S\ref{sec:aot}），单指令内核操作的语义，以及下面的放宽项 A--F；每个通过验证的函数的日志都记录了它用到哪些。
 Every verifier change relaxes a stock rule for an idiom of compiled kernel code, and the relaxed rule states the assumption it rests on.
 % 每一处 verifier 改动都是针对编译后内核代码中的某种惯用写法放宽一条标准规则，被放宽的规则写明了它依赖的假设。
 The verifier, the loader and the compiler carry no refusals of their own beyond the stock ones.
 % 除标准拒绝之外，verifier、加载器和编译器都没有额外的拒绝规则。
-What remains beyond stock eBPF is the semantics of single-instruction kernel operations (\S\ref{sec:compile}): for each supported native instruction, the verifier matches the exact decoded bytes, operands and exception recovery against a fixed description of its effect.
-% 在标准 eBPF 之外新增的只有单指令内核操作的语义（\S\ref{sec:compile}）：对每条受支持的原生指令，verifier 把解码后的确切字节、操作数和异常恢复与一份固定的效果描述相匹配。
-A verified definition therefore carries the stock verifier's guarantees under the recorded assumptions, and admission comes from static proof alone, leaving the code exactly as compiled.
-% 因此，一个通过验证的定义在记录的假设下具有标准 verifier 的保证，准入只来自静态证明，代码保持编译后的原样。
+The new semantic element is the single-instruction kernel operation (\S\ref{sec:compile}): for each supported native instruction, the verifier matches the exact decoded bytes, operands and exception recovery against a fixed description of its effect.
+% 新增的语义要素是单指令内核操作（\S\ref{sec:compile}）：对每条受支持的原生指令，verifier 把解码后的确切字节、操作数和异常恢复与一份固定的效果描述相匹配。
+A verified definition therefore carries the upstream verifier's memory-safety and termination guarantees under the assumptions its log records, and admission comes from static proof alone, leaving the code exactly as compiled.
+% 因此，一个通过验证的定义在其日志记录的假设下具有上游 verifier 的内存安全与终止性保证，准入只来自静态证明，代码保持编译后的原样。
 
 \emph{Verified} is weaker than unconditional memory safety.
 % \emph{Verified} 比无条件的内存安全要弱。

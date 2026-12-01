@@ -1,8 +1,8 @@
 \begin{abstract}
 Linux runs every service on a machine over one kernel, and that kernel is one program.
 % Linux 让一台机器上的所有服务共用一个内核，而这个内核是一个整体程序。
-A kernel change therefore applies to every process and needs a reboot, so a change that speeds up one workload and slows another is taken or refused for the whole machine.
-% 因此，内核改动会作用于所有进程并且需要重启；一项让某个负载变快、另一个负载变慢的改动，只能对整台机器要么全接受、要么全拒绝。
+A kernel change therefore reaches every process, by a new kernel and a reboot or by a live patch applied to every task, so a change that speeds up one workload and slows another is taken or refused for the whole machine.
+% 因此，内核改动会作用于所有进程——要么换内核并重启，要么用热补丁作用于每个任务——于是一项让某个负载变快、另一个负载变慢的改动，只能对整台机器要么全接受、要么全拒绝。
 Linux binds each function into one image at build time, and code differs per process only at extension points its developers prepared.
 % Linux 在构建时把每个函数绑定进同一个镜像，只有在开发者预先准备好的扩展点上，代码才能按进程不同。
 Extensible kernels and eBPF admit code only at such hooks, live patching changes the whole machine, and component kernels require a rewrite.
@@ -11,8 +11,8 @@ We show that an existing monolith can become dynamically composable without a re
 % 我们表明，现有的单体内核无需重写就能变得可动态组合：把它自己的 C 源码编译成 eBPF，每个函数都成为一个组件，可由内核的 verifier 检查，并能在运行中只为一个作用域替换。
 This requires compiling C written for a C compiler, running versions side by side over shared kernel objects, and stating what a mixed-version kernel guarantees.
 % 这需要编译原本为 C 编译器写的 C 代码、在共享的内核对象上让多个版本并存运行，并说明混合版本的内核能保证什么。
-\sys{} compiles Linux 7.1.8 to eBPF, runs the verifier and JIT on every function at build time, links the result into the boot image, and publishes new component versions to the machine, a process tree, a cgroup or one object while applications run, under four guarantees proved in a Lean model.
-% \sys{} 把 Linux 7.1.8 编译成 eBPF，在构建时对每个函数运行 verifier 和 JIT，把结果链接进启动镜像，并在应用运行时把组件的新版本发布到整机、一棵进程树、一个 cgroup 或单个对象，满足在 Lean 模型中证明的四条保证。
+\sys{} compiles Linux 7.1.8 to eBPF, runs the verifier and JIT on every function at build time, links the result into the boot image, and publishes new component versions to the machine, a process tree, a cgroup or one object while applications run; a Lean model of the running system states and proves four guarantees for such publication.
+% \sys{} 把 Linux 7.1.8 编译成 eBPF，在构建时对每个函数运行 verifier 和 JIT，把结果链接进启动镜像，并在应用运行时把组件的新版本发布到整机、一棵进程树、一个 cgroup 或单个对象；一个关于运行中系统的 Lean 模型陈述并证明了这种发布的四条保证。
 On real applications in KVM, we compare the linked image with the native build for cost, and the native build with and without one component for its effect.
 % 我们在 KVM 中用真实应用评估：开销用链接后的镜像与原生编译版对比，组件的效果用原生编译版在有无该组件时对比。
 All C functions but one run as eBPF and \RfourVerifiedShare{} verify, at \RealRedisGetCost{}--\RealNginxCost{} times native cost; whole upstream drivers and file systems replace running ones under load; and components scoped to one service reach 11.0 times Native throughput for Apache with every program verified, while different scheduler versions each raise a different service's throughput by 15.6--91\%.

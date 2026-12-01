@@ -17,8 +17,8 @@ A legacy program that needs low memory mappings forces \texttt{mmap\_min\_addr} 
 % 一个需要低地址映射的旧程序，会迫使整台机器上所有进程的 \texttt{mmap\_min\_addr} 一起调低。
 A memory-management change that we measured shortens a full kernel build by \AgentKernelBuildGain{} and an LLVM build by \AgentLlvmGain{} (\AgentLlvmShare{}), and lengthens an npm test run by \AgentNpmCost{}; on one kernel, the machine either takes all three effects or none.
 % 我们测过的一项内存管理改动，让完整内核编译缩短 \AgentKernelBuildGain{}、LLVM 编译缩短 \AgentLlvmGain{}（\AgentLlvmShare{}），却让 npm 测试变长 \AgentNpmCost{}；在同一个内核上，整台机器只能三种效果全要或全不要。
-Each such change also needs a new kernel and a reboot, which stops every service the machine runs.
-% 而且每一项这样的改动都需要新内核和重启，这会让机器上的所有服务停下来。
+Such a change arrives either as a new kernel, which needs a reboot that stops every service, or as a live patch, which replaces the function for every task once its transition completes.
+% 这样的改动要么以新内核的形式到来，需要重启并让所有服务停下来；要么以热补丁的形式到来，在过渡完成后为每个任务替换该函数。
 
 The cause is structural: Linux binds every function into one image at build time, and code can differ per process only at extension points its developers prepared.
 % 原因在结构上：Linux 在构建时把每个函数绑定进同一个镜像，只有在开发者预先准备好的扩展点上，代码才能按进程不同。

@@ -45,8 +45,8 @@ The \emph{load-and-export check} asks whether the complete compiled corpus loads
 % \emph{加载导出检查}看完整的编译语料能否在 KVM 中加载并导出。
 The \emph{boot-comparison check} asks whether the image linked from exactly that set boots and matches the native build of the same configuration on stable outputs.
 % \emph{启动对比检查}看用这组语料链接出的镜像能否启动，并在稳定的输出上与同一配置的原生编译版一致。
-Both use the complete corpus, so boot evidence always covers every function.
-% 两项检查都用完整语料，所以启动证据总是覆盖每一个函数。
+Both use the complete corpus, so a passing boot validates the image that contains every function; which functions actually execute is measured separately (\S\ref{sec:eval-coverage}).
+% 两项检查都用完整语料，所以一次通过的启动验证的是包含每一个函数的镜像；哪些函数真正被执行另行测量（\S\ref{sec:eval-coverage}）。
 
 \paragraph{Generic repairs.}
 % 通用修复。
@@ -64,4 +64,4 @@ Each configuration composes \texttt{tinyconfig} with fragments through Kbuild's 
 The minimal configuration runs BusyBox userspace with virtio console and block devices; the network configuration adds virtio-net, TCP and Unix sockets; the file-system configuration adds ext4 and the other file systems; and the isolation configuration is the complete image, with networking, ext4, overlayfs, cgroups, namespaces, high-resolution timers and a 1~kHz tick.
 % 最小配置运行 BusyBox 用户态，带 virtio 控制台和块设备；网络配置加入 virtio-net、TCP 和 Unix socket；文件系统配置加入 ext4 及其他文件系统；隔离配置是完整镜像，包含网络、ext4、overlayfs、cgroup、namespace、高精度定时器和 1~kHz 时钟节拍。
 Each configuration is built once from one kernel commit and measured, and its built set is kept, so every reported run can be repeated on the same bytes.
-% 每个配置都从同一个内核提交构建一次并测量，构建产物全部保留，因此每个报告的运行都能在同样的字节上重复。
+% 每个配置各自基于一个确定的内核提交构建一次并测量，构建产物全部保留，因此每个报告的运行都能在同样的字节上重复。
