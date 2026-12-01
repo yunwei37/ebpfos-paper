@@ -206,30 +206,33 @@ Redis GET & +2,901 GET/s & 1.08$\times$ & all five pairs faster\\
 % 每个服务有自己的调度决策。
 Profiling PostgreSQL point reads shows cross-CPU wakeups dominating its kernel time: the IPI send path takes 10.0\% of all samples.
 % 对 PostgreSQL 点查询做 profile 发现，跨 CPU 唤醒占了它的大部分内核时间：发送 IPI 的路径占全部采样的 10.0\%。
-Any CPU in a task's affinity mask is a correct choice for a wakeup, so two versions of the wakeup decision are correct by construction: \emph{placement} keeps a synchronous wakee near its waker, and \emph{direct queueing} enqueues a remote wakee without the wakelist interrupt.
-% 任务亲和掩码中的任何 CPU 都是唤醒的正确选择，所以唤醒决策的两个版本按构造都是正确的：\emph{放置}让同步唤醒的任务留在唤醒者附近，\emph{直接入队}在不发送 wakelist 中断的情况下把远程任务入队。
+Any CPU in a task's affinity mask is a correct choice for a wakeup, so every version of the wakeup decision is correct by construction.
+% 任务亲和掩码中的任何 CPU 都是唤醒的正确选择，所以唤醒决策的每个版本按构造都是正确的。
+\emph{Placement} keeps a synchronous wakee near its waker, \emph{direct queueing} enqueues a remote wakee without the wakelist interrupt, and three versions aimed at nginx keep an idle previous CPU, restrict the affine choice to an otherwise empty waker CPU, or search for an idle CPU after the original choice.
+% \emph{放置}让同步唤醒的任务留在唤醒者附近，\emph{直接入队}在不发送 wakelist 中断的情况下把远程任务入队；另有三个针对 nginx 的版本：保留空闲的原 CPU、只在唤醒者 CPU 没有其他任务时才采用亲和选择，以及在原选择之后再搜索空闲 CPU。
 Table~\ref{tab:wakeup} scopes each version to one service at a time.
 % 表~\ref{tab:wakeup} 让每个版本一次只作用于一个服务。
-PostgreSQL gains 15.6\% throughput and 21.4\% lower p99 latency with direct queueing, with 70.1\% fewer IPIs per transaction; Redis gains with placement; nginx runs best on the original decision.
-% 使用直接入队时，PostgreSQL 的吞吐提高 15.6\%，p99 延迟降低 21.4\%，每个事务的 IPI 减少 70.1\%；Redis 在放置策略下获益；nginx 在原来的决策下表现最好。
-On one kernel, a single wakeup policy serves at most one of these services; with scoped publication each service runs its own.
-% 在同一个内核上，单一的唤醒策略最多只能照顾其中一个服务；有了按作用域发布，每个服务都运行自己的策略。
+PostgreSQL gains 15.6\% throughput and 21.4\% lower p99 latency with direct queueing, with 70.1\% fewer IPIs per transaction; Redis gains with placement; nginx gains 37.4\% with the restricted affine wakeup, which halves its p99 latency.
+% 使用直接入队时，PostgreSQL 的吞吐提高 15.6\%，p99 延迟降低 21.4\%，每个事务的 IPI 减少 70.1\%；Redis 在放置策略下获益；nginx 在受限的亲和唤醒下吞吐提高 37.4\%，p99 延迟减半。
+Each version costs at least one other service, so on one kernel a single wakeup policy serves at most one of them; with scoped publication each service runs its own.
+% 每个版本都会让至少一个其他服务付出代价，所以在同一个内核上，单一的唤醒策略最多只能照顾其中一个服务；有了按作用域发布，每个服务都运行自己的策略。
 
 \begin{table}[t]
 \centering
 \footnotesize
-\begin{tabular}{@{}lrr@{}}
+\begin{tabular}{@{}lrrr@{}}
 \toprule
-Service (throughput vs.\ Native) & Placement & Direct queueing\\
+Throughput vs.\ Native & PostgreSQL & Redis SET / GET & nginx\\
 \midrule
-PostgreSQL TPS & $-$0.01\% & +15.6\%\\
-Redis SET ops/s & +477.9\% & $-$14.1\%\\
-Redis GET ops/s & +91.3\% & $-$43.0\%\\
-nginx req/s & $-$21.6\% & $-$15.5\%\\
+Placement & $-$0.01\% & +477.9\% / +91.3\% & $-$21.6\%\\
+Direct queueing & +15.6\% & $-$14.1\% / $-$43.0\% & $-$15.5\%\\
+Idle previous CPU & & & +18.2\%$^{*}$\\
+Restricted affine & & & +37.4\%$^{*}$\\
+Idle CPU search & & & $-$0.6\%\\
 \bottomrule
 \end{tabular}
-\caption{Two versions of the wakeup decision, each scoped to one service at a time; one cohort per cell, each against its own Native window.}
-% 表注：唤醒决策的两个版本，每次只作用于一个服务；每格一组实验，各自与自己的 Native 窗口比较。
+\caption{Versions of the wakeup decision, each scoped to one service at a time; one cohort per cell, each against its own Native window in the same boot. $^{*}$Host load1 reached 26 during these two cohorts.}
+% 表注：唤醒决策的各个版本，每次只作用于一个服务；每格一组实验，各自与同一次启动中自己的 Native 窗口比较。$^{*}$这两组实验期间主机 load1 最高达到 26。
 \label{tab:wakeup}
 \end{table}
 
