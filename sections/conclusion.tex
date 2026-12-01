@@ -2,8 +2,10 @@
 % 结论
 \label{sec:conclusion}
 
-A real Linux boots with all of its C functions but one compiled to eBPF, because the verifier's verdict decides a function's tier while the compiler and JIT decide that it runs.
-% 一个真实的 Linux 在除一个之外的全部 C 函数都编译成 eBPF 的情况下启动，因为 verifier 的判定决定函数的层级，而编译器和 JIT 决定它能否运行。
+An existing monolithic kernel can become dynamically composable without a rewrite.
+% 现有的单体内核无需重写就能变得可动态组合。
+Compiled from its own C source to eBPF, Linux boots with all of its C functions but one running as eBPF, because the verifier's verdict decides a function's tier while the compiler and JIT decide that it runs.
+% 把 Linux 自己的 C 源码编译成 eBPF 后，它在除一个之外的全部 C 函数都以 eBPF 运行的情况下启动，因为 verifier 的判定决定函数的层级，而编译器和 JIT 决定它能否运行。
 A new version of any kernel function is then an ordinary program that runs beside the old one, over the same objects, for the scope that chose it.
 % 于是任何内核函数的新版本都是一个普通程序，在同样的对象上、为选择它的作用域，与旧版本并行运行。
 On the isolation configuration, \RfourVerifiedShare{} of \RfourDefinitions{} functions verify and \RfourLiveShare{} can each be replaced and restored in the running kernel, and applications run at \RealRedisGetCost{}--\RealNginxCost{} times the native build's cost.

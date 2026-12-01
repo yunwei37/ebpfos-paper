@@ -15,8 +15,8 @@ The same holds for a search over versions: an agent can try candidate versions i
 % 提高 verified 的比例。
 The trusted tier holds about a third of the running functions (\RfourTrusted{} of \RfourCompiled{} on the isolation configuration), and pointer provenance is the leading refusal on every configuration (\S\ref{sec:eval-verified}).
 % trusted 层级包含大约三分之一的运行函数（隔离配置上为 \RfourCompiled{} 个中的 \RfourTrusted{} 个），指针来源在每种配置上都是首要的拒绝原因（\S\ref{sec:eval-verified}）。
-The application fast paths show the path for changed versions: each reached the verified tier through explicit bounds and pointer checks in its source, with the verifier unchanged.
-% 应用快路径展示了改动后版本的做法：每个快路径都通过在源码中加入显式的边界和指针检查进入了 verified 层级，verifier 保持不变。
+The Apache, Memcached and Unbound fast paths show the path for changed versions: each reached the verified tier through explicit bounds and pointer checks in its source, with the verifier unchanged, and kept its throughput gain (\S\ref{sec:eval-usecases}).
+% Apache、Memcached 和 Unbound 的快路径展示了改动后版本的做法：每个都通过在源码中加入显式的边界和指针检查进入了 verified 层级，verifier 保持不变，并保留了吞吐收益（\S\ref{sec:eval-usecases}）。
 
 \paragraph{Layouts and other kernels.}
 % 类型布局与其他内核。

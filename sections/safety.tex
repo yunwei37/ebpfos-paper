@@ -47,8 +47,8 @@ The image loads every definition, verified or trusted, through the trusted path,
 % 镜像通过 trusted 路径加载每个定义，无论它是 verified 还是 trusted；verifier 的结果决定一个定义计入哪个层级，以及哪些版本有资格进入要求 verified 代码的作用域。
 The safety claim covers what the verifier proved about a definition's code, and who may load code is a policy of the publisher.
 % 安全性结论覆盖的是 verifier 对定义代码所证明的内容；谁可以加载代码则是发布者的策略。
-On \FixDecided{} decided pairs of real upstream fixes, the verifier gives both versions the same verdict (\FixBothRefused{} refused on both sides, \FixBothAccepted{} accepted on both sides): it checks memory and type safety, and a functional fix is checked by its tests.
-% 在 \FixDecided{} 对已判定的真实上游修复中，verifier 对修复前后两个版本给出相同的判定（\FixBothRefused{} 对两边都拒绝，\FixBothAccepted{} 对两边都接受）：它检查的是内存和类型安全，功能修复要靠测试检查。
+On \FixDecided{} decided pairs of real upstream fixes, the verifier gives 86 pairs the same verdict before and after the fix (\FixBothRefused{} refused on both sides, \FixBothAccepted{} accepted on both sides), and \FixFlipped{} pair changes verdict at a site outside its changed lines: the verifier checks memory and type safety, and a functional fix is checked by its tests.
+% 在 \FixDecided{} 对已判定的真实上游修复中，verifier 对其中 86 对在修复前后给出相同的判定（\FixBothRefused{} 对两边都拒绝，\FixBothAccepted{} 对两边都接受），另有 \FixFlipped{} 对的判定改变，位置在其改动行之外：verifier 检查的是内存和类型安全，功能修复要靠测试检查。
 
 \paragraph{Changed versions.}
 % 改动后的版本。
