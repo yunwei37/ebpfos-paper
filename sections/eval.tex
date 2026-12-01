@@ -360,6 +360,8 @@ Over five pairs each, the change shortens a full kernel build by \AgentKernelBui
 A 1~ms control loop shares the machine with PostgreSQL and a kernel build.
 % 一个 1~ms 周期的控制环与 PostgreSQL 和内核编译共用一台机器。
 With scheduler and timer components scoped to the control loop, the share of executions longer than 1~ms is \RtScopedMissMin{}--\RtScopedMissMax{}, against \RtControlMiss{} for the control run, \RtGlobalMiss{} for a machine-wide component and \RtPreemptMiss{} for PREEMPT\_RT, each measured in its own run.
+A version that leaves the five per-cycle functions \texttt{\_\_schedule}, \texttt{try\_to\_wake\_up}, \texttt{ttwu\_do\_activate}, \texttt{do\_nanosleep} and \texttt{hrtimer\_nanosleep} native, with 848 scoped entries, records 0.252\% scoped, against 0.064\% for the control run, 0.574\% for the machine-wide component and 0.268\% for PREEMPT\_RT in a second set of runs.
+% 另一个版本让每个周期都会调用的五个函数 \texttt{\_\_schedule}、\texttt{try\_to\_wake\_up}、\texttt{ttwu\_do\_activate}、\texttt{do\_nanosleep} 和 \texttt{hrtimer\_nanosleep} 保持原生，作用域内有 848 个入口；在第二组运行中，作用域版本为 0.252\%，对照运行为 0.064\%，整机组件为 0.574\%，PREEMPT\_RT 为 0.268\%。
 % 当调度和定时器组件只作用于控制环时，执行时间超过 1~ms 的比例为 \RtScopedMissMin{}--\RtScopedMissMax{}；对照运行为 \RtControlMiss{}，整机组件为 \RtGlobalMiss{}，PREEMPT\_RT 为 \RtPreemptMiss{}，每项都在各自的运行中测量。
 
 \paragraph{Case study 4: per-request selection.}
