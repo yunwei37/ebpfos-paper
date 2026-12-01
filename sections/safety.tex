@@ -63,8 +63,10 @@ Across the four cohorts of real versions, including the whole upstream ext4 and 
 
 \paragraph{A mechanized model of switching.}
 % 切换的机械化模型。
-Shared memory and true concurrency remove the usual sources of separation between versions: versions share one address space and one runtime, and every access goes directly to memory, so every guarantee must be established before the code runs.
-% 共享内存和真正的并发去掉了版本之间通常的隔离来源：各版本共享同一个地址空间和同一个运行时，每次访问都直接访问内存，所以每条保证都必须在代码运行之前确立。
+Shared memory and true concurrency remove the usual sources of separation between versions: versions share one address space and one runtime, and every access goes directly to memory, so every guarantee must come from reasoning before the code runs.
+% 共享内存和真正的并发去掉了版本之间通常的隔离来源：各版本共享同一个地址空间和同一个运行时，每次访问都直接访问内存，所以每条保证都必须来自代码运行之前的推理。
+Code admission by the verifier is separate from these guarantees: the four theorems apply to an execution when their stated premises hold, including the obligations the checker reports as open.
+% verifier 的代码准入与这些保证是分开的：只有当四个定理所陈述的前提成立时（包括检查器报告为待定的义务），它们才适用于一次执行。
 We model this in Lean~4: components, versions, binding rules, link transactions with inverses, logical operations with the deferred work they queue, direct loads and stores on an x86-TSO memory with per-CPU store buffers, and threads that interleave and migrate between CPUs.
 % 我们在 Lean~4 中对此建模：组件、版本、绑定规则、带逆操作的 link 事务、逻辑操作及其排队的延迟工作、在带每 CPU 存储缓冲的 x86-TSO 内存上的直接读写，以及在 CPU 之间交错和迁移的线程。
 The development has 164 files and about 30K lines, with 1,704 theorems and lemmas, free of \texttt{sorry} and of project axioms, and it builds on Lean's core library alone.

@@ -1,7 +1,7 @@
 % Paper v2 numbers. The first block is carried from docs/paper-1201/draft/numbers.tex (its source comments kept);
 % the v2 block at the end adds 11-24 to 12-01 results, each with its record.
 % One place for the published configuration numbers (the six numbers of docs/measurement.md).
-% Each value is read from experiments/measure/rungs/<configuration>/runs.csv; "trusted" is derived as compiled minus verified.
+% Each value is read from experiments/measure/rungs/<configuration>/runs.csv; "trusted" is running minus verified; the native body is counted separately (paper v2, 12-01).
 % Final values come from the builds of 2026-11-19/20 (docs/paper-milestones.md, "Builds of 2026-11-19 15:55 UTC"):
 % 02-network at kernel 7538567c23; 04-isolation and 03-filesystems at the sweep cut d7eaa641dc; 01-minimal census after its copy-back.
 
@@ -10,7 +10,7 @@
 \newcommand{\RoneCompiled}{22,217}
 \newcommand{\RoneRunning}{22,216}
 \newcommand{\RoneVerified}{15,540}
-\newcommand{\RoneTrusted}{6,677}
+\newcommand{\RoneTrusted}{6,676}
 \newcommand{\RoneNative}{1}
 \newcommand{\RoneVerifiedShare}{69.9\%}
 \newcommand{\RoneLiveReplaceable}{20,117}
@@ -19,7 +19,7 @@
 \newcommand{\RtwoCompiled}{26,867}
 \newcommand{\RtwoRunning}{26,866}
 \newcommand{\RtwoVerified}{18,794}
-\newcommand{\RtwoTrusted}{8,073}
+\newcommand{\RtwoTrusted}{8,072}
 \newcommand{\RtwoNative}{1}
 \newcommand{\RtwoVerifiedShare}{70.0\%}
 \newcommand{\RtwoLiveReplaceable}{24,327}
@@ -28,7 +28,7 @@
 \newcommand{\RthreeCompiled}{30,738}
 \newcommand{\RthreeRunning}{30,737}
 \newcommand{\RthreeVerified}{20,539}
-\newcommand{\RthreeTrusted}{10,199}
+\newcommand{\RthreeTrusted}{10,198}
 \newcommand{\RthreeNative}{1}
 \newcommand{\RthreeVerifiedShare}{66.8\%}
 \newcommand{\RthreeLiveReplaceable}{28,132}
@@ -38,7 +38,7 @@
 \newcommand{\RfourCompiled}{31,692}
 \newcommand{\RfourRunning}{31,691}
 \newcommand{\RfourVerified}{20,980}
-\newcommand{\RfourTrusted}{10,712}
+\newcommand{\RfourTrusted}{10,711}
 \newcommand{\RfourNative}{1}
 \newcommand{\RfourVerifiedShare}{66.2\%}
 \newcommand{\RfourLiveReplaceable}{29,094}

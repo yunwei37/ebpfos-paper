@@ -19,8 +19,8 @@ All of this was designed for small programs beside the kernel, with five argumen
 
 \paragraph{What Linux already provides.}
 % Linux 已经提供了什么。
-Linux already dispatches much of its work through indirection: the system-call table, operations pointers such as \texttt{file->f\_op}, and static calls.
-% Linux 的很多工作本来就经过间接分派：系统调用表、\texttt{file->f\_op} 这样的操作指针，以及 static call。
+Linux already dispatches much of its work through indirection: operations pointers such as \texttt{file->f\_op}, and static calls patched at boot; system calls in Linux 7.1 go through a switch of direct calls (\S\ref{sec:scope}).
+% Linux 的很多工作本来就经过间接分派：\texttt{file->f\_op} 这样的操作指针，以及在启动时打补丁的 static call；Linux 7.1 中的系统调用则经过一组直接调用的 switch（\S\ref{sec:scope}）。
 It records patch sites for alternatives, jump labels and exception tables, and its build produces BTF and ORC unwinding data.
 % 它为 alternatives、jump label 和异常表记录了补丁位置，构建时还会产生 BTF 和 ORC 栈回溯数据。
 Livepatch and RCU establish how to retire code once every thread has left it.
@@ -35,7 +35,7 @@ Kernel decisions that help one workload often cost another, and we measured thre
 % 帮助一个负载的内核决策往往让另一个负载付出代价，我们在 Linux 7.1.8 上测量了其中三项（\S\ref{sec:eval}）。
 A change to the BPF map ID allocator shortens kernel and LLVM builds and lengthens an npm test run; the upstream ext4 file system raises HTTP throughput and lowers PostgreSQL's; and each version of the scheduler's wakeup decision raises one service's throughput while costing another's.
 % 对 BPF map ID 分配器的一项修改缩短了内核和 LLVM 的编译、却让 npm 测试变长；上游 ext4 文件系统提高了 HTTP 吞吐、却降低了 PostgreSQL 的吞吐；调度器唤醒决策的每个版本都提高某一个服务的吞吐、同时让另一个服务付出代价。
-On one kernel, each of these is decided once for the whole machine and changed only by a reboot.
-% 在同一个内核上，每一项都只能为整台机器决定一次，并且只能通过重启来改变。
+On one kernel, each of these selects one implementation for the whole machine, whether it is installed through a reboot or a live patch.
+% 在同一个内核上，每一项都为整台机器选定同一种实现，无论是通过重启还是热补丁安装。
 Hook-based extension reaches none of them: the allocator and the file system expose no hook, and \texttt{sched\_ext} replaces the whole scheduling class, while the wakeup decision lives inside the default one.
 % 基于挂钩的扩展一项也够不着：分配器和文件系统没有暴露挂钩，\texttt{sched\_ext} 替换的是整个调度类，而唤醒决策位于默认调度类内部。

@@ -15,8 +15,8 @@ However, a kernel change today applies to every process at once, so each service
 % 然而，今天的内核改动一次就作用于所有进程，所以每个服务运行的都是适合"整台机器"的代码。
 A legacy program that needs low memory mappings forces \texttt{mmap\_min\_addr} down for every process on the machine.
 % 一个需要低地址映射的旧程序，会迫使整台机器上所有进程的 \texttt{mmap\_min\_addr} 一起调低。
-A memory-management change that we measured shortens a full kernel build by \AgentKernelBuildGain{} and an LLVM build by \AgentLlvmGain{} (\AgentLlvmShare{}), and lengthens an npm test run by \AgentNpmCost{}; on one kernel, the machine either takes all three effects or none.
-% 我们测过的一项内存管理改动，让完整内核编译缩短 \AgentKernelBuildGain{}、LLVM 编译缩短 \AgentLlvmGain{}（\AgentLlvmShare{}），却让 npm 测试变长 \AgentNpmCost{}；在同一个内核上，整台机器只能三种效果全要或全不要。
+A change to the BPF map ID allocator that we measured shortens a full kernel build by \AgentKernelBuildGain{} and an LLVM build by \AgentLlvmGain{} (\AgentLlvmShare{}), and lengthens an npm test run by \AgentNpmCost{}; on one kernel, the machine either takes all three effects or none.
+% 我们测过的一项对 BPF map ID 分配器的改动，让完整内核编译缩短 \AgentKernelBuildGain{}、LLVM 编译缩短 \AgentLlvmGain{}（\AgentLlvmShare{}），却让 npm 测试变长 \AgentNpmCost{}；在同一个内核上，整台机器只能三种效果全要或全不要。
 Such a change arrives either as a new kernel, which needs a reboot that stops every service, or as a live patch, which replaces the function for every task once its transition completes.
 % 这样的改动要么以新内核的形式到来，需要重启并让所有服务停下来；要么以热补丁的形式到来，在过渡完成后为每个任务替换该函数。
 
@@ -69,9 +69,9 @@ A Lean model of the running mixed-version system states four guarantees: every o
 
 We evaluate \sys{} on Linux 7.1.8 in KVM, measuring cost as the linked image against the native build of the same source, and component effects as that native build against itself plus one component.
 % 我们在 KVM 中基于 Linux 7.1.8 评估 \sys{}：开销用链接后的镜像与同一源码的原生编译版对比，组件的效果用原生编译版与"原生编译版加一个组件"对比。
-In the isolation configuration, \RfourRunning{} of \RfourDefinitions{} functions run as eBPF from boot, \RfourVerified{} (\RfourVerifiedShare{}) verify, and \RfourLiveReplaceable{} (\RfourLiveShare{}) can each be replaced and restored in the running kernel; applications run at \RealRedisGetCost{}--\RealNginxCost{} times the native build's cost (\S\ref{sec:eval-coverage}).
-% 在隔离配置中，\RfourDefinitions{} 个函数里有 \RfourRunning{} 个从启动起以 eBPF 运行，\RfourVerified{} 个（\RfourVerifiedShare{}）通过验证，\RfourLiveReplaceable{} 个（\RfourLiveShare{}）可以在运行中的内核里逐个替换并恢复；应用的开销是原生编译版的 \RealRedisGetCost{}--\RealNginxCost{} 倍（\S\ref{sec:eval-coverage}）。
-Whole upstream components replace their running counterparts while applications keep running: the virtio-net driver of Linux v7.2-rc1 publishes all \VirtWholeEntries{} entries under HTTP and Redis and lowers HTTP p99 latency by \VirtHttpTailShare{}, and the upstream ext4 file system publishes and restores \ExtWholeEntries{} entries and \ExtWholeOperations{} operation tables.
+In the isolation configuration, \RfourRunning{} of \RfourDefinitions{} functions run as eBPF from boot, \RfourVerified{} (\RfourVerifiedShare{}) verify, and \RfourLiveReplaceable{} (\RfourLiveShare{}) can each be replaced and restored in the running kernel; (\S\ref{sec:eval-coverage}); applications run at \RealRedisGetCost{}--\RealNginxCost{} times the native build's cost (\S\ref{sec:eval-perf}).
+% 在隔离配置中，\RfourDefinitions{} 个函数里有 \RfourRunning{} 个从启动起以 eBPF 运行，\RfourVerified{} 个（\RfourVerifiedShare{}）通过验证，\RfourLiveReplaceable{} 个（\RfourLiveShare{}）可以在运行中的内核里逐个替换并恢复（\S\ref{sec:eval-coverage}）；应用的开销是原生编译版的 \RealRedisGetCost{}--\RealNginxCost{} 倍（\S\ref{sec:eval-perf}）。
+Whole upstream components replace their running counterparts while applications keep running: the virtio-net driver of Linux v7.2-rc1 publishes all \VirtWholeEntries{} entries under HTTP and Redis and lowers HTTP p99 latency by \VirtHttpTailShare{}, and the upstream ext4 file system publishes and restores \ExtWholeEntries{} entries and \ExtWholeOperations{} operations tables.
 % 整个上游组件在应用持续运行时替换正在运行的对应部分：Linux v7.2-rc1 的 virtio-net 驱动在 HTTP 和 Redis 负载下发布了全部 \VirtWholeEntries{} 个入口，并让 HTTP 的 p99 延迟降低 \VirtHttpTailShare{}；上游 ext4 文件系统发布并恢复了 \ExtWholeEntries{} 个入口和 \ExtWholeOperations{} 张操作表。
 Across \SwitchCount{} switches per image of a two-function component under load, no operation mixed two versions (\S\ref{sec:eval-scope}).
 % 在负载下对一个双函数组件每个镜像切换 \SwitchCount{} 次，没有任何操作混用两个版本（\S\ref{sec:eval-scope}）。
@@ -79,8 +79,8 @@ Five case studies give one service the kernel it needs while its neighbours keep
 % 五个案例研究让一个服务得到它需要的内核，而它的邻居保留各自的内核（\S\ref{sec:eval-usecases}）。
 Components scoped to one service reach, on the requests they serve, \UcBindRatio{} times Native throughput for BIND, and with every program verified 11.0 times for Apache, 2.9 times for Memcached and 11.6 times for Unbound.
 % 只作用于一个服务的组件，在它们服务的请求上让 BIND 的吞吐达到 Native 的 \UcBindRatio{} 倍；在所有程序都通过验证的情况下，Apache 达到 11.0 倍、Memcached 达到 2.9 倍、Unbound 达到 11.6 倍。
-Versions of the scheduler's wakeup decision each suit a different service: direct queueing raises PostgreSQL's throughput by 15.6\% with 70\% fewer interrupts per transaction, placement raises Redis GET throughput by 91\%, and a restricted affine wakeup raises nginx's by 37\%; placement and direct queueing each cost the services they do not suit, so each service runs its own version.
-% 调度器唤醒决策的各个版本适合不同的服务：直接入队让 PostgreSQL 的吞吐提高 15.6\%、每个事务的中断减少 70\%，放置策略让 Redis GET 的吞吐提高 91\%，受限的亲和唤醒让 nginx 的吞吐提高 37\%；放置和直接入队都会让它们不适合的服务付出代价，所以每个服务运行自己的版本。
+Versions of the scheduler's wakeup decision each suit a different service: direct queueing raises PostgreSQL's throughput by 15.6\% with 70.1\% fewer CAL and RES inter-processor interrupts per transaction, placement raises Redis GET throughput by 91.3\%, and a restricted affine wakeup raises nginx's by 37.4\%; placement and direct queueing each cost the services they do not suit, so each service runs its own version.
+% 调度器唤醒决策的各个版本适合不同的服务：直接入队让 PostgreSQL 的吞吐提高 15.6\%、每个事务的 CAL 与 RES 处理器间中断减少 70.1\%，放置策略让 Redis GET 的吞吐提高 91.3\%，受限的亲和唤醒让 nginx 的吞吐提高 37.4\%；放置和直接入队都会让它们不适合的服务付出代价，所以每个服务运行自己的版本。
 Inside a verified view, an upstream mount test passes 6 of 6 assertions, against 1 of 6 outside it.
 % 在验证视图内，一个上游挂载测试的 6 个断言全部通过，而在视图外只通过 1 个。
 
@@ -88,8 +88,8 @@ Inside a verified view, an upstream mount test passes 6 of 6 assertions, against
 % 贡献。
 \begin{itemize}
 \setlength{\itemsep}{0pt}
-\item A compiler and linker that turn Linux, with a small patch, into replaceable eBPF components automatically, with a verdict and its evidence for every function (\S\ref{sec:compile}, \S\ref{sec:aot}).
-% 一套编译器和链接器，只需一个小补丁就能把 Linux 自动变成可替换的 eBPF 组件，并为每个函数给出判定及其证据（\S\ref{sec:compile}、\S\ref{sec:aot}）。
+\item A compiler and linker that turn Linux, on a platform patch (Sef{sec:impl}), into replaceable eBPF components automatically, with a verdict and its evidence for every function (\S\ref{sec:compile}, \S\ref{sec:aot}).
+% 一套编译器和链接器，在平台补丁之上（Sef{sec:impl}）把 Linux 自动变成可替换的 eBPF 组件，并为每个函数给出判定及其证据（\S\ref{sec:compile}、\S\ref{sec:aot}）。
 \item Per-scope publication of operating-system components over shared kernel objects, with direct calls on ordinary paths (\S\ref{sec:scope}).
 % 在共享内核对象之上按作用域发布操作系统组件，普通路径上仍是直接调用（\S\ref{sec:scope}）。
 \item A mechanized model of the running mixed-version system and its four guarantees, mapped to the implementation (\S\ref{sec:safety}).

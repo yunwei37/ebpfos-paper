@@ -37,7 +37,7 @@ A \emph{cost ratio} is the AOT image's time over Native's, or Native's throughpu
 Experiment & Guest & Load & Protocol\\
 \midrule
 Cost (RQ4) & 4 vCPU & wrk/nginx, pgbench, redis-benchmark ($10^6$ requests) & 10 alternating AOT/Native pairs; 5\,s warm-up, 30\,s\\
-Whole components (RQ2) & 4 vCPU, 2\,GiB & HTTP, Redis, pgbench (scale 200, 16 clients) & one boot, 5 Native/component pairs in 11 windows of 30\,s\\
+Whole components (RQ2) & 4 vCPU, 2\,GiB & HTTP, Redis, pgbench (scale 1, 16 clients, 4 jobs) & one boot, 5 Native/component pairs in 11 windows of 30\,s\\
 BBR by port (RQ2) & 4 vCPU, 4\,GiB & nginx on the selected port, Redis on another & one boot, Native/component/restored, 3$\times$30\,s\\
 Switching (RQ3) & 4 vCPU, 2\,GiB & two-function operations in worker threads & 4,000 switches per image\\
 Fast paths (RQ5) & 4 vCPU & memtier, dnsperf or wrk on the service; wrk (4 threads, 32 connections) on an nginx neighbour & 5 alternating pairs of 30\,s\\
@@ -87,8 +87,8 @@ Configuration & Defs. & Running & Verified & Share & Live & Native\\
 04-isolation & \RfourDefinitions{} & \RfourRunning{} & \RfourVerified{} & \RfourVerifiedShare{} & \RfourLiveReplaceable{} & \RfourNative{}\\
 \bottomrule
 \end{tabular}
-\caption{The six numbers per configuration. Every definition is compiled; ``Running'' counts definitions running as eBPF from boot with outputs matching the native build.}
-% 表注：每种配置的六个数。所有定义都已编译；"Running"统计从启动起以 eBPF 运行且输出与原生编译版一致的定义。
+\caption{The six numbers per configuration. Compiled equals definitions on every configuration and is omitted; ``Share'' is the derived verified share; ``Running'' counts definitions running as eBPF from boot with outputs matching the native build.}
+% 表注：每种配置的六个数。在每种配置上"已编译"都等于定义数，因此省略；"Share"是推导出的 verified 比例；"Running"统计从启动起以 eBPF 运行且输出与原生编译版一致的定义。
 \label{tab:coverage}
 \end{table}
 
@@ -106,8 +106,8 @@ LTP and kselftest also give the same results as the native build on all \LtpIden
 \paragraph{What stops verification.}
 % 什么挡住了验证。
 \label{sec:eval-verified}
-On the isolation configuration, the census checks all \RfourDefinitions{} definitions: of the 10,712 outside the verified tier (the 10,711 running trusted plus the one native body), 8,165 carry a classified first refusal and 2,547 an unclassified one.
-% 在隔离配置上，普查检查了全部 \RfourDefinitions{} 个定义：在 verified 层级之外的 10,712 个定义中（10,711 个以 trusted 运行，加上那一个原生函数体），8,165 个带有已分类的首次拒绝，2,547 个是未分类的拒绝。
+On the isolation configuration, the census checks all \RfourDefinitions{} definitions: of the 10,712 outside the verified tier (the 10,711 running trusted plus the one native body), 8,165 carry a classified first refusal and 2,547 have an unknown or incomplete verification outcome (a worker that ended, an expired budget or another incomplete run), which the census counts outside the verified tier without assigning a refusal.
+% 在隔离配置上，普查检查了全部 \RfourDefinitions{} 个定义：在 verified 层级之外的 10,712 个定义中（10,711 个以 trusted 运行，加上那一个原生函数体），8,165 个带有已分类的首次拒绝，2,547 个的验证结果未知或不完整（工作进程结束、预算耗尽或其他未完成的运行），普查把它们计在 verified 层级之外，但不给它们指定拒绝原因。
 Pointer provenance leads with 3,684 definitions, followed by offset bounds (1,367), memory bounds (1,358) and program context (342).
 % 指针来源居首，有 3,684 个定义，其次是偏移边界（1,367）、内存边界（1,358）和程序上下文（342）。
 The same order holds on every configuration, so a single class, where kernel pointers come from, accounts for the largest part of the unverified functions.
@@ -125,17 +125,17 @@ RQ2 asks whether a different implementation of a whole component, from a newer u
 
 \paragraph{A whole upstream driver.}
 % 整个上游驱动。
-We compile the virtio-net driver of Linux v7.2-rc1 as one component, 101 programs, and publish it over the running v7.1.8 driver while HTTP and Redis clients keep running.
-% 我们把 Linux v7.2-rc1 的 virtio-net 驱动编译成一个组件（101 个程序），在 HTTP 和 Redis 客户端持续运行时把它发布到正在运行的 v7.1.8 驱动之上。
-All \VirtWholeEntries{} entries and all \VirtWholeOperations{} operation tables publish and restore with zero errors.
+We compile the virtio-net driver of Linux v7.2-rc1, a different upstream version of the driver, into one publication of 101 programs, and publish it over the running v7.1.8 driver while HTTP and Redis clients keep running.
+% 我们把 Linux v7.2-rc1 的 virtio-net 驱动（该驱动的另一个上游版本）编译成一次包含 101 个程序的发布，在 HTTP 和 Redis 客户端持续运行时把它发布到正在运行的 v7.1.8 驱动之上。
+All \VirtWholeEntries{} entries and all \VirtWholeOperations{} operations tables publish and restore with zero errors.
 % 全部 \VirtWholeEntries{} 个入口和全部 \VirtWholeOperations{} 张操作表都成功发布并恢复，错误为零。
-Over five pairs of Native and component windows in one boot, the newer driver raises HTTP throughput by \VirtHttpRateGain{} and lowers HTTP p99 latency by \VirtHttpTailShare{}; Redis SET and GET throughput rise by 2.6\% and 3.4\%.
+Over five pairs of Native and component windows in one boot, the v7.2-rc1 driver raises HTTP throughput by \VirtHttpRateGain{} and lowers HTTP p99 latency by \VirtHttpTailShare{}; Redis SET and GET throughput rise by 2.6\% and 3.4\%.
 % 在一次启动中的五对 Native 与组件窗口里，新版驱动把 HTTP 吞吐提高 \VirtHttpRateGain{}，把 HTTP 的 p99 延迟降低 \VirtHttpTailShare{}；Redis SET 和 GET 的吞吐分别提高 2.6\% 和 3.4\%。
 
 \paragraph{A whole upstream file system.}
 % 整个上游文件系统。
-The upstream ext4 file system compiles to 692 components and publishes \ExtWholeEntries{} entries and \ExtWholeOperations{} operation tables over the running one, on Native and on AOT, with zero publication and restoration errors.
-% 上游 ext4 文件系统编译成 692 个组件，在 Native 和 AOT 上都把 \ExtWholeEntries{} 个入口和 \ExtWholeOperations{} 张操作表发布到正在运行的 ext4 之上，发布和恢复错误为零。
+An upstream-sourced ext4, whose files come from several upstream releases, compiles to 692 components; published together, they replace \ExtWholeEntries{} entries and \ExtWholeOperations{} operations tables of the running ext4, on Native and on AOT, with zero publication and restoration errors.
+% 一个取自上游的 ext4（其文件来自多个上游版本）编译成 692 个组件；它们一起发布，在 Native 和 AOT 上替换了正在运行的 ext4 的 \ExtWholeEntries{} 个入口和 \ExtWholeOperations{} 张操作表，发布和恢复错误为零。
 Under the same five-pair protocol it raises HTTP throughput by 1.3\%, lowers PostgreSQL throughput by \ExtUpstreamPgDelta{} TPS (5.8\%) and Redis throughput by 3.4--4.0\%.
 % 在同样的五对协议下，它把 HTTP 吞吐提高 1.3\%，把 PostgreSQL 吞吐降低 \ExtUpstreamPgDelta{} TPS（5.8\%），把 Redis 吞吐降低 3.4--4.0\%。
 A newer file system is therefore a choice per workload, which scoped publication makes per service (\S\ref{sec:limits}).
@@ -162,8 +162,8 @@ The selected HTTP service's p99 latency falls from 10.8~s to 1.2~s against the f
 % 与第一个 Native 窗口相比，所选 HTTP 服务的 p99 延迟从 10.8~s 降到 1.2~s。
 Linux can already choose a built-in congestion-control module per socket or route; here the algorithm's code itself is a component, published into the running kernel and selected by port without changing the applications or their routes.
 % Linux 本来就能按 socket 或路由选择内置的拥塞控制模块；这里则是算法的代码本身作为一个组件，被发布到运行中的内核并按端口选择，应用及其路由都无需改动。
-In answer to RQ2, a newer driver, a newer file system, a stream of fixes and a different congestion-control algorithm each replaced the running implementation under load, and each changed its applications in measurable ways, gains for some and costs for others.
-% 对 RQ2 的回答：较新的驱动、较新的文件系统、一连串修复以及不同的拥塞控制算法，都在负载下替换了正在运行的实现，并且都给应用带来了可测量的变化——对一些应用是收益，对另一些是代价。
+In answer to RQ2, a different upstream driver version, an upstream-sourced file system, a stream of fixes and a different congestion-control algorithm each replaced the running implementation under load, and each changed its applications in measurable ways, gains for some and costs for others.
+% 对 RQ2 的回答：另一个上游版本的驱动、一个取自上游的文件系统、一连串修复以及不同的拥塞控制算法，都在负载下替换了正在运行的实现，并且都给应用带来了可测量的变化——对一些应用是收益，对另一些是代价。
 
 % ---------------------------------------------------------------------------
 \subsection{RQ3: Guarantees under Load}
@@ -175,8 +175,8 @@ The four guarantees are theorems of the Lean model (\S\ref{sec:safety}); RQ3 che
 
 \paragraph{One configuration per operation.}
 % 每个操作一组配置。
-The observable consequence is that no operation runs functions from two versions.
-% 可观测的推论是：没有任何操作会运行来自两个版本的函数。
+The observable consequence is that no operation mixes the pre-switch and post-switch configurations of a two-function component.
+% 可观测的推论是：没有任何操作会混用一个双函数组件切换前和切换后的配置。
 Two functions selected by one rule switch \SwitchCount{} times per image under load while workers run operations that call both.
 % 由同一条规则选择的两个函数，在负载下每个镜像切换 \SwitchCount{} 次，同时工作线程运行同时调用这两个函数的操作。
 Across \SwitchOpsNative{} complete operations on Native and \SwitchOpsAot{} on AOT, every operation ran both functions from one version: zero operations mixed two versions.
@@ -228,8 +228,8 @@ The AOT bzImage is 1.34 times the native one (6.7 against 5.0~MB) and vmlinux 1.
 % AOT 的 bzImage 是原生的 1.34 倍（6.7 MB 对 5.0 MB），vmlinux 是 1.16 倍（177 MB 对 153 MB）；启动后的内存总量相差 \RealMemTotalGap{}~KiB。
 A published component adds its programs' memory: the whole ext4 component holds 24.4~MB of JIT code for 842 programs.
 % 一个已发布的组件会增加其程序所占的内存：整个 ext4 组件的 842 个程序共占 24.4~MB 的 JIT 代码。
-In answer to RQ4, linked eBPF costs applications 1.4--14.2\% and the image a third more space, and each published component costs memory in proportion to its programs.
-% 对 RQ4 的回答：链接后的 eBPF 给应用带来 1.4--14.2\% 的开销，镜像空间多出约三分之一，每个已发布组件按其程序数量占用内存。
+In answer to RQ4, linked eBPF costs applications 1.4--14.2\%, the compressed boot image 34\% more space and vmlinux 16\%, and each published component adds the memory of its JIT code and metadata.
+% 对 RQ4 的回答：链接后的 eBPF 给应用带来 1.4--14.2\% 的开销，压缩后的启动镜像多占 34\% 的空间，vmlinux 多占 16\%，每个已发布组件会增加其 JIT 代码和元数据所占的内存。
 
 % ---------------------------------------------------------------------------
 \subsection{RQ5: Components Scoped to One Service}
@@ -246,7 +246,7 @@ A component scoped to one service can answer that service's declared requests in
 Table~\ref{tab:fastpath} lists the services measured this way, each over five pairs.
 % 表~\ref{tab:fastpath} 列出了这样测量的服务，每个都做了五对实验。
 On the declared requests, throughput reaches 1.08 to 11.6 times Native.
-% 在声明的请求上，吞吐达到 Native 的 1.08 到 11.1 倍。
+% 在声明的请求上，吞吐达到 Native 的 1.08 到 11.6 倍。
 The rows also carry their costs: DNS and BIND each lose one query, the BIND neighbour runs 10.3\% slower, and a Memcached component that must delegate after the first write costs 3.6--16.3\% across write ratios.
 % 这些行也列出了代价：DNS 和 BIND 各丢失一个查询，BIND 的邻居慢了 10.3\%；Memcached 组件在第一次写入后必须交还应用处理，在不同写比例下代价为 3.6--16.3\%。
 For HAProxy, the component reaches 1.44 times Native throughput and halves p99 latency, and all 32,000 checked responses match the native build byte for byte; this result follows a fix to the component's handling of zero-length control packets, before which the cohort recorded 607 read errors.
@@ -291,8 +291,8 @@ Each version therefore keeps the run queue's layout, lock protocol and invariant
 % 因此每个版本都保持了运行队列的布局、加锁协议和不变式，这正是 \S\ref{sec:scope} 对共享全局状态上的版本提出的条件。
 \emph{Placement} keeps a synchronous wakee near its waker, \emph{direct queueing} enqueues a remote wakee without the wakelist interrupt, and three versions aimed at nginx keep an idle previous CPU, restrict the affine choice to an otherwise empty waker CPU, or search for an idle CPU after the original choice.
 % \emph{放置}让同步唤醒的任务留在唤醒者附近，\emph{直接入队}在不发送 wakelist 中断的情况下把远程任务入队；另有三个针对 nginx 的版本：保留空闲的原 CPU、只在唤醒者 CPU 没有其他任务时才采用亲和选择，以及在原选择之后再搜索空闲 CPU。
-Table~\ref{tab:wakeup} scopes each version to one service at a time.
-% 表~\ref{tab:wakeup} 让每个版本一次只作用于一个服务。
+Table~\ref{tab:wakeup} scopes each version to one service at a time: selection follows the cgroup of the waking task, so a service's version governs the wakeups its own threads issue, and each cell is a separate cohort.
+% 表~\ref{tab:wakeup} 让每个版本一次只作用于一个服务：选择依据的是发起唤醒的任务所在的 cgroup，所以一个服务的版本支配它自己的线程发起的唤醒；每一格都是单独的一组实验。
 PostgreSQL gains 15.6\% throughput and 21.4\% lower p99 latency with direct queueing, with 70.1\% fewer IPIs per transaction; Redis gains with placement; nginx gains 37.4\% with the restricted affine wakeup, which halves its p99 latency.
 % 使用直接入队时，PostgreSQL 的吞吐提高 15.6\%，p99 延迟降低 21.4\%，每个事务的 IPI 减少 70.1\%；Redis 在放置策略下获益；nginx 在受限的亲和唤醒下吞吐提高 37.4\%，p99 延迟减半。
 Placement and direct queueing each favor one service and cost the others, so on one kernel neither serves all three; with scoped publication each service runs the version that suits it.
@@ -343,12 +343,12 @@ Inside one nginx, a component selected per request serves \CaseRequestResponses{
 
 \paragraph{Case study 5: a verified view for a container.}
 % 案例研究 5：为容器提供验证视图。
-A container runs on a view of the kernel whose \CaseViewVerified{} programs on its paths are all verified, while other services keep the full kernel.
-% 一个容器运行在内核的一个视图上，其路径上的 \CaseViewVerified{} 个程序全部通过验证，而其他服务保留完整的内核。
+A container runs on a kernel view that publishes verified bodies for the \CaseViewVerified{} of the \CaseViewMatched{} definitions matched on its paths that verify; the rest of its paths keep their tier, and other services keep the full kernel.
+% 一个容器运行在一个内核视图上，该视图为其路径上匹配到的 \CaseViewMatched{} 个定义中通过验证的 \CaseViewVerified{} 个发布 verified 函数体；其路径的其余部分保持原有层级，其他服务保留完整的内核。
 Inside the view, nginx reaches \ViewNginxShare{} and PostgreSQL \ViewPgShare{} of Native throughput, against 7.3\% for nginx under gVisor.
 % 在视图内，nginx 的吞吐达到 Native 的 \ViewNginxShare{}，PostgreSQL 达到 \ViewPgShare{}，而 nginx 在 gVisor 下只有 7.3\%。
-The view also carries fixed versions: an upstream mount test passes 6 of 6 assertions inside it and 1 of 6 outside, and an upstream BTF name test passes 3 of 3 inside against 2 of 3 outside.
-% 视图还携带了修复后的版本：一个上游挂载测试在视图内 6 个断言全部通过，在视图外只通过 1 个（共 6 个）；一个上游 BTF 名字测试在视图内 3 个全通过，视图外通过 2 个（共 3 个）。
+Two further configurations of the view carry fixed versions: with a verified fixed \texttt{clone\_mnt}, an upstream mount test passes 6 of 6 assertions inside and 1 of 6 outside; with a fixed BTF name check, which loads with two trusted programs beside the verified set, an upstream BTF test passes 3 of 3 inside against 2 of 3 outside.
+% 视图的另外两种配置携带了修复后的版本：带有通过验证的修复版 \texttt{clone\_mnt} 时，一个上游挂载测试在视图内 6 个断言全部通过，在视图外只通过 1 个（共 6 个）；带有修复版 BTF 名字检查时（它在 verified 集合旁加载了两个 trusted 程序），一个上游 BTF 测试在视图内 3 个全通过，视图外通过 2 个（共 3 个）。
 The container thus runs on verified kernel code with fixes its neighbours do not take, while retaining \ViewNginxShare{} of Native throughput for nginx and \ViewPgShare{} for PostgreSQL.
 % 于是这个容器运行在经过验证的内核代码上，带着它的邻居没有采用的修复，同时 nginx 保留了 Native 吞吐的 \ViewNginxShare{}，PostgreSQL 保留了 \ViewPgShare{}。
 
