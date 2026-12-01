@@ -81,8 +81,8 @@ Across \SwitchCount{} switches per image of a two-function component under load,
 % 在负载下对一个双函数组件每个镜像切换 \SwitchCount{} 次，每个操作都只在一个版本下运行（\S\ref{sec:eval-scope}）。
 Five case studies select components for one service and measure what they change for the services beside it (\S\ref{sec:eval-usecases}).
 % 五个案例研究为一个服务选择组件，并测量这对同一台机器上其他服务的影响（\S\ref{sec:eval-usecases}）。
-Fast paths scoped to one service, with every program verified, reach 14.0 times Native throughput for BIND, 11.6 times for Unbound and 11.0 times for Apache; inside a verified view, an upstream mount test passes 6 of 6 assertions, against 1 of 6 outside it.
-% 在所有程序都通过验证的情况下，只作用于一个服务的快路径让 BIND 的吞吐达到 Native 的 14.0 倍、Unbound 达到 11.6 倍、Apache 达到 11.0 倍；在验证视图内，一个上游挂载测试的 6 个断言全部通过，而在视图外只通过 1 个。
+Fast paths scoped to one service, with every program verified, reach 11.0 times Native throughput for Apache and cut median DNS latency from 0.14--0.24~ms to under 0.02~ms; inside a verified view, an upstream mount test passes 6 of 6 assertions, against 1 of 6 outside it.
+% 在所有程序都通过验证的情况下，只作用于一个服务的快路径让 Apache 的吞吐达到 Native 的 11.0 倍，并把 DNS 的中位延迟从 0.14--0.24~ms 降到 0.02~ms 以下；在验证视图内，一个上游挂载测试的 6 个断言全部通过，而在视图外只通过 1 个。
 When PostgreSQL, Redis and nginx share one guest, scoped publication measures in place how a wakeup decision over their shared run queues acts on each of them: in two runs, direct queueing for the whole machine comes with PostgreSQL throughput 84.7\% and 54.2\% higher and Redis SET 14.5\% and 43.7\% lower than Native, with over 99\% fewer function-call and rescheduling interrupts per request.
 % 当 PostgreSQL、Redis 和 nginx 共用一个客体时，按作用域发布可以就地测出作用于共享运行队列的唤醒决策对每个服务的影响：两次运行中，整机采用直接入队时，PostgreSQL 的吞吐比 Native 高 84.7\% 和 54.2\%，Redis SET 低 14.5\% 和 43.7\%，每个请求的函数调用与重新调度中断减少 99\% 以上。
 

@@ -40,11 +40,6 @@
  year={2020}
 }
 % CHECKED
-@misc{livepatch,
- author={{Linux contributors}}, title={Livepatch},
- howpublished={The Linux Kernel documentation},
- url={https://docs.kernel.org/livepatch/livepatch.html}
-}
 % CHECKED
 @inproceedings{wfpatch,
  author={Florian Rommel and Christian Dietrich and Birte Friesel and Marcel K{\"o}ppen and Christoph Borchert and Michael M{\"u}ller and Olaf Spinczyk and Daniel Lohmann},
@@ -99,12 +94,6 @@
  year={2023}
 }
 % CHECKED: project documentation, not a paper.
-@misc{linuxwasm,
- author={Joel Severin},
- title={Scripts for Building a {Linux/Wasm} Operating System},
- howpublished={Project documentation},
- url={https://github.com/joelseverin/linux-wasm}
-}
 % CHECKED title and scope; RECALLED author list.
 @article{synthesis,
  author={Calton Pu and Henry Massalin and John Ioannidis},
@@ -125,11 +114,6 @@
  year={2022}
 }
 % CHECKED title and scope; RECALLED author list. Double-blind: cite in the third person.
-@misc{schedcp,
- author={Yusheng Zheng and Yanpeng Hu and Wei Zhang and Andi Quinn},
- title={Towards Agentic {OS}: An {LLM} Agent Framework for {Linux} Schedulers},
- year={2025}, note={arXiv:2509.01245}
-}
 % CHECKED title and scope; RECALLED author list.
 @inproceedings{proteus,
  author={Gareth Stoyle and Michael Hicks and Gavin Bierman and Peter Sewell and Iulian Neamtiu},
@@ -207,46 +191,12 @@
   year = {1997}
 }
 
-@misc{wasmcm,
-  title = {The {WebAssembly} Component Model},
-  howpublished = {\url{https://github.com/WebAssembly/component-model}}
-}
 
-@misc{preemptrt,
-  title = {{PREEMPT\_RT}: real-time preemption for {Linux}, merged in {Linux} 6.12},
-  author = {{The Linux Foundation Real-Time Linux project}},
-  year = {2024}
-}
 
-@misc{xenomai,
-  title = {Xenomai: a real-time framework cooperating with the {Linux} kernel},
-  howpublished = {https://xenomai.org},
-  year = {2024}
-}
 
-@misc{bpflsm,
-  title = {Kernel Runtime Security Instrumentation},
-  author = {KP Singh},
-  howpublished = {Linux Security Summit North America},
-  year = {2019}
-}
 
-@misc{bpftoken,
-  title = {{BPF} token: delegating {BPF} functionality to unprivileged users},
-  howpublished = {Linux kernel documentation},
-  year = {2024}
-}
 
-@misc{schedext,
-  title = {sched\_ext: the extensible scheduler class, merged in {Linux} 6.12},
-  year = {2024}
-}
 
-@misc{gvisor,
-  title = {{gVisor}: the container security platform},
-  howpublished = {https://gvisor.dev},
-  year = {2018}
-}
 
 @inproceedings{firecracker,
   author = {Alexandru Agache and Marc Brooker and Andreea Florescu and Alexandra Iordache and Anthony Liguori and Rolf Neugebauer and Phil Piwonka and Diana-Maria Popa},
@@ -293,19 +243,7 @@
   year = {2020}
 }
 
-@inproceedings{unikraft,
-  author = {Simon Kuenzer and others},
-  title = {Unikraft: Fast, Specialized Unikernels the Easy Way},
-  booktitle = {EuroSys},
-  year = {2021}
-}
 
-@inproceedings{asterinas,
-  author = {Yuke Peng and others},
-  title = {Asterinas: A {Linux} {ABI}-Compatible, {Rust}-Based Framekernel {OS} with a Small and Sound {TCB}},
-  booktitle = {USENIX ATC},
-  year = {2025}
-}
 
 @inproceedings{bmc,
   author    = {Yoann Ghigoff and Julien Sopena and Kahina Lazri and Antoine Blin and Gilles Muller},
@@ -506,4 +444,110 @@
   pages = {41--61},
   year = {2020},
   url = {https://www.usenix.org/conference/osdi20/presentation/nelson}
+}
+
+% Corrected entries (authors, venues, URLs), 2026-12-01
+
+@inproceedings{unikraft,
+  author = {Simon Kuenzer and Vlad-Andrei B{\u{a}}doiu and Hugo Lefeuvre and Sharan Santhanam and Alexander Jung and Gaulthier Gain and Cyril Soldani and Costin Lupu and {\c{S}}tefan Teodorescu and Costi R{\u{a}}ducanu and Cristian Banu and Laurent Mathy and R{\u{a}}zvan Deaconescu and Costin Raiciu and Felipe Huici},
+  title = {Unikraft: Fast, Specialized Unikernels the Easy Way},
+  booktitle = {Proceedings of the Sixteenth European Conference on Computer Systems (EuroSys '21)},
+  pages = {376--394},
+  year = {2021},
+  publisher = {ACM},
+  address = {New York, NY, USA},
+  doi = {10.1145/3447786.3456248}
+}
+
+@inproceedings{asterinas,
+  author = {Yuke Peng and Hongliang Tian and Junyang Zhang and Ruihan Li and Chengjun Chen and Jianfeng Jiang and Jinyi Xian and Xiaolin Wang and Chenren Xu and Diyu Zhou and Yingwei Luo and Shoumeng Yan and Yinqian Zhang},
+  title = {{Asterinas}: A {Linux} {ABI}-Compatible, {Rust}-Based Framekernel {OS} with a Small and Sound {TCB}},
+  booktitle = {2025 USENIX Annual Technical Conference (USENIX ATC 25)},
+  pages = {307--323},
+  year = {2025},
+  publisher = {USENIX Association},
+  isbn = {978-1-939133-48-9},
+  url = {https://www.usenix.org/conference/atc25/presentation/peng-yuke}
+}
+
+@inproceedings{schedcp,
+  author = {Yusheng Zheng and Yanpeng Hu and Wei Zhang and Andi Quinn},
+  title = {Towards Agentic {OS}: An {LLM} Agent Framework for {Linux} Schedulers},
+  booktitle = {MLforSystem 2025 (workshop at NeurIPS 2025)},
+  year = {2025},
+  eprint = {2509.01245},
+  archivePrefix = {arXiv},
+  url = {https://arxiv.org/abs/2509.01245}
+}
+
+@misc{livepatch,
+  author = {{The kernel development community}},
+  title = {Livepatch},
+  howpublished = {The Linux Kernel documentation},
+  year = {2026},
+  url = {https://docs.kernel.org/livepatch/livepatch.html},
+  note = {Documentation snapshot accessed 2026-12-01}
+}
+@misc{linuxwasm,
+  author = {Joel Severin},
+  title = {linux-wasm: {WebAssembly} ({Wasm}) arch support for the {Linux} kernel},
+  year = {2026},
+  howpublished = {GitHub repository},
+  url = {https://github.com/joelseverin/linux-wasm},
+  note = {Repository snapshot accessed 2026-12-01}
+}
+@misc{wasmcm,
+  author = {{WebAssembly Community Group and contributors}},
+  title = {The {WebAssembly} Component Model: design and specification},
+  year = {2026},
+  howpublished = {GitHub repository},
+  url = {https://github.com/WebAssembly/component-model},
+  note = {Repository snapshot accessed 2026-12-01}
+}
+@misc{xenomai,
+  author = {{Xenomai project}},
+  title = {Xenomai},
+  year = {2026},
+  howpublished = {Project website},
+  url = {https://xenomai.org},
+  note = {Project-page snapshot accessed 2026-12-01}
+}
+@misc{gvisor,
+  author = {{gVisor Series of LF Projects, LLC}},
+  title = {{gVisor}},
+  year = {2026},
+  howpublished = {Project website},
+  url = {https://gvisor.dev},
+  note = {Project-page snapshot accessed 2026-12-01; originally created by Google}
+}
+@misc{bpftoken,
+  author = {Andrii Nakryiko},
+  title = {{BPF} token},
+  year = {2024},
+  howpublished = {Linux 6.9 kernel feature; reference page at docs.ebpf.io},
+  url = {https://docs.ebpf.io/linux/concepts/token/},
+  note = {Snapshot accessed 2026-12-01}
+}
+@misc{schedext,
+  author = {{The kernel development community}},
+  title = {Extensible Scheduler Class},
+  year = {2026},
+  howpublished = {The Linux Kernel documentation},
+  url = {https://docs.kernel.org/scheduler/sched-ext.html},
+  note = {Documentation snapshot accessed 2026-12-01; merged in Linux 6.12}
+}
+@misc{preemptrt,
+  author = {{Linux kernel contributors}},
+  title = {{PREEMPT\_RT}: real-time preemption for {Linux}, merged in {Linux} 6.12},
+  year = {2024},
+  url = {https://lwn.net/Articles/992185/},
+  note = {Secondary source (LWN); primary Linux Foundation page not located}
+}
+@misc{bpflsm,
+  author = {KP Singh},
+  title = {Kernel Runtime Security Instrumentation},
+  howpublished = {Linux Security Summit North America, San Diego},
+  year = {2019},
+  url = {https://lwn.net/Articles/798157},
+  note = {LWN coverage of the talk; slides not located}
 }

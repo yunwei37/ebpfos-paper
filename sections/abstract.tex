@@ -17,6 +17,6 @@ While applications run, it activates new component versions for the machine, a p
 % 在应用运行时，它为整机、一棵进程树、一个 cgroup 或单个对象启用组件的新版本；一个关于运行中系统的 Lean 模型证明了这些更新的四条保证，在声明的组件契约下它们对实现成立。
 On real applications in KVM, we compare the linked image with the native build for cost, and the native build with and without one component for its effect.
 % 我们在 KVM 中用真实应用评估：开销用链接后的镜像与原生编译版对比，组件的效果用原生编译版在有无该组件时对比。
-All C functions but one run as eBPF and \RfourVerifiedShare{} verify, at \RealRedisGetCost{}--\RealNginxCost{} times native cost; whole upstream drivers and file systems replace running ones under load; and components scoped to one service, with every program verified, reach 14.0 times Native throughput for BIND and 11.0 times for Apache.
-% 除一个之外的所有 C 函数都以 eBPF 运行，其中 \RfourVerifiedShare{} 通过验证，开销是原生的 \RealRedisGetCost{}--\RealNginxCost{} 倍；整个上游驱动和文件系统在负载下替换了正在运行的实现；只作用于一个服务、且所有程序都通过验证的组件，让 BIND 的吞吐达到 Native 的 14.0 倍，Apache 达到 11.0 倍。
+All C functions but one run as eBPF and \RfourVerifiedShare{} verify, at \RealRedisGetCost{}--\RealNginxCost{} times native cost; whole upstream drivers and file systems replace running ones under load; and a component scoped to one service, with every program verified, reaches 11.0 times Native throughput for Apache.
+% 除一个之外的所有 C 函数都以 eBPF 运行，其中 \RfourVerifiedShare{} 通过验证，开销是原生的 \RealRedisGetCost{}--\RealNginxCost{} 倍；整个上游驱动和文件系统在负载下替换了正在运行的实现；只作用于一个服务、且所有程序都通过验证的组件，让 Apache 的吞吐达到 Native 的 11.0 倍。
 \end{abstract}

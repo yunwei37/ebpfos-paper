@@ -4,10 +4,10 @@
 
 \paragraph{Per-scope publication as the unit of a kernel decision.}
 % 按作用域发布，作为内核决策的单位。
-Several results in \S\ref{sec:eval} help one workload and cost another: the allocator change of case study~2 shortens two builds and lengthens an npm run, the upstream ext4 file system lowers PostgreSQL throughput by \ExtUpstreamPgDelta{} TPS while it raises HTTP throughput, and machine-wide direct queueing raises PostgreSQL and nginx while it lowers Redis.
-% \S\ref{sec:eval} 中有几项结果帮助了一个负载、又让另一个负载付出代价：案例研究~2 的分配器修改缩短了两次构建、却让 npm 运行变长；上游 ext4 文件系统让 PostgreSQL 的吞吐降低了 \ExtUpstreamPgDelta{} TPS，同时提高了 HTTP 吞吐；整机直接入队提高了 PostgreSQL 和 nginx，同时降低了 Redis。
-With scoped publication, a version over private paths, such as a file system for one service's files or an allocator change for one build, becomes a decision per scope: the version runs where it gains, and the original stays where it serves better.
-% 有了按作用域发布，作用于私有路径的版本（例如只用于某个服务文件的文件系统，或只用于某次构建的分配器修改）就变成按作用域的决策：新版本在它有收益的地方运行，原版本在它更合适的地方保留。
+The allocator change, the upstream ext4 and machine-wide direct queueing each help one workload and cost another (\S\ref{sec:eval}).
+% 分配器修改、上游 ext4 和整机直接入队，都是帮助了一个负载、又让另一个负载付出代价（\S\ref{sec:eval}）。
+With scoped publication, a version over private paths, such as a file system for one service's files or an allocator change for one build, runs where it gains while the original stays where it serves better.
+% 有了按作用域发布，作用于私有路径的版本（例如只用于某个服务文件的文件系统，或只用于某次构建的分配器修改）在它有收益的地方运行，原版本在它更合适的地方保留。
 A version of a decision over shared state, such as wakeup placement on shared run queues, acts on every service that shares that state, so its scope is the set of services that share it, and scoped publication measures each one's change in place.
 % 作用于共享状态的决策（例如共享运行队列上的唤醒放置）的版本，会作用于共享这一状态的每个服务，所以它的作用域就是共享该状态的服务集合，而按作用域发布可以就地测出每个服务的变化。
 The same holds for a search over versions: an agent can try candidate versions in its own scope, measure them against the original, and publish each where it helps.
@@ -17,12 +17,10 @@ The same holds for a search over versions: an agent can try candidate versions i
 % 提高 verified 的比例。
 The trusted tier holds about a third of the running functions (10,711 of the \RfourRunning{} running on the isolation configuration), and pointer provenance is the leading refusal on every configuration (\S\ref{sec:eval-verified}).
 % trusted 层级包含大约三分之一的运行函数（隔离配置上 \RfourRunning{} 个运行函数中的 10,711 个），指针来源在每种配置上都是首要的拒绝原因（\S\ref{sec:eval-verified}）。
-The Apache, Memcached and Unbound fast paths show the path for changed versions: each reached the verified tier through explicit bounds and pointer checks in its source, with the verifier unchanged, and kept its throughput gain (\S\ref{sec:eval-usecases}).
-% Apache、Memcached 和 Unbound 的快路径展示了改动后版本的做法：每个都通过在源码中加入显式的边界和指针检查进入了 verified 层级，verifier 保持不变，并保留了吞吐收益（\S\ref{sec:eval-usecases}）。
+The verified fast paths show the way for changed versions: explicit bounds and pointer checks in the source, with the verifier unchanged (\S\ref{sec:eval-usecases}).
+% verified 快路径展示了改动后版本的做法：在源码中加入显式的边界和指针检查，verifier 保持不变（\S\ref{sec:eval-usecases}）。
 
 \paragraph{Versions that change a layout.}
 % 改变类型布局的版本。
-A version that changes a shared type's layout must keep three properties: migrated objects must mean what they meant, objects reached by other scopes must stay readable by the versions those scopes run, and rollback must find objects the old version accepts.
-% 改变共享类型布局的版本必须保持三个性质：迁移后的对象含义不变；被其他作用域访问的对象，仍能被那些作用域运行的版本读取；回滚时遇到的对象，旧版本仍能接受。
-The relocation, side-table and migration-epoch paths of \S\ref{sec:scope} each address part of these properties, and proving them per version is the next step for upstream releases that change layouts.
-% \S\ref{sec:scope} 中的重定位、旁表和迁移 epoch 路径各自解决了这些性质的一部分；对每个版本证明这些性质，是支持会改变布局的上游版本的下一步。
+A version that changes a shared layout must keep migrated objects meaning what they meant, keep objects readable by the versions other scopes run, and leave objects the old version accepts for rollback; proving these per version, over the paths of \S\ref{sec:scope}, is the next step for upstream releases that change layouts.
+% 改变共享布局的版本必须让迁移后的对象含义不变，让其他作用域运行的版本仍能读取这些对象，并为回滚留下旧版本能接受的对象；在 \S\ref{sec:scope} 的路径上对每个版本证明这些性质，是支持会改变布局的上游版本的下一步。
