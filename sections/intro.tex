@@ -64,7 +64,7 @@ Generic compiler rules convert every instance of each Linux idiom, and each func
 % 通用的编译规则转换每种 Linux 惯用写法的所有实例，每个函数落入 \tier{verified}、\tier{trusted} 或 \tier{native} 三个层级之一，而整个内核仍能启动（\S\ref{sec:compile}）；预先链接把 JIT 产物放进启动镜像，使普通调用仍是直接调用（\S\ref{sec:aot}）。
 A version is resolved once, at the outermost binding point of an operation, and inner calls and deferred work inherit that choice (\S\ref{sec:scope}).
 % 版本只在一个操作最外层的绑定点解析一次，内部调用和延迟执行的工作沿用这一选择（\S\ref{sec:scope}）。
-A Lean model of the running mixed-version system states four guarantees: every operation, with the work it defers, runs under one version configuration; each scope behaves as if it had its own system; a version reaches other scopes only through declared shared data; and a switch takes effect at one instant and can be undone (\S\ref{sec:safety}).
+A Lean model of the running mixed-version system states four guarantees: every operation, with the work it defers, runs under one version configuration; each scope behaves as if it had its own system; a version affects other scopes only through declared shared data; and a switch takes effect at one instant and can be undone (\S\ref{sec:safety}).
 % 一个关于运行中多版本系统的 Lean 模型陈述了四条保证：每个操作连同它延迟的工作都在同一组版本配置下运行；每个作用域的行为就像拥有自己的系统；一个版本只通过已声明的共享数据影响其他作用域；切换在一个瞬间生效并且可以撤销（\S\ref{sec:safety}）。
 
 We evaluate \sys{} on Linux 7.1.8 in KVM, measuring cost as the linked image against the native build of the same source, and component effects as that native build against itself plus one component.
@@ -75,8 +75,8 @@ Whole upstream components replace their running counterparts while applications 
 % 整个上游组件在应用持续运行时替换正在运行的对应部分：Linux v7.2-rc1 的 virtio-net 驱动在 HTTP 和 Redis 负载下发布了全部 \VirtWholeEntries{} 个入口，上游 ext4 文件系统发布并恢复了 \ExtWholeEntries{} 个入口和 \ExtWholeOperations{} 张操作表。
 Across \SwitchCount{} switches per image of a two-function component under load, every operation ran under one version (\S\ref{sec:eval-scope}).
 % 在负载下对一个双函数组件每个镜像切换 \SwitchCount{} 次，每个操作都只在一个版本下运行（\S\ref{sec:eval-scope}）。
-Five case studies give one service the kernel it needs while its neighbours keep theirs (\S\ref{sec:eval-usecases}).
-% 五个案例研究让一个服务得到它需要的内核，而它的邻居保留各自的内核（\S\ref{sec:eval-usecases}）。
+Five case studies select components for one service and measure what they change for the services beside it (\S\ref{sec:eval-usecases}).
+% 五个案例研究为一个服务选择组件，并测量这对同一台机器上其他服务的影响（\S\ref{sec:eval-usecases}）。
 Fast paths scoped to one service reach \UcBindRatio{} times Native throughput for BIND and, with every program verified, 11.0 times for Apache and 11.6 times for Unbound; inside a verified view, an upstream mount test passes 6 of 6 assertions, against 1 of 6 outside it.
 % 只作用于一个服务的快路径让 BIND 的吞吐达到 Native 的 \UcBindRatio{} 倍；在所有程序都通过验证的情况下，Apache 达到 11.0 倍、Unbound 达到 11.6 倍；在验证视图内，一个上游挂载测试的 6 个断言全部通过，而在视图外只通过 1 个。
 When PostgreSQL, Redis and nginx share one guest, a wakeup decision over their shared run queues moves throughput between them: direct queueing for the whole machine raises PostgreSQL's throughput by 84.7\% and lowers Redis SET by 14.5\%, and scoped publication measures each service's effect in place.

@@ -65,8 +65,8 @@ RQ1 asks how much of Linux runs as components and how much of it verifies.
 % RQ1 问的是：Linux 有多少部分作为组件运行，其中有多少通过验证。
 Six numbers per kernel configuration describe coverage, all produced by one command: \emph{definitions} (C function symbols in the image), \emph{compiled}, \emph{running as eBPF from boot}, \emph{verified}, \emph{live-replaceable} and \emph{native}.
 % 每个内核配置用六个数描述覆盖情况，全部由同一条命令产生：\emph{定义数}（镜像中的 C 函数符号）、\emph{已编译}、\emph{从启动起以 eBPF 运行}、\emph{已验证}、\emph{可在运行中替换}和\emph{原生}。
-A function counts as running only if the image boots in KVM and its outputs match the native build of the same configuration.
-% 只有镜像能在 KVM 中启动、且输出与同一配置的原生编译版一致，函数才算在运行。
+A function counts as running from boot when its compiled body is linked into an image that boots in KVM and matches the native build of the same configuration on the tested outputs; which functions execute under applications is sampled separately below.
+% 一个函数算作从启动起运行，条件是它编译出的函数体被链接进一个能在 KVM 中启动、且在测试输出上与同一配置的原生编译版一致的镜像；哪些函数在应用下真正执行，下面另行采样。
 Table~\ref{tab:coverage} gives the six numbers for the four configurations.
 % 表~\ref{tab:coverage} 给出了四种配置的六个数。
 In every configuration, all C function definitions but one run as eBPF from boot, and the image matches the native build on its stable outputs.
@@ -223,15 +223,15 @@ RQ4 asks what running Linux as linked eBPF costs applications in time and space.
 % 时间。
 Over ten alternating pairs of the AOT image against Native, nginx, PostgreSQL, Redis GET and Redis SET run at cost ratios of \RealNginxCost{}, \RealPgCost{}, \RealRedisGetCost{} and \RealRedisSetCost{}, with zero request errors; building libbpf takes \RealBuildCost{} times as long.
 % 在 AOT 镜像与 Native 的十对交替实验中，nginx、PostgreSQL、Redis GET 和 Redis SET 的开销比分别为 \RealNginxCost{}、\RealPgCost{}、\RealRedisGetCost{} 和 \RealRedisSetCost{}，请求错误为零；编译 libbpf 的耗时是 \RealBuildCost{} 倍。
-These ratios are aggregate measured costs; ordinary calls stay direct calls (\S\ref{sec:scope}), so they combine the code quality of eBPF-compiled bodies with the per-task system-call table.
-% 这些比值是总体测得的开销；普通调用仍是直接调用（\S\ref{sec:scope}），所以它们综合了 eBPF 编译出的函数体的代码质量和每任务系统调用表的开销。
+Ordinary calls stay direct calls (\S\ref{sec:scope}), so the measured cost comes from the code the eBPF toolchain generates and from dispatch through the per-task system-call table.
+% 普通调用仍是直接调用（\S\ref{sec:scope}），所以测得的开销来自 eBPF 工具链生成的代码，以及经由每任务系统调用表的分派。
 
 \paragraph{Space.}
 % 空间。
 The AOT bzImage is 1.34 times the native one (6.7 against 5.0~MB) and vmlinux 1.16 times (177 against 153~MB); the booted memory totals differ by \RealMemTotalGap{}~KiB.
 % AOT 的 bzImage 是原生的 1.34 倍（6.7 MB 对 5.0 MB），vmlinux 是 1.16 倍（177 MB 对 153 MB）；启动后的内存总量相差 \RealMemTotalGap{}~KiB。
-A published component adds its programs' memory: the whole ext4 component holds 24.4~MB of JIT code for 842 programs.
-% 一个已发布的组件会增加其程序所占的内存：整个 ext4 组件的 842 个程序共占 24.4~MB 的 JIT 代码。
+Published components add their programs' memory: the 692 components of the upstream ext4 hold 24.4~MB of JIT code in 842 programs.
+% 已发布的组件会增加其程序所占的内存：上游 ext4 的 692 个组件共有 842 个程序，占 24.4~MB 的 JIT 代码。
 In answer to RQ4, linked eBPF increases application cost by 1.4--14.2\%.
 % 对 RQ4 的回答：链接后的 eBPF 使应用开销增加 1.4--14.2\%。
 The compressed boot image grows by 34\% and vmlinux by 16\%, and each published component adds memory for its JIT code and metadata.
@@ -247,14 +247,14 @@ RQ5 asks what a component published for one service gives that service, and what
 
 \paragraph{Application fast paths.}
 % 应用快路径。
-A component scoped to one service can answer that service's declared requests inside the kernel and pass every other request to the application.
-% 一个只作用于某个服务的组件，可以在内核里回答该服务声明的请求，并把其他所有请求交给应用。
+A component scoped to one service can answer a named subset of that service's requests inside the kernel, such as Memcached GET or DNS queries over UDP, and pass every other request to the application.
+% 一个只作用于某个服务的组件，可以在内核里回答该服务的一类指定请求（例如 Memcached 的 GET 或基于 UDP 的 DNS 查询），并把其他所有请求交给应用。
 Table~\ref{tab:fastpath} lists the services measured this way, each over five pairs.
 % 表~\ref{tab:fastpath} 列出了这样测量的服务，每个都做了五对实验。
-On the declared requests, throughput reaches 1.08 to 11.6 times Native.
-% 在声明的请求上，吞吐达到 Native 的 1.08 到 11.6 倍。
-The rows also carry their costs: DNS and BIND each lose one query, the BIND neighbour runs 10.3\% slower, and a Memcached component that must delegate after the first write costs 3.6--16.3\% across write ratios.
-% 这些行也列出了代价：DNS 和 BIND 各丢失一个查询，BIND 的邻居慢了 10.3\%；Memcached 组件在第一次写入后必须交还应用处理，在不同写比例下代价为 3.6--16.3\%。
+On the requests the component serves, throughput reaches 1.08 to 11.6 times Native.
+% 在组件所服务的请求上，吞吐达到 Native 的 1.08 到 11.6 倍。
+The rows also carry their costs: in the trusted runs Unbound and BIND each lose one query and the service beside BIND runs 10.3\% slower, and a Memcached component that passes requests to the application after the first write costs 3.6--16.3\% across write ratios.
+% 这些行也列出了代价：在 trusted 运行中，Unbound 和 BIND 各丢失一个查询，BIND 旁边的服务慢了 10.3\%；Memcached 组件在第一次写入后把请求交给应用处理，在不同写比例下代价为 3.6--16.3\%。
 For HAProxy, the component reaches 1.44 times Native throughput and halves p99 latency, and all 32,000 checked responses match the native build byte for byte; this result follows a fix to the component's handling of zero-length control packets, before which the cohort recorded 607 read errors.
 % 对 HAProxy，该组件让吞吐达到 Native 的 1.44 倍、p99 延迟减半，被检查的 32,000 个响应全部与原生编译版逐字节一致；这一结果是在修复了组件对零长度控制包的处理之后得到的，修复之前的实验记录到 607 次读错误。
 
@@ -299,11 +299,11 @@ Queueing uses either the wakelist interrupt or the direct enqueue under the targ
 % 入队要么使用 wakelist 中断，要么在持有目标运行队列锁的情况下直接入队；原内核在跳过 wakelist 时就使用后者。
 Each version therefore keeps the run queue's layout, lock protocol and invariants, the condition \S\ref{sec:scope} sets for versions over shared global state.
 % 因此每个版本都保持了运行队列的布局、加锁协议和不变式，这正是 \S\ref{sec:scope} 对共享全局状态上的版本提出的条件。
-\emph{Placement} keeps a synchronous wakee near its waker, \emph{direct queueing} enqueues a remote wakee without the wakelist interrupt, and three versions aimed at nginx keep an idle previous CPU, restrict the affine choice to an otherwise empty waker CPU, or search for an idle CPU after the original choice.
-% \emph{放置}让同步唤醒的任务留在唤醒者附近，\emph{直接入队}在不发送 wakelist 中断的情况下把远程任务入队；另有三个针对 nginx 的版本：保留空闲的原 CPU、只在唤醒者 CPU 没有其他任务时才采用亲和选择，以及在原选择之后再搜索空闲 CPU。
+\emph{Placement} keeps a synchronously woken task near the task that woke it, \emph{direct queueing} adds a woken task to a remote run queue directly instead of through the wakelist interrupt, and three versions aimed at nginx keep an idle previous CPU, choose the waking task's CPU only when it is otherwise empty, or search for an idle CPU after the original choice.
+% \emph{放置}让同步唤醒的任务留在唤醒它的任务附近，\emph{直接入队}把被唤醒的任务直接放进远程运行队列，而不经由 wakelist 中断；另有三个针对 nginx 的版本：保留空闲的原 CPU、只在唤醒者所在 CPU 没有其他任务时才选它，以及在原选择之后再搜索空闲 CPU。
 
-Measured one service at a time, with selection following the cgroup of the waking task, the versions suit different services (Table~\ref{tab:wakeup}, top): direct queueing raises PostgreSQL's throughput by 15.6\% with 70.1\% fewer CAL and RES inter-processor interrupts per transaction, placement raises Redis's, and the restricted affine wakeup raises nginx's.
-% 一次只作用于一个服务、并按发起唤醒的任务所在 cgroup 进行选择时，各版本适合不同的服务（表~\ref{tab:wakeup} 上半部分）：直接入队让 PostgreSQL 的吞吐提高 15.6\%、每个事务的 CAL 与 RES 处理器间中断减少 70.1\%，放置策略提高了 Redis 的吞吐，受限的亲和唤醒提高了 nginx 的吞吐。
+Measured one service at a time, with selection following the cgroup of the waking task, the versions suit different services (Table~\ref{tab:wakeup}, top): direct queueing raises PostgreSQL's throughput by 15.6\% with 70.1\% fewer function-call (CAL) and rescheduling (RES) inter-processor interrupts per transaction, placement raises Redis's, and the restricted affine wakeup raises nginx's.
+% 一次只作用于一个服务、并按发起唤醒的任务所在 cgroup 进行选择时，各版本适合不同的服务（表~\ref{tab:wakeup} 上半部分）：直接入队让 PostgreSQL 的吞吐提高 15.6\%、每个事务的 函数调用（CAL）与重新调度（RES）处理器间中断减少 70.1\%，放置策略提高了 Redis 的吞吐，受限的亲和唤醒提高了 nginx 的吞吐。
 In these runs the harness placed the client inside the selected cgroup during component windows and in the root cgroup during Native windows, so each cell also changes where the client's own wakeups are decided \todo{corrected per-service reruns with clients in the root cgroup}.
 % 在这些实验中，测试框架在组件窗口把客户端放进了被选中的 cgroup，而在 Native 窗口把客户端放在根 cgroup，所以每一格同时也改变了客户端自己的唤醒在哪里被决定 \todo{客户端留在根 cgroup 的修正重跑}。
 
@@ -353,7 +353,7 @@ Over five pairs each, the change shortens a full kernel build by \AgentKernelBui
 % 案例研究 3：一般负载旁的实时控制环。
 A 1~ms control loop shares the machine with PostgreSQL and a kernel build.
 % 一个 1~ms 周期的控制环与 PostgreSQL 和内核编译共用一台机器。
-With scheduler and timer components scoped to the control loop, executions longer than 1~ms fall to \RtScopedMissMin{}--\RtScopedMissMax{}, against \RtControlMiss{} for the control run, \RtGlobalMiss{} for a machine-wide component and \RtPreemptMiss{} for PREEMPT\_RT, each measured in its own run.
+With scheduler and timer components scoped to the control loop, the share of executions longer than 1~ms falls to \RtScopedMissMin{}--\RtScopedMissMax{}, against \RtControlMiss{} for the control run, \RtGlobalMiss{} for a machine-wide component and \RtPreemptMiss{} for PREEMPT\_RT, each measured in its own run.
 % 当调度和定时器组件只作用于控制环时，执行时间超过 1~ms 的比例降到 \RtScopedMissMin{}--\RtScopedMissMax{}；对照运行为 \RtControlMiss{}，整机组件为 \RtGlobalMiss{}，PREEMPT\_RT 为 \RtPreemptMiss{}，每项都在各自的运行中测量。
 
 \paragraph{Case study 4: per-request selection.}
@@ -371,8 +371,10 @@ Inside the view, nginx reaches \ViewNginxShare{} and PostgreSQL \ViewPgShare{} o
 % 在视图内，nginx 的吞吐达到 Native 的 \ViewNginxShare{}，PostgreSQL 达到 \ViewPgShare{}，而 nginx 在 gVisor 下只有 7.3\%。
 Two further configurations of the view carry fixed versions: with a verified fixed \texttt{clone\_mnt}, an upstream mount test passes 6 of 6 assertions inside and 1 of 6 outside; with a fixed BTF name check, which loads with two trusted programs beside the verified set, an upstream BTF test passes 3 of 3 inside against 2 of 3 outside.
 % 视图的另外两种配置携带了修复后的版本：带有通过验证的修复版 \texttt{clone\_mnt} 时，一个上游挂载测试在视图内 6 个断言全部通过，在视图外只通过 1 个（共 6 个）；带有修复版 BTF 名字检查时（它在 verified 集合旁加载了两个 trusted 程序），一个上游 BTF 测试在视图内 3 个全通过，视图外通过 2 个（共 3 个）。
-The container thus runs on verified kernel code with fixes its neighbours do not take, while retaining \ViewNginxShare{} of Native throughput for nginx and \ViewPgShare{} for PostgreSQL.
-% 于是这个容器运行在经过验证的内核代码上，带着它的邻居没有采用的修复，同时 nginx 保留了 Native 吞吐的 \ViewNginxShare{}，PostgreSQL 保留了 \ViewPgShare{}。
+The container's view thus runs verified bodies for its matched definitions and fixes the other services do not take, while the remaining code keeps its tier, nginx keeps \ViewNginxShare{} of Native throughput and PostgreSQL \ViewPgShare{}.
+% 于是容器的视图为它匹配到的定义运行经过验证的函数体，并带有其他服务没有采用的修复，其余代码保持原来的层级；nginx 保留了 Native 吞吐的 \ViewNginxShare{}，PostgreSQL 保留了 \ViewPgShare{}。
 
-In answer to RQ5, components scoped to one service reach 1.08 to 11.6 times Native throughput on its declared requests, in the verified tier where the source adds explicit checks, and versions of a decision over shared state, such as the scheduler's wakeup decision, change their neighbours as well, which scoped publication makes measurable per service on a running system; a published fast path can also slow a neighbour, as BIND's does by 10.3\%.
-% 对 RQ5 的回答：只作用于一个服务的组件，在该服务声明的请求上让吞吐达到 Native 的 1.08 到 11.6 倍，源码加入显式检查后可以处于 verified 层级；作用于共享状态的决策（例如调度器的唤醒决策）的各个版本也会改变它们的邻居，而按作用域发布让这种影响能在运行中的系统上按服务测出；已发布的快路径也可能拖慢邻居，例如 BIND 的快路径让邻居慢了 10.3\%。
+In answer to RQ5, fast paths scoped to one service reach 1.08 to 11.6 times Native throughput on the requests they serve, and Apache, Memcached and Unbound reach the verified tier once their source adds explicit checks.
+% 对 RQ5 的回答：只作用于一个服务的快路径在它们服务的请求上让吞吐达到 Native 的 1.08 到 11.6 倍；源码加入显式检查后，Apache、Memcached 和 Unbound 达到 verified 层级。
+Versions of a decision over shared state, such as the scheduler's wakeup decision, also change the services beside the one that selects them, and a fast path can slow its neighbour, as BIND's does by 10.3\%; scoped publication measures these effects per service on the running system.
+% 作用于共享状态的决策（例如调度器的唤醒决策）的各个版本也会改变选择它的服务之外的其他服务，快路径也可能拖慢邻居，例如 BIND 的快路径让邻居慢了 10.3\%；按作用域发布可以在运行中的系统上按服务测出这些影响。

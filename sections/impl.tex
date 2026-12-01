@@ -31,18 +31,12 @@ A standalone verifier prototype (16K lines) and the Lean development (\S\ref{sec
 
 \paragraph{Whole-kernel scale.}
 % 全内核规模。
-Each configuration takes about an hour to build, two hours for a whole-corpus verify-only census and several hours for a whole-image live-replacement measurement, so every long step runs as a queued job on one shared persistent tree, with every stage using all cores.
-% 每个配置构建约需一小时，全语料只验证普查约需两小时，整镜像在线替换测量需要数小时，所以每个长步骤都作为排队任务运行在同一棵共享持久树上，每个阶段都用满所有核。
+Building a configuration takes about an hour, checking every function with the verifier about two hours, and measuring live replacement across the whole image several hours, so every long step runs as a queued job on one shared persistent tree and uses all cores.
+% 构建一个配置约需一小时，用 verifier 检查每个函数约需两小时，在整个镜像上测量在线替换需要数小时，所以每个长步骤都作为排队任务运行在同一棵共享持久树上，并用满所有核。
 Each configuration's built set, its census and its live run are kept, so every number in this paper traces to the run that produced it and the image that run read.
 % 每个配置的构建产物、普查结果和在线运行记录都被保留，所以本文的每个数字都能追溯到产生它的那次运行，以及那次运行读取的镜像。
 
 \paragraph{What the design rests on.}
 % 设计依赖什么。
-A tier separates running from proving, so the whole kernel runs before much of it verifies.
-% 层级把"运行"和"证明"分开，所以在大部分代码通过验证之前，整个内核就已经能运行。
-The JIT's output can be ordinary link input, so the image is built by the normal Kbuild link.
-% JIT 的输出可以是普通的链接输入，所以镜像由正常的 Kbuild 链接构建。
-A scope reuses the dispatch Linux already has, its function entries and operations tables.
-% 作用域复用 Linux 已有的分派机制，即它的函数入口和操作表。
-At this scale, every construct the compiler meets appears thousands of times, so each failure class gets one generic rule that covers all its instances.
-% 在这个规模下，编译器遇到的每种结构都会出现成千上万次，所以每一类失败都对应一条覆盖全部实例的通用规则。
+Four choices carry the implementation: tiers let the whole kernel run before much of it verifies, the JIT's output is ordinary input to the Kbuild link, scopes reuse Linux's own function entries and operations tables, and, because every construct appears thousands of times, each failure class gets one generic rule that covers all its instances (\S\ref{sec:compile}--\S\ref{sec:scope}).
+% 实现依赖四个选择：层级让整个内核在大部分代码通过验证之前就能运行；JIT 的输出是 Kbuild 链接的普通输入；作用域复用 Linux 自己的函数入口和操作表；而由于每种结构都会出现成千上万次，每一类失败都对应一条覆盖全部实例的通用规则（\S\ref{sec:compile}--\S\ref{sec:scope}）。

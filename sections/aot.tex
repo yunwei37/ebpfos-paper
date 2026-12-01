@@ -10,8 +10,8 @@ Layouts, BTF and symbols are therefore the ones the final image will have.
 % 因此，布局、BTF 和符号都与最终镜像中的一致。
 Every definition reaches the image through this one path, so the image stays the same whatever the verifier decides.
 % 每个定义都经由这一条路径进入镜像，所以无论 verifier 如何判定，镜像都一样。
-Separately, verify-only loads of the same programs give each definition its tier: a definition the normal verifier load accepts is labelled verified, and one it rejects is labelled trusted, with the verifier's log kept (\S\ref{sec:safety}).
-% 另外，对同样的程序做只验证不加载的检查，为每个定义确定层级：普通 verifier 加载接受的标为 verified，拒绝的标为 trusted，并保留 verifier 日志（\S\ref{sec:safety}）。
+Separately, verify-only loads of the same programs give each definition its tier: a definition the normal verifier load accepts is labelled verified, and every other compiled definition is labelled trusted, with the verifier's log or its incomplete outcome kept (\S\ref{sec:safety}).
+% 另外，对同样的程序做只验证不加载的检查，为每个定义确定层级：普通 verifier 加载接受的标为 verified，其余编译出的定义都标为 trusted，并保留 verifier 日志或未完成的结果（\S\ref{sec:safety}）。
 
 \paragraph{The JIT as a compiler back end.}
 % 把 JIT 当作编译器后端。
@@ -39,14 +39,10 @@ The booted image runs the compiled code alone, with zero decoders or checks on i
 
 \paragraph{Two checks.}
 % 两项检查。
-Each configuration passes two independent checks.
-% 每个配置都通过了两项独立的检查。
-The \emph{load-and-export check} asks whether the complete compiled corpus loads and exports in KVM.
-% \emph{加载导出检查}看完整的编译语料能否在 KVM 中加载并导出。
-The \emph{boot-comparison check} asks whether the image linked from exactly that set boots and matches the native build of the same configuration on stable outputs.
-% \emph{启动对比检查}看用这组语料链接出的镜像能否启动，并在稳定的输出上与同一配置的原生编译版一致。
-Both use the complete corpus, so a passing boot validates the image that contains every function; which functions actually execute is measured separately (\S\ref{sec:eval-coverage}).
-% 两项检查都用完整语料，所以一次通过的启动验证的是包含每一个函数的镜像；哪些函数真正被执行另行测量（\S\ref{sec:eval-coverage}）。
+Each configuration passes two independent checks: all compiled programs load and export in KVM, and the image linked from exactly those programs boots and matches the native build of the same configuration on stable outputs.
+% 每个配置都通过两项独立的检查：所有编译出的程序都能在 KVM 中加载并导出；用恰好这些程序链接出的镜像能启动，并在稳定的输出上与同一配置的原生编译版一致。
+A passing boot therefore validates the image that contains every function; which functions actually execute is measured separately (\S\ref{sec:eval-coverage}).
+% 因此一次通过的启动验证的是包含每一个函数的镜像；哪些函数真正被执行另行测量（\S\ref{sec:eval-coverage}）。
 
 \paragraph{Generic repairs.}
 % 通用修复。

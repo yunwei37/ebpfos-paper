@@ -47,19 +47,19 @@ The image loads every definition, verified or trusted, through the trusted path,
 % 镜像通过 trusted 路径加载每个定义，无论它是 verified 还是 trusted；verifier 的结果决定一个定义计入哪个层级，以及哪些版本有资格进入要求 verified 代码的作用域。
 The safety claim covers what the verifier proved about a definition's code, and who may load code is a policy of the publisher.
 % 安全性结论覆盖的是 verifier 对定义代码所证明的内容；谁可以加载代码则是发布者的策略。
-On \FixDecided{} decided pairs of real upstream fixes, the verifier gives 86 pairs the same verdict before and after the fix (\FixBothRefused{} refused on both sides, \FixBothAccepted{} accepted on both sides), and \FixFlipped{} pair changes verdict at a site outside its changed lines: the verifier checks memory and type safety, and a functional fix is checked by its tests.
-% 在 \FixDecided{} 对已判定的真实上游修复中，verifier 对其中 86 对在修复前后给出相同的判定（\FixBothRefused{} 对两边都拒绝，\FixBothAccepted{} 对两边都接受），另有 \FixFlipped{} 对的判定改变，位置在其改动行之外：verifier 检查的是内存和类型安全，功能修复要靠测试检查。
+The verifier checks memory and type safety, and a functional fix is checked by its tests: of \FixDecided{} real upstream fixes whose versions before and after the fix both received a verdict, \FixBothRefused{} are refused both times, \FixBothAccepted{} are accepted both times, and \FixFlipped{} changes verdict at a site outside its changed lines.
+% verifier 检查的是内存和类型安全，功能修复要靠测试检查：在 \FixDecided{} 个修复前后两个版本都得到判定的真实上游修复中，\FixBothRefused{} 个两次都被拒绝，\FixBothAccepted{} 个两次都被接受，\FixFlipped{} 个的判定改变，位置在其改动行之外。
 
 \paragraph{Changed versions.}
 % 改动后的版本。
-A new version of a component passes exactly the verifier that the image's own definitions pass.
-% 组件的新版本通过的是与镜像自身定义完全相同的 verifier。
+The image's verifier checks a new version of a component under the same rules as the image's own definitions.
+% 镜像的 verifier 用检查镜像自身定义时的同一套规则检查组件的新版本。
 For composition and lifecycle, a standalone checker reads a component package and the image's binding state and reports \LoaderObligations{} obligations: dependencies, shared effects and invariants, type layouts, scope tier policy, operation-boundary publication, retirement, provider order, rollback and entry availability.
 % 对于组合与生命周期，一个独立的检查器读取组件包和镜像的绑定状态，报告 \LoaderObligations{} 项义务：依赖、共享效果与不变式、类型布局、作用域层级策略、在操作边界发布、回收、提供者顺序、回滚以及入口可用性。
-Each result names its model premise or component contract and reports it as discharged or open.
-% 每个结果都写明它对应的模型前提或组件契约，并报告为已满足或待定。
-Across the four cohorts of real versions, including the whole upstream ext4 and virtio-net components, the checker reports \LoaderAllDischargedRows{} discharged and \LoaderAllOpenRows{} open obligations in \LoaderAllReports{} reports, and each open row names the record it needs.
-% 在四组真实版本（包括整个上游 ext4 和 virtio-net 组件）中，检查器在 \LoaderAllReports{} 份报告里给出 \LoaderAllDischargedRows{} 项已满足、\LoaderAllOpenRows{} 项待定的义务，每个待定行都写明了它所需要的记录。
+Each result names its model premise or component contract and reports whether it is satisfied or unresolved.
+% 每个结果都写明它对应的模型前提或组件契约，并报告它已满足还是尚未确认。
+Across the four cohorts of real versions, including the whole upstream ext4 and virtio-net components, the checker reports \LoaderAllDischargedRows{} satisfied and \LoaderAllOpenRows{} unresolved obligations in \LoaderAllReports{} reports, and each unresolved row names the record it needs.
+% 在四组真实版本（包括整个上游 ext4 和 virtio-net 组件）中，检查器在 \LoaderAllReports{} 份报告里给出 \LoaderAllDischargedRows{} 项已满足、\LoaderAllOpenRows{} 项尚未确认的义务，每个尚未确认的行都写明了它所需要的记录。
 
 \paragraph{A mechanized model of switching.}
 % 切换的机械化模型。
@@ -100,8 +100,8 @@ These are theorems about a model whose rules are mapped to the code in Table~\re
 % 这些是关于一个模型的定理，模型的规则与表~\ref{tab:formal} 中的代码相对应；还有三类假设。
 The first is the trusted base: the stock verifier, the JIT and the compiler are correct, the hardware keeps x86-TSO memory order and instruction synchronization, and native components such as context switch, locks and RCU keep their contracts.
 % 第一类是可信基础：标准 verifier、JIT 和编译器正确，硬件遵守 x86-TSO 内存序和指令同步，上下文切换、锁和 RCU 等原生组件遵守它们的契约。
-The second is each version's footprint: for the image's own definitions it is the source's footprint, for trusted and native components it is their stated contract, and for a changed version the obligation checker reports it.
-% 第二类是每个版本的足迹：镜像自身定义的足迹就是源码的足迹，trusted 和原生组件的足迹是其声明的契约，改动后的版本的足迹由义务检查器报告。
+The second is each version's footprint, the private and declared shared memory it may access: the image's own definitions take the source's footprint, trusted and native components state theirs as contracts, and the obligation checker reports it for a changed version.
+% 第二类是每个版本的足迹，即它可能访问的私有内存和已声明的共享内存：镜像自身定义沿用源码的足迹，trusted 和原生组件以契约声明自己的足迹，改动后版本的足迹由义务检查器报告。
 The third concerns rollback, which restores code and bindings while history stays: I/O that has happened remains, and current data must remain acceptable to the old version.
 % 第三类与回滚有关：回滚恢复代码和绑定，而历史保留不变——已经发生的 I/O 依然存在，当前数据必须仍能被旧版本接受。
 On the evaluated images, the binding protocol and the publication transaction implement the model's rules, and ordinary calls stay direct calls with zero run-time checks.

@@ -28,8 +28,8 @@ At run time, a publisher loads a new version of a component as ordinary programs
 % 在运行阶段，发布者把组件的新版本作为普通程序加载，由同一个 verifier 检查，并把它链接到它所替换的函数上，作用于选定的作用域（\S\ref{sec:scope}）。
 Each operation, such as a system call, pins its version configuration at its outermost binding point, and inner calls and the work it defers inherit that configuration.
 % 每个操作（例如一次系统调用）在其最外层绑定点固定自己的版本配置，内部调用和它延迟的工作沿用这一配置。
-The configuration comes from a cache in the scope's kernel view or in the object's operations table; on a miss, which a rule change causes by advancing the rule's epoch, a resolver evaluates the scope's binding rule and fills the cache.
-% 这一配置来自作用域内核视图或对象操作表中的缓存；缓存未命中时（规则改变会推进规则的 epoch 从而引起未命中），解析器计算该作用域的绑定规则并填充缓存。
+The configuration is cached in the scope's kernel view or in the object's operations table, and a rule change advances the rule's generation number (its epoch); on a cache miss, a resolver evaluates the scope's binding rule and caches the result.
+% 这一配置缓存在作用域的内核视图或对象的操作表中，规则改变会推进规则的代号（epoch）；缓存未命中时，解析器计算该作用域的绑定规则并缓存结果。
 All versions read and write the same kernel objects in one memory, and closing the link restores the previous bodies (\S\ref{sec:safety}).
 % 所有版本都在同一块内存中读写同样的内核对象，关闭 link 就恢复之前的函数体（\S\ref{sec:safety}）。
 

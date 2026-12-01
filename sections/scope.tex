@@ -9,14 +9,14 @@ The question becomes how to run several at once while calls keep their speed and
 
 \paragraph{Versions and components.}
 % 版本与组件。
-A version of a function is a program file descriptor from \texttt{BPF\_PROG\_LOAD}: the running image's own verifier judges it and its JIT compiles it, the same verifier and JIT that built the image (\S\ref{sec:aot}).
-% 函数的一个版本就是 \texttt{BPF\_PROG\_LOAD} 返回的程序文件描述符：由运行中镜像自己的 verifier 判定、由它的 JIT 编译，也就是构建这个镜像所用的同一个 verifier 和 JIT（\S\ref{sec:aot}）。
+\texttt{BPF\_PROG\_LOAD} loads a version of a function and returns its program file descriptor; the running image checks and compiles the program with the verifier and JIT that built the image (\S\ref{sec:aot}).
+% \texttt{BPF\_PROG\_LOAD} 加载函数的一个版本并返回它的程序文件描述符；运行中的镜像用构建它时所用的同一个 verifier 和 JIT 检查并编译这个程序（\S\ref{sec:aot}）。
 A \emph{component} is the unit of replacement: a patchable function together with the inline, \texttt{noinstr} and unpatchable functions it holds as private members.
 % \emph{组件}是替换的单位：一个可打补丁的函数，加上它作为私有成员持有的内联函数、\texttt{noinstr} 函数和不可打补丁的函数。
 Components are computed from the image, and they are named groups for publication, while functions and types remain the units of verification and data versioning.
 % 组件由镜像计算得出，是用于发布的命名分组；验证和数据版本化的单位仍然是函数和类型。
-A shared member selects every holder in one transaction, so a poor grouping costs only convenience.
-% 共享成员会在一次事务中选中它的所有持有者，因此分组不理想只影响便利性。
+Replacing a member that several components share publishes all of them in one transaction, so the grouping decides which functions are replaced together.
+% 替换被多个组件共享的成员时，这些组件在一次事务中一起发布，所以分组决定的是哪些函数一起被替换。
 
 \paragraph{Replacing in place.}
 % 原地替换。
@@ -46,8 +46,8 @@ A linked function costs one direct jump at its entry, as a live-patched function
 % 按作用域选择。
 A loaded version starts unbound.
 % 加载后的版本起初未绑定。
-A \emph{binding rule}, itself a verified eBPF program, maps an operation's context (task, cgroup, process subtree, network namespace, object or sampling) to a version set.
-% \emph{绑定规则}本身是一个经过验证的 eBPF 程序，它把一个操作的上下文（任务、cgroup、进程子树、网络命名空间、对象或采样）映射到一组版本。
+A \emph{binding rule}, itself a verified eBPF program, maps an operation's context (task, cgroup, process subtree, network namespace, object or sampling) to a version configuration, one version for each component.
+% \emph{绑定规则}本身是一个经过验证的 eBPF 程序，它把一个操作的上下文（任务、cgroup、进程子树、网络命名空间、对象或采样）映射到一个版本配置，即每个组件各取一个版本。
 Binding points are derived from BTF automatically: every function entry, every function-pointer and operations-table field, including system-call entry and deferred-work pointers.
 % 绑定点从 BTF 自动推导：每个函数入口、每个函数指针字段和操作表字段，包括系统调用入口和延迟工作的指针。
 
@@ -87,8 +87,8 @@ Versions differ at one of three levels, each with its own condition:
 % 版本之间的差异分三个层次，各有各的条件：
 \begin{enumerate}
 \setlength{\itemsep}{0pt}
-\item \emph{Same source, specialized.} Compiler transformations preserve semantics under recorded assumptions, so the variant can co-run on shared objects; when an assumption changes, it is retired.
-% \emph{同一源码的特化。}编译器变换在记录下的假设下保持语义，所以该变体可以在共享对象上与其他版本并行；假设一旦改变，它就被回收。
+\item \emph{Same source, specialized.} Compiler transformations preserve semantics under recorded assumptions, so the variant can run beside other versions on shared objects; when an assumption changes, \sys{} retires the variant.
+% \emph{同一源码的特化。}编译器变换在记录下的假设下保持语义，所以该变体可以在共享对象上与其他版本并行运行；假设一旦改变，\sys{} 就回收该变体。
 \item \emph{Different implementation of objects private to a view.} Ownership and reachability analysis shows that the objects stay within the view, so the layout may differ.
 % \emph{对视图私有对象的不同实现。}所有权和可达性分析表明这些对象不会离开视图，所以布局可以不同。
 \item \emph{Shared global state}, such as run queues or the page allocator. Two implementations would interleave on the same objects, so by default such components have one implementation, switched for everyone; a per-view difference requires a proof that both keep layout, lock protocol and invariants.

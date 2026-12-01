@@ -4,9 +4,9 @@
 
 Figure~\ref{fig:pipeline} shows the path from source to image.
 % 图~\ref{fig:pipeline} 展示了从源码到镜像的路径。
-The input is the upstream Clang full-LTO build of the configured kernel, so struct layouts and optimization are exactly those of the native build.
-% 输入是按配置进行的上游 Clang full-LTO 构建，因此结构体布局和优化都与原生编译版完全相同。
-The compiler splits the optimized LLVM IR into one unit per function, keeps the source debug types, runs a set of LLVM passes, and emits eBPF with the LLVM BPF backend.
+The input is the upstream Clang build of the configured kernel with full link-time optimization (LTO), so struct layouts and optimization are exactly those of the native build.
+% 输入是按配置进行、启用完整链接时优化（LTO）的上游 Clang 构建，因此结构体布局和优化都与原生编译版完全相同。
+The compiler splits the optimized LLVM intermediate representation (IR) into one unit per function, keeps the source debug types, runs a set of LLVM passes, and emits eBPF with the LLVM BPF backend.
 % 编译器把优化后的 LLVM IR 拆成每个函数一个单元，保留源码的调试类型，运行一组 LLVM pass，再用 LLVM BPF 后端生成 eBPF。
 Each unit lives in a persistent build tree, and make rebuilds it only when its inputs change.
 % 每个单元都放在持久的构建树中，只有输入变化时 make 才重新构建它。
@@ -108,8 +108,8 @@ Early C runs before virtual mappings exist.
 % 早期的 C 代码在虚拟映射建立之前运行。
 The packager records the source module's position-independence, and the JIT then emits RIP-relative address loads for those functions.
 % 打包器记录源模块是否位置无关，JIT 随后为这些函数生成基于 RIP 的地址加载。
-Source constants whose addresses may be copied enter private pools with native data sidecars.
-% 地址可能被复制的源码常量进入私有池，并附带原生数据副本。
+The packager places source constants whose addresses may be copied in private pools, each with a native copy of its data.
+% 打包器把地址可能被复制的源码常量放进私有池，每个都附带一份原生数据副本。
 A BPF object stays byte-for-byte unchanged by this linking, which keeps the verifier's input and the shipped code identical.
 % 这种链接不改变 BPF 对象的任何一个字节，从而保证 verifier 的输入与最终交付的代码完全一致。
 
