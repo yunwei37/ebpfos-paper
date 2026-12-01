@@ -15,6 +15,6 @@ This requires compiling C written for a C compiler, running versions side by sid
 % \sys{} 把 Linux 7.1.8 编译成 eBPF，在构建时对每个函数运行 verifier 和 JIT，把结果链接进启动镜像，并在应用运行时把组件的新版本发布到整机、一棵进程树、一个 cgroup 或单个对象；一个关于运行中系统的 Lean 模型陈述并证明了这种发布的四条保证。
 On real applications in KVM, we compare the linked image with the native build for cost, and the native build with and without one component for its effect.
 % 我们在 KVM 中用真实应用评估：开销用链接后的镜像与原生编译版对比，组件的效果用原生编译版在有无该组件时对比。
-All C functions but one run as eBPF and \RfourVerifiedShare{} verify, at \RealRedisGetCost{}--\RealNginxCost{} times native cost; whole upstream drivers and file systems replace running ones under load; and components scoped to one service reach 11.0 times Native throughput for Apache with every program verified, while different scheduler versions each raise a different service's throughput, by 15.6\% for PostgreSQL and 91.3\% for Redis GET.
-% 除一个之外的所有 C 函数都以 eBPF 运行，其中 \RfourVerifiedShare{} 通过验证，开销是原生的 \RealRedisGetCost{}--\RealNginxCost{} 倍；整个上游驱动和文件系统在负载下替换了正在运行的实现；只作用于一个服务的组件让 Apache 的吞吐达到 Native 的 11.0 倍且所有程序均通过验证，而不同的调度器版本各自提高一个不同服务的吞吐：PostgreSQL 提高 15.6\%，Redis GET 提高 91.3\%。
+All C functions but one run as eBPF and \RfourVerifiedShare{} verify, at \RealRedisGetCost{}--\RealNginxCost{} times native cost; whole upstream drivers and file systems replace running ones under load; and components scoped to one service reach 11.0 times Native throughput for Apache with every program verified and 11.1 times for BIND.
+% 除一个之外的所有 C 函数都以 eBPF 运行，其中 \RfourVerifiedShare{} 通过验证，开销是原生的 \RealRedisGetCost{}--\RealNginxCost{} 倍；整个上游驱动和文件系统在负载下替换了正在运行的实现；只作用于一个服务的组件让 Apache 的吞吐达到 Native 的 11.0 倍且所有程序均通过验证，让 BIND 达到 11.1 倍。
 \end{abstract}

@@ -281,8 +281,8 @@ Redis GET & 1.08$\times$ & & all five pairs faster\\
 \label{tab:fastpath}
 \end{table}
 
-\paragraph{Each service its own scheduler decision.}
-% 每个服务有自己的调度决策。
+\paragraph{Versions of one scheduler decision.}
+% 同一个调度决策的多个版本。
 Profiling PostgreSQL point reads shows cross-CPU wakeups dominating its kernel time: the IPI send path takes 10.0\% of all samples.
 % 对 PostgreSQL 点查询做 profile 发现，跨 CPU 唤醒占了它的大部分内核时间：发送 IPI 的路径占全部采样的 10.0\%。
 Every version here chooses between paths the original kernel already takes: a CPU in the task's affinity mask, and, for queueing, either the wakelist interrupt or the direct enqueue under the target run queue's lock that the kernel uses when it skips the wakelist.
@@ -291,29 +291,39 @@ Each version therefore keeps the run queue's layout, lock protocol and invariant
 % 因此每个版本都保持了运行队列的布局、加锁协议和不变式，这正是 \S\ref{sec:scope} 对共享全局状态上的版本提出的条件。
 \emph{Placement} keeps a synchronous wakee near its waker, \emph{direct queueing} enqueues a remote wakee without the wakelist interrupt, and three versions aimed at nginx keep an idle previous CPU, restrict the affine choice to an otherwise empty waker CPU, or search for an idle CPU after the original choice.
 % \emph{放置}让同步唤醒的任务留在唤醒者附近，\emph{直接入队}在不发送 wakelist 中断的情况下把远程任务入队；另有三个针对 nginx 的版本：保留空闲的原 CPU、只在唤醒者 CPU 没有其他任务时才采用亲和选择，以及在原选择之后再搜索空闲 CPU。
-Table~\ref{tab:wakeup} scopes each version to one service at a time: selection follows the cgroup of the waking task, so a service's version governs the wakeups its own threads issue, and each cell is a separate cohort.
-% 表~\ref{tab:wakeup} 让每个版本一次只作用于一个服务：选择依据的是发起唤醒的任务所在的 cgroup，所以一个服务的版本支配它自己的线程发起的唤醒；每一格都是单独的一组实验。
-PostgreSQL gains 15.6\% throughput and 21.4\% lower p99 latency with direct queueing, with 70.1\% fewer IPIs per transaction; Redis gains with placement; nginx gains 37.4\% with the restricted affine wakeup, which halves its p99 latency.
-% 使用直接入队时，PostgreSQL 的吞吐提高 15.6\%，p99 延迟降低 21.4\%，每个事务的 IPI 减少 70.1\%；Redis 在放置策略下获益；nginx 在受限的亲和唤醒下吞吐提高 37.4\%，p99 延迟减半。
-Placement and direct queueing each favor one service and cost the others, so on one kernel neither serves all three; with scoped publication each service runs the version that suits it.
-% 放置和直接入队各自有利于一个服务、却让其他服务付出代价，所以在同一个内核上两者都无法同时照顾三个服务；有了按作用域发布，每个服务都运行适合它的版本。
+
+Measured one service at a time, with selection following the cgroup of the waking task, the versions suit different services (Table~\ref{tab:wakeup}, top): direct queueing raises PostgreSQL's throughput by 15.6\% with 70.1\% fewer CAL and RES inter-processor interrupts per transaction, placement raises Redis's, and the restricted affine wakeup raises nginx's.
+% 一次只作用于一个服务、并按发起唤醒的任务所在 cgroup 进行选择时，各版本适合不同的服务（表~\ref{tab:wakeup} 上半部分）：直接入队让 PostgreSQL 的吞吐提高 15.6\%、每个事务的 CAL 与 RES 处理器间中断减少 70.1\%，放置策略提高了 Redis 的吞吐，受限的亲和唤醒提高了 nginx 的吞吐。
+In these runs the harness placed the client inside the selected cgroup during component windows and in the root cgroup during Native windows, so each cell also changes where the client's own wakeups are decided \todo{corrected per-service reruns with clients in the root cgroup}.
+% 在这些实验中，测试框架在组件窗口把客户端放进了被选中的 cgroup，而在 Native 窗口把客户端放在根 cgroup，所以每一格同时也改变了客户端自己的唤醒在哪里被决定 \todo{客户端留在根 cgroup 的修正重跑}。
+
+Run together in one guest, the three services share the run queues the decision acts on (Table~\ref{tab:wakeup}, bottom).
+% 三个服务在同一个客体中同时运行时，它们共享这一决策所作用的运行队列（表~\ref{tab:wakeup} 下半部分）。
+With each service running its own version, PostgreSQL gains 5.8\%, Redis GET 1.3\%, Redis SET loses 8.3\% and nginx 2.6\% with a higher p99 latency; with direct queueing for the whole machine, PostgreSQL gains 84.7\% and nginx 30.5\% while Redis SET loses 14.5\%.
+% 每个服务各自运行自己的版本时，PostgreSQL 提高 5.8\%，Redis GET 提高 1.3\%，Redis SET 下降 8.3\%，nginx 下降 2.6\% 且 p99 延迟升高；整机都用直接入队时，PostgreSQL 提高 84.7\%，nginx 提高 30.5\%，而 Redis SET 下降 14.5\%。
+The gains measured one service at a time therefore depend on which services share the run queues: a version over shared global state changes its neighbours, and scoped publication lets that effect be measured per service, in place, on the running system.
+% 因此，一次只测一个服务得到的收益，取决于有哪些服务共享运行队列：共享全局状态上的版本会改变它的邻居，而按作用域发布让这种影响可以在运行中的系统上、就地、按服务测量出来。
 
 \begin{table}[t]
 \centering
 \footnotesize
-\begin{tabular}{@{}lrrr@{}}
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-Throughput vs.\ Native & PostgreSQL & Redis SET / GET & nginx\\
+\multicolumn{5}{@{}l}{One service at a time (each against its own Native window)}\\
+Version & PostgreSQL & Redis SET & Redis GET & nginx\\
 \midrule
-Placement & $-$0.01\% & +477.9\% / +91.3\% & $-$21.6\%\\
-Direct queueing & +15.6\% & $-$14.1\% / $-$43.0\% & $-$15.5\%\\
-Idle previous CPU & & & +18.2\%$^{*}$\\
-Restricted affine & & & +37.4\%$^{*}$\\
-Idle CPU search & & & $-$0.6\%\\
+Placement & $-$0.01\% & +477.9\% & +91.3\% & $-$21.6\%\\
+Direct queueing & +15.6\% & $-$14.1\% & $-$43.0\% & $-$15.5\%\\
+Restricted affine & & & & +37.4\%$^{*}$\\
+\midrule
+\multicolumn{5}{@{}l}{All three at once in one boot (against the all-Native window)}\\
+Own version each & +5.8\% & $-$8.3\% & +1.3\% & $-$2.6\%\\
+Direct queueing, machine & +84.7\% & $-$14.5\% & +7.2\% & +30.5\%\\
+Placement, machine & +13.2\% & $-$8.4\% & $-$2.7\% & $-$1.2\%\\
 \bottomrule
 \end{tabular}
-\caption{Versions of the wakeup decision, each scoped to one service at a time; one cohort per cell, each against its own Native window in the same boot. $^{*}$Host load1 reached 26 during these two cohorts.}
-% 表注：唤醒决策的各个版本，每次只作用于一个服务；每格一组实验，各自与同一次启动中自己的 Native 窗口比较。$^{*}$这两组实验期间主机 load1 最高达到 26。
+\caption{Throughput change of versions of the wakeup decision. Top: one cohort per cell, with the client inside the selected cgroup during component windows. Bottom: one boot with four windows, host load1 13.7 in the all-Native window and 21--22 in the others. $^{*}$Host load1 reached 26.}
+% 表注：唤醒决策各版本带来的吞吐变化。上半部分：每格一组实验，组件窗口中客户端位于被选中的 cgroup 内。下半部分：一次启动中的四个窗口，全 Native 窗口的主机 load1 为 13.7，其他窗口为 21--22。$^{*}$主机 load1 达到 26。
 \label{tab:wakeup}
 \end{table}
 
@@ -352,5 +362,5 @@ Two further configurations of the view carry fixed versions: with a verified fix
 The container thus runs on verified kernel code with fixes its neighbours do not take, while retaining \ViewNginxShare{} of Native throughput for nginx and \ViewPgShare{} for PostgreSQL.
 % 于是这个容器运行在经过验证的内核代码上，带着它的邻居没有采用的修复，同时 nginx 保留了 Native 吞吐的 \ViewNginxShare{}，PostgreSQL 保留了 \ViewPgShare{}。
 
-In answer to RQ5, components scoped to one service reach 1.08 to 11.6 times Native throughput on its declared requests, in the verified tier where the source adds explicit checks, and different versions of one scheduler decision suit different services; a version's cost to the services it does not suit is avoided by not publishing it for them, while a published fast path can still slow a neighbour, as BIND's does by 10.3\%.
-% 对 RQ5 的回答：只作用于一个服务的组件，在该服务声明的请求上让吞吐达到 Native 的 1.08 到 11.6 倍，源码加入显式检查后可以处于 verified 层级；同一个调度决策的不同版本适合不同的服务；一个版本对不适合它的服务造成的代价，可以通过不为这些服务发布它来避免，而已发布的快路径仍可能拖慢邻居，例如 BIND 的快路径让邻居慢了 10.3\%。
+In answer to RQ5, components scoped to one service reach 1.08 to 11.6 times Native throughput on its declared requests, in the verified tier where the source adds explicit checks, and versions of a decision over shared state, such as the scheduler's wakeup decision, change their neighbours as well, which scoped publication makes measurable per service on a running system; a published fast path can also slow a neighbour, as BIND's does by 10.3\%.
+% 对 RQ5 的回答：只作用于一个服务的组件，在该服务声明的请求上让吞吐达到 Native 的 1.08 到 11.6 倍，源码加入显式检查后可以处于 verified 层级；作用于共享状态的决策（例如调度器的唤醒决策）的各个版本也会改变它们的邻居，而按作用域发布让这种影响能在运行中的系统上按服务测出；已发布的快路径也可能拖慢邻居，例如 BIND 的快路径让邻居慢了 10.3\%。
