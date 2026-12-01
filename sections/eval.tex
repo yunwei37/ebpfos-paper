@@ -258,8 +258,10 @@ The components first loaded with one or more trusted programs each; adding expli
 % 这些组件起初各有一个或多个 trusted 程序；在源码中加入显式的边界和指针检查后（verifier 保持不变），它们的所有程序都进入了 verified 层级。
 With verified components and the neighbour, throughput reaches 11.0 times Native for Apache, 2.9 times for Memcached and 2.5 times for Redis GET, whose p99 latency falls from 2.6--2.9~ms to 0.58--0.85~ms (Table~\ref{tab:fastpath}); without the neighbour, the Apache example reaches 13.45 times (18,538.73 to 249,368.77 requests per second).
 % 在有邻居的情况下，使用 verified 组件时 Apache 的吞吐达到 Native 的 11.0 倍，Memcached 达到 2.9 倍，Redis GET 达到 2.5 倍，其 p99 延迟从 2.6--2.9~ms 降到 0.58--0.85~ms（表~\ref{tab:fastpath}）；没有邻居时，Apache 示例达到 13.45 倍（每秒 18,538.73 到 249,368.77 个请求）。
-The verified HAProxy component runs at 0.62 times Native in four pairs, and in the fifth its guest stopped on a kernel fault in \texttt{ebpfos\_operations\_resolve}, so its cohort is incomplete \todo{root cause and rerun}.
-% verified 的 HAProxy 组件在四对实验中为 Native 的 0.62 倍；在第五对中，它的客体因 \texttt{ebpfos\_operations\_resolve} 中的内核故障而停止，所以这组实验不完整 \todo{根因与重跑}。
+The verified HAProxy relay first faulted in one of five guests: concurrent first binds of HAProxy's threads released one lease three times, freeing a rule decision still in use, in a lease swap the image had inlined into \texttt{ebpfos\_rule\_bind\_view}.
+% verified 的 HAProxy 转发组件起初在五个客体中有一个发生故障：HAProxy 各线程同时进行首次绑定，同一个租约被释放了三次，把仍在使用的规则决策释放掉了；出问题的租约交换已被镜像内联进 \texttt{ebpfos\_rule\_bind\_view}。
+A component version of that function with the swap under the memory-map write lock removed the fault, and a fault in the runtime itself was thus fixed in the running kernel; with Native saturated alone, the relay runs at 0.57 times Native (9,443 against 16,606 requests per second), as each redirected message wakes the peer socket's backlog worker.
+% 用该函数的一个组件版本、在内存映射写锁下完成交换，消除了这一故障，也就是说运行时本身的一个故障在运行中的内核里被修复了；在 Native 单独饱和的条件下，该转发组件为 Native 的 0.57 倍（每秒 9,443 对 16,606 个请求），因为每条被重定向的消息都要唤醒对端 socket 的 backlog 工作线程。
 The fast path's own code thus carries the verifier's guarantee under the options its log records, while the kernel functions it calls keep the tier they already had.
 % 因此，快路径自身的代码在其日志记录的选项下具有 verifier 的保证，而它调用的内核函数保持它们原有的层级。
 
@@ -274,7 +276,7 @@ BIND & 11.1$\times$ & 14.0$\times$ & Native starved; alone 0.45$\times$\\
 Unbound & 8.0$\times$ & 11.6$\times$ & Native starved; alone 0.76$\times$\\
 Apache & 7.2$\times$ & 11.0$\times$ & peer +97.7\% (trusted)\\
 Memcached GET & 2.2$\times$ & 2.9$\times$ & 0 misses\\
-HAProxy & 1.44$\times$ & 0.62$\times$ & verified: fault in 1 of 5 pairs\\
+HAProxy & 1.44$\times$ & 0.57$\times$ & verified: after the lease fix, alone\\
 Redis GET & 2.4$\times$ & 2.5$\times$ & first version 1.08$\times$; verified p99 0.58--0.85~ms\\
 \bottomrule
 \end{tabular}
@@ -384,5 +386,5 @@ With a verified fixed \texttt{clone\_mnt}, an upstream mount test passes 6 of 6 
 
 Shared state couples the services that use it: machine-wide direct queueing raises PostgreSQL and nginx and lowers Redis in both concurrent runs, versions scoped to one service's wakeups stay within the host's drift, and a fast path can slow its neighbour, as BIND's does by 10.3\%.
 % 共享状态把使用它的服务联系在一起：在两次同时运行中，整机直接入队都提高了 PostgreSQL 和 nginx、降低了 Redis；只作用于一个服务唤醒的版本落在主机漂移之内；快路径也可能拖慢邻居，例如 BIND 的快路径让邻居慢了 10.3\%。
-In answer to RQ5, fast paths scoped to one service reach 2.5 to 13.45 times Native throughput for Apache, Memcached and Redis in the verified tier, while the DNS components trade throughput (0.45--0.76 times with saturating clients) for median latency below 0.02~ms and the verified HAProxy component runs at 0.62 times with one faulted pair; the case studies select kernel code per process, per request and per container, and scoped publication measures each service's change, including its effect on the services beside it, on the running system.
-% 对 RQ5 的回答：只作用于一个服务的快路径在它们服务的请求上让吞吐达到 Native 的 1.44 到 14.0 倍，BIND、Unbound、Apache、Memcached 和 Redis 在 verified 层级保持了收益，而 verified 的 HAProxy 组件为 Native 的 0.62 倍且有一对实验出现故障；案例研究按进程、按请求和按容器选择内核代码，而按作用域发布可以在运行中的系统上测出每个服务的变化，包括它对旁边服务的影响。
+In answer to RQ5, fast paths scoped to one service reach 2.5 to 13.45 times Native throughput for Apache, Memcached and Redis in the verified tier, while the DNS components trade throughput (0.45--0.76 times with saturating clients) for median latency below 0.02~ms and the HAProxy relay runs at 0.57 times; the case studies select kernel code per process, per request and per container, and scoped publication measures each service's change, including its effect on the services beside it, on the running system.
+% 对 RQ5 的回答：在 verified 层级，只作用于一个服务的快路径让 Apache、Memcached 和 Redis 的吞吐达到 Native 的 2.5 到 13.45 倍；DNS 组件以吞吐（客户端饱和时为 0.45--0.76 倍）换取低于 0.02~ms 的中位延迟，HAProxy 转发组件为 0.57 倍；案例研究按进程、按请求和按容器选择内核代码，而按作用域发布可以在运行中的系统上测出每个服务的变化，包括它对旁边服务的影响。
