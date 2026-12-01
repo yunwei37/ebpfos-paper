@@ -10,12 +10,12 @@ The motivation of \S\ref{sec:background} sets four goals, each checked by the ev
 \setlength{\itemsep}{0pt}
 \item \textbf{Any function, from source as written.} On a kernel carrying the \sys{} platform patch (\S\ref{sec:impl}), every C function of the configured kernel becomes replaceable through the compiler alone, grouped with its private members into components, with one generic rule per failure class and no per-function annotation or rewrite (RQ1).
 % \textbf{任意函数，来自原样的源码。}在带有 \sys{} 平台补丁的内核上（\S\ref{sec:impl}），配置后内核的每个 C 函数只经过编译器就变得可替换，并与它的私有成员一起组成组件；每类失败对应一条通用规则，不需要逐函数的注解或改写（RQ1）。
-\item \textbf{Replacement while applications run.} A different implementation of any component can be published and undone in the running kernel (RQ2, RQ3).
-% \textbf{在应用运行时替换。}任意组件的不同实现都可以在运行中的内核里发布和撤销（RQ2、RQ3）。
-\item \textbf{The ordinary path as compiled.} Once a call's version is resolved, the composition machinery adds no check to it; its measured costs are resolution, the entry jump of a linked function and the per-task system-call table (RQ4).
-% \textbf{普通路径保持编译后的样子。}一旦调用的版本已经解析，组合机制不会再给它增加任何检查；它的可测开销是解析、被链接函数入口处的跳转，以及每任务系统调用表（RQ4）。
-\item \textbf{Versions per scope over data in place.} Versions selected per scope operate on the same objects with the same layouts in one memory, admitted by the kernel's own verifier (RQ3, RQ5).
-% \textbf{按作用域选择版本，数据原地不动。}按作用域选择的版本在同一块内存中操作同样的对象、同样的布局，并由内核自带的 verifier 准入（RQ3、RQ5）。
+\item \textbf{Replacement while applications run.} A different implementation of any component can be published and undone in the running kernel (RQ3, RQ6).
+% \textbf{在应用运行时替换。}任意组件的不同实现都可以在运行中的内核里发布和撤销（RQ3、RQ6）。
+\item \textbf{The ordinary path as compiled.} Once a call's version is resolved, the composition machinery adds no check to it; its measured costs are resolution, the entry jump of a linked function and the per-task system-call table (RQ2).
+% \textbf{普通路径保持编译后的样子。}一旦调用的版本已经解析，组合机制不会再给它增加任何检查；它的可测开销是解析、被链接函数入口处的跳转，以及每任务系统调用表（RQ2）。
+\item \textbf{Versions per scope over data in place.} Versions selected per scope operate on the same objects with the same layouts in one memory, admitted by the kernel's own verifier (RQ4, RQ5, RQ6).
+% \textbf{按作用域选择版本，数据原地不动。}按作用域选择的版本在同一块内存中操作同样的对象、同样的布局，并由内核自带的 verifier 准入（RQ4、RQ5、RQ6）。
 \end{itemize}
 
 \paragraph{Two phases.}

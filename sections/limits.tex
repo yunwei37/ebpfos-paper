@@ -2,10 +2,19 @@
 % 讨论
 \label{sec:limits}
 
+\paragraph{From Linux toward a kernel built anew.}
+% 从 Linux 走向一个重新构建的内核。
+Every function of Linux is a component the running kernel can replace, and one function body stays native.
+% Linux 的每个函数都是运行中的内核可以替换的组件，只有一个函数体保持原生。
+A component can therefore also be replaced by an implementation written from scratch rather than compiled from Linux, while applications keep running.
+% 因此，一个组件也可以在应用持续运行时，被一个从零编写、而非从 Linux 编译而来的实现替换。
+Carried through every component, Linux becomes the boot path of a kernel that is built anew underneath its applications, one checked component at a time, and the guarantees of \S\ref{sec:safety} hold at every step.
+% 把这一点推及每个组件，Linux 就成为一个内核的启动路径：这个内核在应用之下被重新构建，每次一个经过检查的组件，而 \S\ref{sec:safety} 的保证在每一步都成立。
+
 \paragraph{Per-scope publication as the unit of a kernel decision.}
 % 按作用域发布，作为内核决策的单位。
-The allocator change, the upstream ext4 and machine-wide direct queueing each help one workload and cost another (\S\ref{sec:eval}).
-% 分配器修改、上游 ext4 和整机直接入队，都是帮助了一个负载、又让另一个负载付出代价（\S\ref{sec:eval}）。
+The allocator change and the upstream ext4 each help one workload and cost another, and with several services at once each runs its own version (\S\ref{sec:eval-compose}).
+% 分配器改动和上游 ext4 都是帮助一个负载、让另一个负载付出代价；多个服务同时运行时，每个服务运行各自的版本（\S\ref{sec:eval-compose}）。
 With scoped publication, a version over private paths, such as a file system for one service's files or an allocator change for one build, runs where it gains while the original stays where it serves better.
 % 有了按作用域发布，作用于私有路径的版本（例如只用于某个服务文件的文件系统，或只用于某次构建的分配器修改）在它有收益的地方运行，原版本在它更合适的地方保留。
 A version of a decision over shared state, such as wakeup placement on shared run queues, acts on every service that shares that state, so its scope is the set of services that share it, and scoped publication measures each one's change in place.
