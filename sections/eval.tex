@@ -106,8 +106,10 @@ LTP and kselftest also give the same results as the native build on all \LtpIden
 \paragraph{What stops verification.}
 % 什么挡住了验证。
 \label{sec:eval-verified}
-On the isolation configuration, the census checks all \RfourDefinitions{} definitions: of the 10,712 outside the verified tier (the 10,711 running trusted plus the one native body), 8,165 carry a classified first refusal and 2,547 have an unknown or incomplete verification outcome (a worker that ended, an expired budget or another incomplete run), which the census counts outside the verified tier without assigning a refusal.
-% 在隔离配置上，普查检查了全部 \RfourDefinitions{} 个定义：在 verified 层级之外的 10,712 个定义中（10,711 个以 trusted 运行，加上那一个原生函数体），8,165 个带有已分类的首次拒绝，2,547 个的验证结果未知或不完整（工作进程结束、预算耗尽或其他未完成的运行），普查把它们计在 verified 层级之外，但不给它们指定拒绝原因。
+On the isolation configuration, the census checks all \RfourDefinitions{} definitions, and 10,712 lie outside the verified tier: 10,711 running trusted and the one native body.
+% 在隔离配置上，普查检查了全部 \RfourDefinitions{} 个定义，其中 10,712 个在 verified 层级之外：10,711 个以 trusted 运行，加上那一个原生函数体。
+Of these, 8,165 carry a classified first refusal and 2,547 an unknown or incomplete outcome, such as a worker that ended or an expired budget, which the census leaves without a refusal class.
+% 其中 8,165 个带有已分类的首次拒绝，2,547 个的结果未知或不完整（例如工作进程结束或预算耗尽），普查不给它们指定拒绝类别。
 Pointer provenance leads with 3,684 definitions, followed by offset bounds (1,367), memory bounds (1,358) and program context (342).
 % 指针来源居首，有 3,684 个定义，其次是偏移边界（1,367）、内存边界（1,358）和程序上下文（342）。
 The same order holds on every configuration, so a single class, where kernel pointers come from, accounts for the largest part of the unverified functions.
@@ -230,8 +232,8 @@ Ordinary calls stay direct calls (\S\ref{sec:scope}); the code the eBPF toolchai
 % 空间。
 The AOT bzImage is 1.34 times the native one (6.7 against 5.0~MB) and vmlinux 1.16 times (177 against 153~MB); the booted memory totals differ by \RealMemTotalGap{}~KiB.
 % AOT 的 bzImage 是原生的 1.34 倍（6.7 MB 对 5.0 MB），vmlinux 是 1.16 倍（177 MB 对 153 MB）；启动后的内存总量相差 \RealMemTotalGap{}~KiB。
-Published components add their programs' memory: the 692 components of the upstream ext4 hold 24.4~MB of JIT code in 842 programs.
-% 已发布的组件会增加其程序所占的内存：上游 ext4 的 692 个组件共有 842 个程序，占 24.4~MB 的 JIT 代码。
+Published components add their programs' memory: the 692 components of the upstream ext4 hold 24.2~MB of JIT code in 842 programs.
+% 已发布的组件会增加其程序所占的内存：上游 ext4 的 692 个组件共有 842 个程序，占 24.2~MB 的 JIT 代码。
 In answer to RQ4, on a shared host the four applications run at \RealRedisGetCost{} to \RealNginxCost{} times Native cost over ten alternating pairs each.
 % 对 RQ4 的回答：在共享主机上，四个应用各做十对交替实验，开销是 Native 的 \RealRedisGetCost{} 到 \RealNginxCost{} 倍。
 The compressed boot image grows by 34\% and vmlinux by 16\%, and each published component adds memory for its JIT code and metadata.
@@ -255,8 +257,8 @@ On the requests the component serves, throughput reaches 1.08 to 14.0 times Nati
 % 在组件所服务的请求上，吞吐达到 Native 的 1.08 到 14.0 倍，下文所述的 verified HAProxy 组件除外。
 The rows also carry their costs: in the trusted runs Unbound and BIND each lose one query and the service beside BIND runs 10.3\% slower, and a Memcached component that passes requests to the application after the first write costs 3.6--16.3\% across write ratios.
 % 这些行也列出了代价：在 trusted 运行中，Unbound 和 BIND 各丢失一个查询，BIND 旁边的服务慢了 10.3\%；Memcached 组件在第一次写入后把请求交给应用处理，在不同写比例下代价为 3.6--16.3\%。
-For HAProxy, the component reaches 1.44 times Native throughput and halves p99 latency, and all 32,000 checked responses match the native build byte for byte; this result follows a fix to the component's handling of zero-length control packets, before which the cohort recorded 607 read errors.
-% 对 HAProxy，该组件让吞吐达到 Native 的 1.44 倍、p99 延迟减半，被检查的 32,000 个响应全部与原生编译版逐字节一致；这一结果是在修复了组件对零长度控制包的处理之后得到的，修复之前的实验记录到 607 次读错误。
+After a fix to its handling of zero-length control packets, the trusted HAProxy component reaches 1.44 times Native throughput and halves p99 latency, and all 32,000 checked responses match the native build byte for byte; before the fix, the cohort recorded 607 read errors.
+% 修复了对零长度控制包的处理之后，trusted 的 HAProxy 组件让吞吐达到 Native 的 1.44 倍、p99 延迟减半，被检查的 32,000 个响应全部与原生编译版逐字节一致；修复之前，这组实验记录到 607 次读错误。
 
 \paragraph{Fast paths in the verified tier.}
 % verified 层级中的快路径。
@@ -308,8 +310,10 @@ Measured one service at a time, with selection following the cgroup of the wakin
 % 最初的各组实验一次测量一个服务，并按发起唤醒的任务所在 cgroup 选择版本，记录到：直接入队下 PostgreSQL +15.6\%，每个事务的函数调用（CAL）与重新调度（RES）处理器间中断减少 70.1\%；放置策略下 Redis SET +477.9\%；受限亲和唤醒下 nginx +37.4\%（表~\ref{tab:wakeup} 中间部分）。
 These cohorts also moved the client from the root cgroup into the selected cgroup for component windows.
 % 这些实验在组件窗口还把客户端从根 cgroup 移进了被选中的 cgroup。
-Rerun with every client in the root cgroup and a second Native window after the component window (Table~\ref{tab:wakeup}, top), six of the nine version--service pairs fall between their two Native windows and three below both, and the two Native windows of one boot differ by as much as the component window does: $-$32.5\% and $-$20.1\% for PostgreSQL and $-$9.7\% to +19.4\% for nginx, at host load1 up to 77.
-% 让所有客户端都留在根 cgroup、并在组件窗口之后再加一个 Native 窗口重跑（表~\ref{tab:wakeup} 上半部分）：九个版本—服务组合中有六个落在两个 Native 窗口之间，三个低于两者；同一次启动中两个 Native 窗口之间的差别与组件窗口的差别一样大，PostgreSQL 为 $-$32.5\% 和 $-$20.1\%，nginx 为 $-$9.7\% 到 +19.4\%，主机 load1 最高达 77。
+We reran them with every client in the root cgroup and a second Native window after the component window (Table~\ref{tab:wakeup}, top): six of the nine version--service pairs fall between their two Native windows and three below both.
+% 我们让所有客户端都留在根 cgroup、并在组件窗口之后再加一个 Native 窗口重跑（表~\ref{tab:wakeup} 上半部分）：九个版本—服务组合中有六个落在两个 Native 窗口之间，三个低于两者。
+The two Native windows of one boot differ by as much as the component window does, by $-$32.5\% and $-$20.1\% for PostgreSQL and $-$9.7\% to +19.4\% for nginx, at host load1 up to 77.
+% 同一次启动中两个 Native 窗口之间的差别与组件窗口的差别一样大，PostgreSQL 为 $-$32.5\% 和 $-$20.1\%，nginx 为 $-$9.7\% 到 +19.4\%，主机 load1 最高达 77。
 On this shared host, a version scoped to one service's wakeups therefore stays within the host's own drift.
 % 因此在这台共享主机上，只作用于一个服务唤醒的版本，其效果落在主机自身的漂移之内。
 
@@ -383,8 +387,10 @@ The remaining definitions keep their tiers, and other services keep the full ker
 % 其余定义保持原有层级，其他服务保留完整的内核。
 Inside the view, nginx reaches \ViewNginxShare{} and PostgreSQL \ViewPgShare{} of Native throughput, against 7.3\% for nginx under gVisor.
 % 在视图内，nginx 的吞吐达到 Native 的 \ViewNginxShare{}，PostgreSQL 达到 \ViewPgShare{}，而 nginx 在 gVisor 下只有 7.3\%。
-Two further configurations of the view carry fixed versions: with a verified fixed \texttt{clone\_mnt}, an upstream mount test passes 6 of 6 assertions inside and 1 of 6 outside; with a fixed BTF name check, which loads with two trusted programs beside the verified set, an upstream BTF test passes 3 of 3 inside against 2 of 3 outside.
-% 视图的另外两种配置携带了修复后的版本：带有通过验证的修复版 \texttt{clone\_mnt} 时，一个上游挂载测试在视图内 6 个断言全部通过，在视图外只通过 1 个（共 6 个）；带有修复版 BTF 名字检查时（它在 verified 集合旁加载了两个 trusted 程序），一个上游 BTF 测试在视图内 3 个全通过，视图外通过 2 个（共 3 个）。
+Two further configurations of the view carry fixed versions.
+% 视图的另外两种配置携带了修复后的版本。
+With a verified fixed \texttt{clone\_mnt}, an upstream mount test passes 6 of 6 assertions inside the view and 1 of 6 outside; a fixed BTF name check, which loads two trusted programs beside the verified set, passes an upstream BTF test 3 of 3 inside against 2 of 3 outside.
+% 带有通过验证的修复版 \texttt{clone\_mnt} 时，一个上游挂载测试在视图内 6 个断言全部通过，在视图外只通过 1 个；修复版 BTF 名字检查（它在 verified 集合旁加载了两个 trusted 程序）让一个上游 BTF 测试在视图内 3 个全通过，视图外通过 2 个。
 The container's view thus runs verified bodies for \CaseViewVerified{} of its \CaseViewMatched{} matched definitions and fixes the other services do not take, while the remaining code keeps its tier, nginx keeps \ViewNginxShare{} of Native throughput and PostgreSQL \ViewPgShare{}.
 % 于是容器的视图为它匹配到的 \CaseViewMatched{} 个定义中的 \CaseViewVerified{} 个运行经过验证的函数体，并带有其他服务没有采用的修复，其余代码保持原来的层级；nginx 保留了 Native 吞吐的 \ViewNginxShare{}，PostgreSQL 保留了 \ViewPgShare{}。
 

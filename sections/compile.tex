@@ -75,8 +75,10 @@ The compiler carries each inline \texttt{asm} statement into the eBPF program as
 % 编译器把每条内联 \texttt{asm} 语句以原生 x86 字节的形式带进 eBPF 程序，把操作数绑定到 JIT 固定的寄存器映射上，并保留其补丁位置记录。
 The JIT emits the bytes unchanged.
 % JIT 原样输出这些字节。
-Raw bytes alone give the verifier an opaque region, so each supported instruction becomes a single-instruction \emph{KOperation}: the verifier matches its exact decoded bytes, operands and exception recovery against a fixed description of the instruction's effect on registers, flags and memory, and then continues as if the described eBPF sequence had run.
-% 单靠原始字节，verifier 面对的是一段不透明区域，所以每条受支持的指令都成为一个单指令的 \emph{KOperation}：verifier 把它解码后的确切字节、操作数和异常恢复，与一份描述该指令对寄存器、标志位和内存影响的固定说明逐一匹配，然后就像执行了所描述的 eBPF 序列一样继续分析。
+Raw bytes are opaque to the verifier, so each supported instruction becomes a single-instruction \emph{KOperation} with a fixed description of its effect on registers, flags and memory.
+% 原始字节对 verifier 来说是不透明的，所以每条受支持的指令都成为一个单指令的 \emph{KOperation}，并带有一份描述它对寄存器、标志位和内存影响的固定说明。
+The verifier matches the exact decoded bytes, operands and exception recovery against that description, and then continues as if the described eBPF sequence had run.
+% verifier 把解码后的确切字节、操作数和异常恢复与这份说明逐一匹配，然后就像执行了所描述的 eBPF 序列一样继续分析。
 A function whose inline assembly is entirely described in this way can verify; any other runs in the trusted tier.
 % 内联汇编全部以这种方式描述的函数可以通过验证；其他函数运行在 trusted 层级。
 Functions written in assembly source files stay native and outside the denominator.

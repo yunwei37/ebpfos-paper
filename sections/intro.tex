@@ -64,8 +64,10 @@ Generic compiler rules convert every instance of each Linux idiom, and each func
 % 通用的编译规则转换每种 Linux 惯用写法的所有实例，每个函数落入 \tier{verified}、\tier{trusted} 或 \tier{native} 三个层级之一，而整个内核仍能启动（\S\ref{sec:compile}）；预先链接把 JIT 产物放进启动镜像，使普通调用仍是直接调用（\S\ref{sec:aot}）。
 A version configuration, one version per component, is resolved once at the outermost binding point of an operation such as a system call, and inner calls and deferred work inherit it (\S\ref{sec:scope}).
 % 版本配置（每个组件各一个版本）只在一个操作（例如一次系统调用）最外层的绑定点解析一次，内部调用和延迟执行的工作沿用它（\S\ref{sec:scope}）。
-A Lean model of the running mixed-version system proves four guarantees, which carry to the implementation under stated component contracts: every operation, with the work it defers, runs under one version configuration; each scope behaves as if it had its own system; a version affects other scopes only through declared shared data; and a switch takes effect at one instant and rolls back to the previous code and bindings (\S\ref{sec:safety}).
-% 一个关于运行中多版本系统的 Lean 模型证明了四条保证，在声明的组件契约下它们适用于实现：每个操作连同它延迟的工作都在同一组版本配置下运行；每个作用域的行为就像拥有自己的系统；一个版本只通过已声明的共享数据影响其他作用域；切换在一个瞬间生效，并能回滚到之前的代码和绑定（\S\ref{sec:safety}）。
+A Lean model of the running mixed-version system proves four guarantees, which carry to the implementation under stated component contracts (\S\ref{sec:safety}).
+% 一个关于运行中多版本系统的 Lean 模型证明了四条保证，在声明的组件契约下它们适用于实现（\S\ref{sec:safety}）。
+Every operation, with the work it defers, runs under one version configuration; each scope behaves as if it had its own system, and a version affects other scopes only through declared shared data; a switch takes effect at one instant and rolls back to the previous code and bindings.
+% 每个操作连同它延迟的工作都在同一组版本配置下运行；每个作用域的行为就像拥有自己的系统，一个版本只通过已声明的共享数据影响其他作用域；切换在一个瞬间生效，并能回滚到之前的代码和绑定。
 
 We evaluate \sys{} on Linux 7.1.8 in KVM, measuring cost as the linked image against the native build of the same source, and component effects as that native build against itself plus one component.
 % 我们在 KVM 中基于 Linux 7.1.8 评估 \sys{}：开销用链接后的镜像与同一源码的原生编译版对比，组件的效果用原生编译版与"原生编译版加一个组件"对比。
