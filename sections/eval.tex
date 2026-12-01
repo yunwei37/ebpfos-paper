@@ -37,10 +37,11 @@ A \emph{cost ratio} is the AOT image's time over Native's, or Native's throughpu
 Experiment & Guest & Load & Protocol\\
 \midrule
 Cost (RQ4) & 4 vCPU & wrk/nginx, pgbench, redis-benchmark ($10^6$ requests) & 10 alternating AOT/Native pairs; 5\,s warm-up, 30\,s\\
-Whole components (RQ2) & \todo{guest} & HTTP, Redis, PostgreSQL clients & one boot, 5 Native/component pairs in 11 windows\\
+Whole components (RQ2) & 4 vCPU, 2\,GiB & HTTP, Redis, pgbench (scale 200, 16 clients) & one boot, 5 Native/component pairs in 11 windows of 30\,s\\
 BBR by port (RQ2) & 4 vCPU, 4\,GiB & nginx on the selected port, Redis on another & one boot, Native/component/restored, 3$\times$30\,s\\
-Switching (RQ3) & \todo{guest} & two-function operations in worker threads & 4,000 switches per image\\
-Fast paths (RQ5) & \todo{guest} & declared request of each service & 5 alternating pairs\\
+Switching (RQ3) & 4 vCPU, 2\,GiB & two-function operations in worker threads & 4,000 switches per image\\
+Fast paths (RQ5) & 4 vCPU & memtier, dnsperf or wrk on the service; wrk (4 threads, 32 connections) on an nginx neighbour & 5 alternating pairs of 30\,s\\
+Case studies (RQ5) & 4 vCPU, 2\,GiB unless stated & as each study states & one cohort each\\
 Wakeup (RQ5) & 4 vCPU, 2\,GiB & pgbench -S (16 clients), redis-benchmark, wrk & one boot, Native and component windows; 5\,s warm-up, 30\,s\\
 \bottomrule
 \end{tabular}
@@ -115,7 +116,7 @@ In answer to RQ1, all C functions but one run as eBPF on every configuration, tw
 % 对 RQ1 的回答：在每种配置上，除一个之外的所有 C 函数都以 eBPF 运行，其中三分之二通过验证，其余的函数中最大一部分被指针来源挡住。
 
 % ---------------------------------------------------------------------------
-\subsection{RQ2: Replacing Whole Components}
+\subsection{RQ2: Whole-Component Replacement}
 % RQ2：替换完整组件
 \label{sec:eval-replace}
 
@@ -342,8 +343,8 @@ Inside the view, nginx reaches \ViewNginxShare{} and PostgreSQL \ViewPgShare{} o
 % 在视图内，nginx 的吞吐达到 Native 的 \ViewNginxShare{}，PostgreSQL 达到 \ViewPgShare{}，而 nginx 在 gVisor 下只有 7.3\%。
 The view also carries fixed versions: an upstream mount test passes 6 of 6 assertions inside it and 1 of 6 outside, and an upstream BTF name test passes 3 of 3 inside against 2 of 3 outside.
 % 视图还携带了修复后的版本：一个上游挂载测试在视图内 6 个断言全部通过，在视图外只通过 1 个（共 6 个）；一个上游 BTF 名字测试在视图内 3 个全通过，视图外通过 2 个（共 3 个）。
-The container thus runs on verified kernel code with fixes its neighbours do not take, at most of Native's throughput.
-% 于是这个容器运行在经过验证的内核代码上，带着它的邻居没有采用的修复，吞吐保持在 Native 的大部分水平。
+The container thus runs on verified kernel code with fixes its neighbours do not take, while retaining \ViewNginxShare{} of Native throughput for nginx and \ViewPgShare{} for PostgreSQL.
+% 于是这个容器运行在经过验证的内核代码上，带着它的邻居没有采用的修复，同时 nginx 保留了 Native 吞吐的 \ViewNginxShare{}，PostgreSQL 保留了 \ViewPgShare{}。
 
 In answer to RQ5, components scoped to one service reach 1.08 to 11.6 times Native throughput on its declared requests, in the verified tier where the source adds explicit checks, and different versions of one scheduler decision suit different services; a version's cost to the services it does not suit is avoided by not publishing it for them, while a published fast path can still slow a neighbour, as BIND's does by 10.3\%.
 % 对 RQ5 的回答：只作用于一个服务的组件，在该服务声明的请求上让吞吐达到 Native 的 1.08 到 11.6 倍，源码加入显式检查后可以处于 verified 层级；同一个调度决策的不同版本适合不同的服务；一个版本对不适合它的服务造成的代价，可以通过不为这些服务发布它来避免，而已发布的快路径仍可能拖慢邻居，例如 BIND 的快路径让邻居慢了 10.3\%。

@@ -18,9 +18,9 @@ The trusted tier holds about a third of the running functions (\RfourTrusted{} o
 The Apache, Memcached and Unbound fast paths show the path for changed versions: each reached the verified tier through explicit bounds and pointer checks in its source, with the verifier unchanged, and kept its throughput gain (\S\ref{sec:eval-usecases}).
 % Apache、Memcached 和 Unbound 的快路径展示了改动后版本的做法：每个都通过在源码中加入显式的边界和指针检查进入了 verified 层级，verifier 保持不变，并保留了吞吐收益（\S\ref{sec:eval-usecases}）。
 
-\paragraph{Layouts and other kernels.}
-% 类型布局与其他内核。
-Every version in our evaluation keeps every type layout; versions that change a layout need the relocation, side-table or migration paths of \S\ref{sec:scope}.
-% 我们评估中的每个版本都保持了所有类型布局；改变布局的版本需要 \S\ref{sec:scope} 中的重定位、旁表或迁移路径。
-The compiler's rules are generic over Linux C: the same pipeline already compiles components from Linux v7.2-rc1 and the upstream ext4 tree for the v7.1.8 image (\S\ref{sec:eval-replace}).
-% 编译器的规则对 Linux C 代码是通用的：同一条流水线已经能为 v7.1.8 镜像编译来自 Linux v7.2-rc1 和上游 ext4 源码树的组件（\S\ref{sec:eval-replace}）。
+\paragraph{Versions that change a layout.}
+% 改变类型布局的版本。
+A version that changes a shared type's layout must keep three properties: migrated objects must mean what they meant, objects reached by other scopes must stay readable by the versions those scopes run, and rollback must find objects the old version accepts.
+% 改变共享类型布局的版本必须保持三个性质：迁移后的对象含义不变；被其他作用域访问的对象，仍能被那些作用域运行的版本读取；回滚时遇到的对象，旧版本仍能接受。
+The relocation, side-table and migration-epoch paths of \S\ref{sec:scope} each address part of these properties, and proving them per version is the next step for upstream releases that change layouts.
+% \S\ref{sec:scope} 中的重定位、旁表和迁移 epoch 路径各自解决了这些性质的一部分；对每个版本证明这些性质，是支持会改变布局的上游版本的下一步。

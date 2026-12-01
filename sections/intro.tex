@@ -77,8 +77,8 @@ Across \SwitchCount{} switches per image of a two-function component under load,
 % 在负载下对一个双函数组件每个镜像切换 \SwitchCount{} 次，没有任何操作混用两个版本（\S\ref{sec:eval-scope}）。
 Five case studies give one service the kernel it needs while its neighbours keep theirs (\S\ref{sec:eval-usecases}).
 % 五个案例研究让一个服务得到它需要的内核，而它的邻居保留各自的内核（\S\ref{sec:eval-usecases}）。
-Components scoped to one service reach, on the requests they serve, \UcBindRatio{} times Native throughput for BIND, \UcApacheRatio{} times for Apache and \UcMemcachedRatio{} times for Memcached.
-% 只作用于一个服务的组件，在它们服务的请求上让 BIND 的吞吐达到 Native 的 \UcBindRatio{} 倍、Apache 达到 \UcApacheRatio{} 倍、Memcached 达到 \UcMemcachedRatio{} 倍。
+Components scoped to one service reach, on the requests they serve, \UcBindRatio{} times Native throughput for BIND, and with every program verified 11.0 times for Apache, 2.9 times for Memcached and 11.6 times for Unbound.
+% 只作用于一个服务的组件，在它们服务的请求上让 BIND 的吞吐达到 Native 的 \UcBindRatio{} 倍；在所有程序都通过验证的情况下，Apache 达到 11.0 倍、Memcached 达到 2.9 倍、Unbound 达到 11.6 倍。
 Versions of the scheduler's wakeup decision each suit a different service: direct queueing raises PostgreSQL's throughput by 15.6\% with 70\% fewer interrupts per transaction, placement raises Redis GET throughput by 91\%, and a restricted affine wakeup raises nginx's by 37\%; placement and direct queueing each cost the services they do not suit, so each service runs its own version.
 % 调度器唤醒决策的各个版本适合不同的服务：直接入队让 PostgreSQL 的吞吐提高 15.6\%、每个事务的中断减少 70\%，放置策略让 Redis GET 的吞吐提高 91\%，受限的亲和唤醒让 nginx 的吞吐提高 37\%；放置和直接入队都会让它们不适合的服务付出代价，所以每个服务运行自己的版本。
 Inside a verified view, an upstream mount test passes 6 of 6 assertions, against 1 of 6 outside it.

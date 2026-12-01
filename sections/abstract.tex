@@ -1,20 +1,20 @@
 \begin{abstract}
 Linux runs every service on a machine over one kernel, and that kernel is one program.
 % Linux 让一台机器上的所有服务共用一个内核，而这个内核是一个整体程序。
-A kernel change therefore applies to every process and needs a reboot, so a change that speeds up one workload and slows another must be taken or refused for the whole machine.
+A kernel change therefore applies to every process and needs a reboot, so a change that speeds up one workload and slows another is taken or refused for the whole machine.
 % 因此，内核改动会作用于所有进程并且需要重启；一项让某个负载变快、另一个负载变慢的改动，只能对整台机器要么全接受、要么全拒绝。
-The cause is that Linux binds each function into one image at build time, and code can differ per process only at extension points its developers prepared.
-% 原因在于，Linux 在构建时把每个函数绑定进同一个镜像，只有在开发者预先准备好的扩展点上，代码才能按进程不同。
-Extensible kernels and eBPF admit code only at such hooks, live patching replaces functions for the whole machine, and component kernels gain replaceable parts by being rewritten.
-% 可扩展内核和 eBPF 只在这类挂钩处接纳代码，热补丁对整台机器替换函数，组件化内核则靠重写获得可替换部件。
-We show that an existing monolith can become dynamically composable without a rewrite: compiled from its own C source to eBPF, every function becomes a component that the kernel's own verifier can check and the running kernel can replace for one scope.
-% 我们表明，现有的单体内核无需重写就能变得可动态组合：把它自己的 C 源码编译成 eBPF，每个函数都成为一个组件，可由内核自带的 verifier 检查，并能在运行中只为一个作用域替换。
-Doing so requires compiling C written for a C compiler, running versions side by side over shared kernel objects, and stating what a mixed-version kernel guarantees.
-% 要做到这一点，需要编译原本为 C 编译器写的 C 代码、在共享的内核对象上让多个版本并存运行，并说明混合版本的内核能保证什么。
-\sys{} compiles Linux 7.1.8 to eBPF, runs the verifier and JIT on every function at build time and records which functions verify, links the machine code into the boot image so that ordinary calls stay direct calls, and publishes new versions of any component to the machine, a process tree, a cgroup or one object while applications run, under four guarantees stated in a Lean model.
-% \sys{} 把 Linux 7.1.8 编译成 eBPF，在构建时对每个函数运行 verifier 和 JIT 并记录哪些函数通过验证，把机器码链接进启动镜像使普通调用仍是直接调用，并在应用运行时把任意组件的新版本发布到整机、一棵进程树、一个 cgroup 或单个对象，满足 Lean 模型陈述的四条保证。
-We evaluate it in KVM on four kernel configurations and on real applications, measuring cost as the linked image against the native build of the same source, and component effects as that native build against itself plus one component.
-% 我们在 KVM 中用四种内核配置和真实应用评估它：开销用链接后的镜像与同一源码的原生编译版对比，组件的效果用原生编译版与"原生编译版加一个组件"对比。
-All C functions but one run as eBPF from boot and \RfourVerifiedShare{} verify, at \RealRedisGetCost{}--\RealNginxCost{} times the native build's cost on applications; whole upstream drivers and file systems replace their running counterparts under load; across \SwitchCount{} switches of a two-function component, no operation mixed two versions; and components scoped to one service reach \UcBindRatio{} times Native throughput for BIND and \UcApacheRatio{} times for Apache on the requests they serve, while different versions of the scheduler's wakeup decision each raise a different service's throughput, by 15.6\% for PostgreSQL and 91\% for Redis.
-% 除一个之外的所有 C 函数都从启动起以 eBPF 运行，其中 \RfourVerifiedShare{} 通过验证，应用上的开销是原生编译版的 \RealRedisGetCost{}--\RealNginxCost{} 倍；整个上游驱动和文件系统在负载下替换了正在运行的对应部分；对一个双函数组件做 \SwitchCount{} 次切换，没有任何操作混用两个版本；只作用于一个服务的组件，在它们服务的请求上让 BIND 的吞吐达到 Native 的 \UcBindRatio{} 倍、Apache 达到 \UcApacheRatio{} 倍，而调度器唤醒决策的不同版本各自提高一个不同服务的吞吐：PostgreSQL 提高 15.6\%，Redis 提高 91\%。
+Linux binds each function into one image at build time, and code differs per process only at extension points its developers prepared.
+% Linux 在构建时把每个函数绑定进同一个镜像，只有在开发者预先准备好的扩展点上，代码才能按进程不同。
+Extensible kernels and eBPF admit code only at such hooks, live patching changes the whole machine, and component kernels require a rewrite.
+% 可扩展内核和 eBPF 只在这类挂钩处接纳代码，热补丁改变的是整台机器，组件化内核则需要重写。
+We show that an existing monolith can become dynamically composable without a rewrite: compiled from its own C source to eBPF, every function becomes a component that the kernel's verifier can check and the running kernel can replace for one scope.
+% 我们表明，现有的单体内核无需重写就能变得可动态组合：把它自己的 C 源码编译成 eBPF，每个函数都成为一个组件，可由内核的 verifier 检查，并能在运行中只为一个作用域替换。
+This requires compiling C written for a C compiler, running versions side by side over shared kernel objects, and stating what a mixed-version kernel guarantees.
+% 这需要编译原本为 C 编译器写的 C 代码、在共享的内核对象上让多个版本并存运行，并说明混合版本的内核能保证什么。
+\sys{} compiles Linux 7.1.8 to eBPF, runs the verifier and JIT on every function at build time, links the result into the boot image, and publishes new component versions to the machine, a process tree, a cgroup or one object while applications run, under four guarantees proved in a Lean model.
+% \sys{} 把 Linux 7.1.8 编译成 eBPF，在构建时对每个函数运行 verifier 和 JIT，把结果链接进启动镜像，并在应用运行时把组件的新版本发布到整机、一棵进程树、一个 cgroup 或单个对象，满足在 Lean 模型中证明的四条保证。
+On real applications in KVM, we compare the linked image with the native build for cost, and the native build with and without one component for its effect.
+% 我们在 KVM 中用真实应用评估：开销用链接后的镜像与原生编译版对比，组件的效果用原生编译版在有无该组件时对比。
+All C functions but one run as eBPF and \RfourVerifiedShare{} verify, at \RealRedisGetCost{}--\RealNginxCost{} times native cost; whole upstream drivers and file systems replace running ones under load; and components scoped to one service reach 11.0 times Native throughput for Apache with every program verified, while different scheduler versions each raise a different service's throughput by 15.6--91\%.
+% 除一个之外的所有 C 函数都以 eBPF 运行，其中 \RfourVerifiedShare{} 通过验证，开销是原生的 \RealRedisGetCost{}--\RealNginxCost{} 倍；整个上游驱动和文件系统在负载下替换了正在运行的实现；只作用于一个服务的组件让 Apache 的吞吐达到 Native 的 11.0 倍且所有程序均通过验证，而不同的调度器版本各自让一个不同服务的吞吐提高 15.6--91\%。
 \end{abstract}

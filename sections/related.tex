@@ -4,6 +4,8 @@
 
 \paragraph{Extension at declared hooks.}
 % 在声明的挂钩处扩展。
+Extension systems differ in where new code may enter the kernel and how it is checked.
+% 各种扩展系统的区别在于：新代码可以从哪里进入内核，以及如何被检查。
 SPIN links type-safe extensions to kernel events, VINO grafts new methods onto individual kernel objects inside transactions, and an exokernel leaves abstractions to a library operating system in each application~\cite{spin,vino,exokernel}.
 % SPIN 把类型安全的扩展挂到内核事件上，VINO 在事务中给单个内核对象嫁接新方法，exokernel 把抽象留给每个应用中的库操作系统~\cite{spin,vino,exokernel}。
 In Linux, eBPF follows this pattern: XDP processes packets before the stack, BMC answers Memcached GET requests from an in-kernel cache, \texttt{sched\_ext} delegates scheduling policy, and BPF LSM adds checks at security hooks~\cite{xdp,bmc,schedext,bpflsm}.
@@ -12,9 +14,23 @@ Each reaches the code its hook exposes, in the shape the hook defines.
 % 每一种都只能触及它的挂钩所暴露的代码，并且只能是挂钩所规定的形式。
 \sys{} takes its points of change from the existing kernel: every Linux function is one, so a fast path replaces the kernel's own TCP receive path for one service, a scheduler change replaces one decision inside the wakeup path, and both keep mutable kernel state correct beside untouched neighbours and can be published and rolled back live.
 % \sys{} 的改动点取自现有内核本身：每个 Linux 函数都是一个改动点，所以快路径可以为一个服务替换内核自己的 TCP 接收路径，调度改动可以替换唤醒路径中的某一个决策，二者都能在不受影响的邻居旁保持可变内核状态的正确，并可在线发布和回滚。
+The same axis, where new code may enter and how it is checked, separates work on specialized and safe kernel code.
+% 同样的维度——新代码可以从哪里进入、如何被检查——也区分了关于特化内核代码和安全内核代码的工作。
+Synthesis and Synthetix specialized kernel code under invariants and quasi-invariants, and Morpheus specializes eBPF and DPDK data planes at run time~\cite{synthesis,synthetix,morpheus}.
+% Synthesis 和 Synthetix 在不变式和准不变式下特化内核代码，Morpheus 在运行时特化 eBPF 和 DPDK 数据平面~\cite{synthesis,synthetix,morpheus}。
+Proof-carrying code established static admission of kernel extensions with zero run-time checks, KFlex combines verification with a runtime heap and inserted checks, and BeePL provides a verified compiler for a safe extension language~\cite{pcc,kflex,beepl}.
+% 携带证明的代码确立了零运行时检查的内核扩展静态准入，KFlex 把验证与运行时堆和插入的检查结合起来，BeePL 为一种安全的扩展语言提供了经过验证的编译器~\cite{pcc,kflex,beepl}。
+Agent-directed scheduler policies target \texttt{sched\_ext}, and KSplit automates driver isolation interfaces~\cite{schedcp,ksplit}.
+% 由 agent 指导的调度策略面向 \texttt{sched\_ext}，KSplit 自动生成驱动隔离接口~\cite{schedcp,ksplit}。
+These add new code at defined boundaries; \sys{} compiles the existing kernel.
+% 这些工作都在定义好的边界处加入新代码；\sys{} 编译的是现有内核本身。
+Linux/Wasm is the nearest source-level relative: a patched Linux architecture port to a hosted bytecode target without an MMU~\cite{linuxwasm}.
+% Linux/Wasm 是源码层面最接近的工作：把打过补丁的 Linux 移植到一个没有 MMU 的托管字节码目标架构上~\cite{linuxwasm}。
 
-\paragraph{Microkernels and component systems.}
-% 微内核与组件系统。
+\paragraph{Component isolation and construction.}
+% 组件的隔离与构建。
+These systems differ in whether replaceable components require a kernel built around them.
+% 这些系统的区别在于：可替换的组件是否要求内核围绕它们来构建。
 MINIX~3 restarts failed drivers and servers, Genode composes user-level components on L4 and seL4 and routes each client to a server of its choice, and OSKit packaged Linux drivers as libraries for new kernels~\cite{minix3,genode,sel4,oskit}.
 % MINIX~3 重启出错的驱动和服务器，Genode 在 L4 和 seL4 上组合用户态组件并把每个客户端路由到它选择的服务器，OSKit 把 Linux 驱动打包成供新内核使用的库~\cite{minix3,genode,sel4,oskit}。
 Singularity, RedLeaf and Theseus separate components through a safe language~\cite{singularity,redleaf,theseus}.
@@ -24,8 +40,6 @@ Their components keep their state behind an address-space or language boundary, 
 \sys{} keeps Linux's single address space and its shared objects: versions of one component operate on the same inode or socket at once, and separation between scopes comes from the four guarantees of \S\ref{sec:safety}.
 % \sys{} 保留了 Linux 的单一地址空间和共享对象：同一组件的多个版本同时操作同一个 inode 或 socket，作用域之间的隔离来自 \S\ref{sec:safety} 的四条保证。
 
-\paragraph{New kernels and build-time composition.}
-% 新内核与构建时组合。
 Unikraft selects micro-libraries when it builds a specialized image, and Asterinas re-implements the Linux ABI in Rust over a small privileged framework~\cite{unikraft,asterinas}.
 % Unikraft 在构建专用镜像时选择微库，Asterinas 在一个小的特权框架之上用 Rust 重新实现 Linux ABI~\cite{unikraft,asterinas}。
 The WebAssembly component model composes components that each own their linear memory~\cite{wasmcm}.
@@ -42,8 +56,10 @@ DynAMOS ran separate editions of a function for different processes, with update
 These establish code views over shared data; \sys{} fills the views with eBPF-compiled versions of any kernel function, each with a recorded tier, selected by a verified rule and resolved once per logical operation.
 % 这些工作确立了共享数据之上的代码视图；\sys{} 用任意内核函数的 eBPF 编译版本填充视图，每个版本都有记录的层级，由经过验证的规则选择，并对每个逻辑操作只解析一次。
 
-\paragraph{Live update.}
-% 在线更新。
+\paragraph{Live update and its theory.}
+% 在线更新及其理论。
+These systems differ in whether an update reaches every instance or only chosen ones, and in what they guarantee about the switch.
+% 这些系统的区别在于：更新是作用于所有实例还是只作用于选定的实例，以及它们对切换给出什么保证。
 Ksplice applies rebootless native patches through object-code comparison, livepatch provides per-task consistency, K42 and PROTEOS built live update into new operating systems, and Plugsched extracts the scheduler into a native module~\cite{ksplice,livepatch,k42,proteos,plugsched}.
 % Ksplice 通过目标代码比较实施无需重启的原生补丁，livepatch 提供按任务的一致性，K42 和 PROTEOS 把在线更新内建于新的操作系统，Plugsched 把调度器抽取成原生模块~\cite{ksplice,livepatch,k42,proteos,plugsched}。
 Our quiescence and retirement follow this work.
@@ -51,8 +67,6 @@ Our quiescence and retirement follow this work.
 These systems move every instance to the new version in native form; \sys{} publishes checked versions per scope and keeps the old one beside it.
 % 这些系统以原生形式把所有实例都移到新版本；\sys{} 按作用域发布经过检查的版本，并让旧版本与之并存。
 
-\paragraph{Dynamic update theory.}
-% 动态更新理论。
 Proteus gives update type safety, Ginseng compiles C servers for update, Kitsune and STUMP treat multithreaded update timing, and transactional version consistency defines version-consistent operations through contextual effects~\cite{proteus,ginseng,kitsune,stump,tvc}.
 % Proteus 提供更新的类型安全，Ginseng 把 C 服务器编译成可更新的形式，Kitsune 和 STUMP 处理多线程更新的时机，事务版本一致性通过上下文效果定义版本一致的操作~\cite{proteus,ginseng,kitsune,stump,tvc}。
 Hayden et al.\ specify update correctness, Jacobs et al.\ verify safe module unloading, and Cordis composes contextual dependencies and revertible effects~\cite{hayden,unloadable,cordis}.
@@ -60,18 +74,6 @@ Hayden et al.\ specify update correctness, Jacobs et al.\ verify safe module unl
 Our model extends these ideas to persistent per-scope bindings over unmediated shared memory and true concurrency.
 % 我们的模型把这些思想推广到无中介共享内存和真正并发之上的持久按作用域绑定。
 
-\paragraph{Specialization and safe kernel code.}
-% 特化与安全的内核代码。
-Synthesis and Synthetix specialized kernel code under invariants and quasi-invariants, and Morpheus specializes eBPF and DPDK data planes at run time~\cite{synthesis,synthetix,morpheus}.
-% Synthesis 和 Synthetix 在不变式和准不变式下特化内核代码，Morpheus 在运行时特化 eBPF 和 DPDK 数据平面~\cite{synthesis,synthetix,morpheus}。
-Proof-carrying code established static admission of kernel extensions with zero run-time checks, KFlex combines verification with a runtime heap and inserted checks, and BeePL provides a verified compiler for a safe extension language~\cite{pcc,kflex,beepl}.
-% 携带证明的代码确立了零运行时检查的内核扩展静态准入，KFlex 把验证与运行时堆和插入的检查结合起来，BeePL 为一种安全的扩展语言提供了经过验证的编译器~\cite{pcc,kflex,beepl}。
-Agent-directed scheduler policies target \texttt{sched\_ext}, and KSplit automates driver isolation interfaces~\cite{schedcp,ksplit}.
-% 由 agent 指导的调度策略面向 \texttt{sched\_ext}，KSplit 自动生成驱动隔离接口~\cite{schedcp,ksplit}。
-These add new code at defined boundaries; \sys{} compiles the existing kernel.
-% 这些工作都在定义好的边界处加入新代码；\sys{} 编译的是现有内核本身。
-Linux/Wasm is the nearest source-level relative: a patched Linux architecture port to a hosted bytecode target without an MMU~\cite{linuxwasm}.
-% Linux/Wasm 是源码层面最接近的工作：把打过补丁的 Linux 移植到一个没有 MMU 的托管字节码目标架构上~\cite{linuxwasm}。
 
 \paragraph{Whole-machine alternatives.}
 % 整机层面的替代方案。

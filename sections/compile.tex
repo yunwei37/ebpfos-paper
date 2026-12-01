@@ -79,23 +79,19 @@ Raw bytes alone give the verifier an opaque region, so each supported instructio
 % 单靠原始字节，verifier 面对的是一段不透明区域，所以每条受支持的指令都成为一个单指令的 \emph{KOperation}：verifier 把它解码后的确切字节、操作数和异常恢复，与一份描述该指令对寄存器、标志位和内存影响的固定说明逐一匹配，然后就像执行了所描述的 eBPF 序列一样继续分析。
 A function whose inline assembly is entirely described in this way can verify; any other runs in the trusted tier.
 % 内联汇编全部以这种方式描述的函数可以通过验证；其他函数运行在 trusted 层级。
-\S\ref{sec:eval-verified} shows how much KOperations matter.
-% \S\ref{sec:eval-verified} 展示了 KOperation 的作用有多大。
 Functions written in assembly source files stay native and outside the denominator.
 % 用汇编源文件写的函数保持原生，不计入分母。
 
 \paragraph{Indirect calls.}
 % 间接调用。
-A call through a function-pointer field stays an indirect call.
-% 通过函数指针字段进行的调用仍然是间接调用。
-The backend emits BPF \texttt{callx}, and the JIT emits exactly what the native kernel emits at that site.
-% 后端生成 BPF \texttt{callx}，JIT 在该位置生成的代码与原生内核完全相同。
-At load time the verifier types the call by the BTF prototype of the field.
-% 加载时，verifier 按该字段的 BTF 原型为这次调用定型。
-At run time the target can be native code, a linked version or a trusted body, and the call runs as compiled.
-% 运行时目标可以是原生代码、已链接的版本或 trusted 函数体，调用按编译后的样子执行。
-Keeping the call keeps the ordinary path unchanged, at the cost of an open target set (option C in \S\ref{sec:safety}).
-% 保留这次调用就保持了普通路径不变，代价是目标集合是开放的（\S\ref{sec:safety} 中的选项 C）。
+Linux dispatches through function-pointer fields on its hottest paths, so the ordinary path requires those calls to stay as they are; restricting each call to a closed target set would add a check to every dispatch.
+% Linux 在它最热的路径上通过函数指针字段分派，所以普通路径要求这些调用保持原样；把每个调用限制在封闭的目标集合内，会给每次分派增加一次检查。
+A call through a function-pointer field therefore stays an indirect call: the backend emits BPF \texttt{callx}, and the JIT emits exactly what the native kernel emits at that site.
+% 因此，通过函数指针字段进行的调用仍然是间接调用：后端生成 BPF \texttt{callx}，JIT 在该位置生成的代码与原生内核完全相同。
+At load time the verifier types the call by the BTF prototype of the field, and at run time the target can be native code, a linked version or a trusted body.
+% 加载时，verifier 按该字段的 BTF 原型为这次调用定型；运行时目标可以是原生代码、已链接的版本或 trusted 函数体。
+The price is an open target set, which the verified tier records as option C (\S\ref{sec:safety}).
+% 代价是目标集合是开放的，verified 层级把它记录为选项 C（\S\ref{sec:safety}）。
 
 \paragraph{Globals and per-CPU data.}
 % 全局变量与 per-CPU 数据。
