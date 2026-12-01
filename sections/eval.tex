@@ -282,8 +282,8 @@ HAProxy & 1.44$\times$ & & 0 read errors after the fix\\
 Redis GET & 1.08$\times$ & & all five pairs faster\\
 \bottomrule
 \end{tabular}
-\caption{Application fast paths. Each fast path is a component scoped to one service. The table reports median paired Native+component over Native throughput ratios on the declared requests, with five pairs per cohort. The verified cohorts ran while host load1 was 18--23, and the HAProxy cohort while it was 24--34.}
-% 表注：应用快路径。每个快路径都是只作用于一个服务的组件。表中给出声明请求上"Native 加组件"与 Native 的配对吞吐比中位数，每组五对。verified 一列的实验运行时主机 load1 为 18--23，HAProxy 的实验运行时为 24--34。
+\caption{Application fast paths. Each fast path is a component scoped to one service. The table reports median paired Native+component over Native throughput ratios on the requests the component serves, with five pairs per cohort. The verified cohorts ran while host load1 was 18--23, and the HAProxy cohort while it was 24--34.}
+% 表注：应用快路径。每个快路径都是只作用于一个服务的组件。表中给出组件所服务请求上"Native 加组件"与 Native 的配对吞吐比中位数，每组五对。verified 一列的实验运行时主机 load1 为 18--23，HAProxy 的实验运行时为 24--34。
 \label{tab:fastpath}
 \end{table}
 
@@ -302,38 +302,50 @@ Each version therefore keeps the run queue's layout and reuses its existing lock
 \emph{Placement} keeps a synchronously woken task near the task that woke it, \emph{direct queueing} adds a woken task to a remote run queue directly instead of through the wakelist interrupt, and three versions aimed at nginx keep an idle previous CPU, choose the waking task's CPU only when it is otherwise empty (\emph{restricted affine}), or search for an idle CPU after the original choice.
 % \emph{放置}让同步唤醒的任务留在唤醒它的任务附近，\emph{直接入队}把被唤醒的任务直接放进远程运行队列，而不经由 wakelist 中断；另有三个针对 nginx 的版本：保留空闲的原 CPU、只在唤醒者所在 CPU 没有其他任务时才选它，以及在原选择之后再搜索空闲 CPU。
 
-Measured one service at a time, with selection following the cgroup of the waking task, the per-service cohorts record +15.6\% for PostgreSQL under direct queueing with 70.1\% fewer function-call (CAL) and rescheduling (RES) inter-processor interrupts per transaction, gains for Redis under placement and +37.4\% for nginx under restricted affine (Table~\ref{tab:wakeup}, top).
-% 一次只作用于一个服务、并按发起唤醒的任务所在 cgroup 进行选择时，单服务实验记录到：直接入队下 PostgreSQL +15.6\%，每个事务的函数调用（CAL）与重新调度（RES）处理器间中断减少 70.1\%；放置策略下 Redis 提高；受限亲和唤醒下 nginx +37.4\%（表~\ref{tab:wakeup} 上半部分）。
-These cohorts also moved the client from the root cgroup into the selected cgroup for component windows, so each cell combines the server's version with a change in where the client's own wakeups are decided \todo{corrected per-service reruns with clients in the root cgroup}.
-% 这些实验在组件窗口还把客户端从根 cgroup 移进了被选中的 cgroup，所以每一格同时包含了服务端版本的作用和客户端自身唤醒决策位置的变化 \todo{客户端留在根 cgroup 的修正重跑}。
+Measured one service at a time, with selection following the cgroup of the waking task, the first cohorts recorded +15.6\% for PostgreSQL under direct queueing with 70.1\% fewer function-call (CAL) and rescheduling (RES) inter-processor interrupts per transaction, +477.9\% for Redis SET under placement and +37.4\% for nginx under restricted affine (Table~\ref{tab:wakeup}, middle).
+% 一次只作用于一个服务、并按发起唤醒的任务所在 cgroup 进行选择时，最初的实验记录到：直接入队下 PostgreSQL +15.6\%，每个事务的函数调用（CAL）与重新调度（RES）处理器间中断减少 70.1\%；放置策略下 Redis SET +477.9\%；受限亲和唤醒下 nginx +37.4\%（表~\ref{tab:wakeup} 中间部分）。
+These cohorts also moved the client from the root cgroup into the selected cgroup for component windows.
+% 这些实验在组件窗口还把客户端从根 cgroup 移进了被选中的 cgroup。
+Rerun with every client in the root cgroup and a second Native window after the component window (Table~\ref{tab:wakeup}, top), six of the nine version--service pairs fall between their two Native windows and three below both, and the two Native windows of one boot differ by as much as the component window does: $-$32.5\% and $-$20.1\% for PostgreSQL and $-$9.7\% to +19.4\% for nginx, at host load1 up to 77.
+% 让所有客户端都留在根 cgroup、并在组件窗口之后再加一个 Native 窗口重跑（表~\ref{tab:wakeup} 上半部分）：九个版本—服务组合中有六个落在两个 Native 窗口之间，三个低于两者；同一次启动中两个 Native 窗口之间的差别与组件窗口的差别一样大，PostgreSQL 为 $-$32.5\% 和 $-$20.1\%，nginx 为 $-$9.7\% 到 +19.4\%，主机 load1 最高达 77。
+On this shared host, a version scoped to one service's wakeups therefore stays within the host's own drift.
+% 因此在这台共享主机上，只作用于一个服务唤醒的版本，其效果落在主机自身的漂移之内。
 
 Run together in one guest, the three services share the run queues the decision acts on (Table~\ref{tab:wakeup}, bottom).
 % 三个服务在同一个客体中同时运行时，它们共享这一决策所作用的运行队列（表~\ref{tab:wakeup} 下半部分）。
-With each service running its own version, PostgreSQL gains 5.8\%, Redis GET 1.3\%, Redis SET loses 8.3\% and nginx 2.6\% with a higher p99 latency; with direct queueing for the whole machine, PostgreSQL gains 84.7\% and nginx 30.5\% while Redis SET loses 14.5\%.
-% 每个服务各自运行自己的版本时，PostgreSQL 提高 5.8\%，Redis GET 提高 1.3\%，Redis SET 下降 8.3\%，nginx 下降 2.6\% 且 p99 延迟升高；整机都用直接入队时，PostgreSQL 提高 84.7\%，nginx 提高 30.5\%，而 Redis SET 下降 14.5\%。
-This run's Native window had host load1 13.7 and its component windows 21--22, so the comparison carries that difference too; what it shows is that scoped publication measures each service's change under one decision in place, on the running system, beside the services that share its run queues.
-% 这次运行的 Native 窗口主机 load1 为 13.7，组件窗口为 21--22，所以这一对比也包含了这一差别；它表明的是，按作用域发布可以在运行中的系统上、在共享运行队列的服务旁边，就地测出同一决策下每个服务的变化。
+In both runs, direct queueing for the whole machine raises PostgreSQL by 84.7\% and 54.2\% and nginx by 30.5\% and 34.0\%, lowers Redis SET by 14.5\% and 43.7\%, and cuts CAL and RES interrupts per request from 0.33 to below 0.003.
+% 两次运行中，整机采用直接入队都让 PostgreSQL 提高 84.7\% 和 54.2\%、nginx 提高 30.5\% 和 34.0\%，让 Redis SET 下降 14.5\% 和 43.7\%，并把每个请求的 CAL 与 RES 中断从 0.33 降到 0.003 以下。
+With each service running its own version, the first run records +5.8\% to $-$8.3\% and the second $-$30.5\% to $-$43.3\%, a window that waited 36.0~s for vCPUs against 10.5~s in its Native window.
+% 每个服务各自运行自己的版本时，第一次运行记录到 +5.8\% 到 $-$8.3\%，第二次为 $-$30.5\% 到 $-$43.3\%，而这个窗口的 vCPU 等待为 36.0~s，Native 窗口为 10.5~s。
+A decision over shared run queues thus acts on every service that shares them, and scoped publication measures each service's change under that decision in place, on the running system.
+% 因此，作用于共享运行队列的决策会作用于共享它们的每个服务，而按作用域发布可以在运行中的系统上就地测出每个服务在这一决策下的变化。
 
 \begin{table}[t]
 \centering
-\footnotesize
+\scriptsize
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
-\multicolumn{5}{@{}l}{One service at a time (each against its own Native window)}\\
-Version & PostgreSQL & Redis SET & Redis GET & nginx\\
+Version (\%) & PostgreSQL & Redis SET & Redis GET & nginx\\
 \midrule
-Placement & $-$0.01\% & +477.9\% & +91.3\% & $-$21.6\%\\
-Direct queueing & +15.6\% & $-$14.1\% & $-$43.0\% & $-$15.5\%\\
-Restricted affine & & & & +37.4\%$^{*}$\\
+\multicolumn{5}{@{}l}{One service per boot, client in root cgroup (vs.\ Native before / after)}\\
+Placement & $-$16.1/+5.0 & $-$57.1/+14.0 & $-$42.6/$-$46.3 & +0.9/$-$7.7\\
+Direct queueing & $-$31.7/+1.2 & $-$39.1/$-$63.4 & $-$3.6/$-$92.5 & +7.3/$-$10.2\\
+Restricted affine & & & & $-$1.9/+8.6\\
 \midrule
-\multicolumn{5}{@{}l}{All three at once in one boot (against the all-Native window)}\\
-Own version each & +5.8\% & $-$8.3\% & +1.3\% & $-$2.6\%\\
-Direct queueing, machine & +84.7\% & $-$14.5\% & +7.2\% & +30.5\%\\
-Placement, machine & +13.2\% & $-$8.4\% & $-$2.7\% & $-$1.2\%\\
+\multicolumn{5}{@{}l}{First cohorts, client moved into the selected cgroup}\\
+Placement & $-$0.01 & +477.9 & +91.3 & $-$21.6\\
+Direct queueing & +15.6 & $-$14.1 & $-$43.0 & $-$15.5\\
+Restricted affine & & & & +37.4$^{*}$\\
+\midrule
+\multicolumn{5}{@{}l}{All three at once in one boot, two runs (vs.\ the all-Native window)}\\
+Own version each & +5.8/$-$30.8 & $-$8.3/$-$31.4 & +1.3/$-$43.3 & $-$2.6/$-$30.5\\
+Direct q., machine & +84.7/+54.2 & $-$14.5/$-$43.7 & +7.2/$-$33.4 & +30.5/+34.0\\
+Placement, machine & +13.2/+16.6 & $-$8.4/$-$13.5 & $-$2.7/+20.8 & $-$1.2/+4.5\\
 \bottomrule
 \end{tabular}
-\caption{Throughput change of versions of the wakeup decision. Top: one cohort per cell, with the client inside the selected cgroup during component windows. Bottom: one boot with four windows, host load1 13.7 in the all-Native window and 21--22 in the others. $^{*}$Host load1 reached 26.}
-% 表注：唤醒决策各版本带来的吞吐变化。上半部分：每格一组实验，组件窗口中客户端位于被选中的 cgroup 内。下半部分：一次启动中的四个窗口，全 Native 窗口的主机 load1 为 13.7，其他窗口为 21--22。$^{*}$主机 load1 达到 26。
+\caption{Throughput change of versions of the wakeup decision, one run per cell. Top: Native, component and Native windows in one boot. Bottom: first run host load1 13.7 in the all-Native window and 21--22 in the others; second run vCPU wait 10.5~s in the all-Native window and 36.0~s with own versions. $^{*}$Host load1 reached 26.}
+% 表注：唤醒决策各版本带来的吞吐变化，每格一次运行。上半部分：一次启动中依次为 Native、组件、Native 三个窗口。下半部分：第一次运行全 Native 窗口的主机 load1 为 13.7，其他窗口为 21--22；第二次运行全 Native 窗口的 vCPU 等待为 10.5~s，各用各的版本时为 36.0~s。$^{*}$主机 load1 达到 26。
 \label{tab:wakeup}
 \end{table}
 
@@ -376,5 +388,5 @@ The container's view thus runs verified bodies for \CaseViewVerified{} of its \C
 
 In answer to RQ5, fast paths scoped to one service reach 1.08 to 11.6 times Native throughput on the requests they serve, and Apache, Memcached and Unbound reach the verified tier once their source adds explicit checks.
 % 对 RQ5 的回答：只作用于一个服务的快路径在它们服务的请求上让吞吐达到 Native 的 1.08 到 11.6 倍；源码加入显式检查后，Apache、Memcached 和 Unbound 达到 verified 层级。
-Versions of a decision over shared state, such as the scheduler's wakeup decision, also change the services beside the one that selects them, and a fast path can slow its neighbour, as BIND's does by 10.3\%; scoped publication measures these effects per service on the running system.
-% 作用于共享状态的决策（例如调度器的唤醒决策）的各个版本也会改变选择它的服务之外的其他服务，快路径也可能拖慢邻居，例如 BIND 的快路径让邻居慢了 10.3\%；按作用域发布可以在运行中的系统上按服务测出这些影响。
+A decision over shared run queues acts on every service that shares them: machine-wide direct queueing moves throughput from Redis to PostgreSQL and nginx in both concurrent runs, while versions scoped to one service's wakeups stay within the host's drift; a fast path can also slow its neighbour, as BIND's does by 10.3\%, and scoped publication measures these effects per service on the running system.
+% 作用于共享运行队列的决策会作用于共享它们的每个服务：在两次同时运行中，整机直接入队都把吞吐从 Redis 转到 PostgreSQL 和 nginx，而只作用于一个服务唤醒的版本落在主机漂移之内；快路径也可能拖慢邻居，例如 BIND 的快路径让邻居慢了 10.3\%；按作用域发布可以在运行中的系统上按服务测出这些影响。
