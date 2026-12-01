@@ -13,17 +13,17 @@ Their needs differ, and the kernel serves all of them with one version of each f
 
 However, the kernel beneath them changes only as a whole: a kernel change applies to every process at once, so each service runs with the code that suits the machine as a whole.
 % 然而，它们下面的内核只能整体改变：内核改动一次就作用于所有进程，所以每个服务运行的都是适合"整台机器"的代码。
-A legacy program that needs low memory mappings forces \texttt{mmap\_min\_addr} down for every process on the machine.
-% 一个需要低地址映射的旧程序，会迫使整台机器上所有进程的 \texttt{mmap\_min\_addr} 一起调低。
+A legacy program that needs low memory mappings either lowers \texttt{mmap\_min\_addr} for every process on the machine or receives a broad capability that lifts the limit and more~\cite{capabilities}.
+% 一个需要低地址映射的旧程序，要么让整台机器上所有进程的 \texttt{mmap\_min\_addr} 一起调低，要么获得一项不只解除这一限制的宽泛能力~\cite{capabilities}。
 A change to the BPF map ID allocator that we measured shortens a full kernel build by \AgentKernelBuildGain{} and an LLVM build by \AgentLlvmGain{} (\AgentLlvmShare{}), and lengthens an npm test run by \AgentNpmCost{}; on one kernel, the machine either takes all three effects or none.
 % 我们测过的一项对 BPF map ID 分配器的改动，让完整内核编译缩短 \AgentKernelBuildGain{}、LLVM 编译缩短 \AgentLlvmGain{}（\AgentLlvmShare{}），却让 npm 测试变长 \AgentNpmCost{}；在同一个内核上，整台机器只能三种效果全要或全不要。
 Such a change arrives either as a new kernel, which needs a reboot that stops every service, or as a live patch, which replaces the function for every task once its transition completes.
 % 这样的改动要么以新内核的形式到来，需要重启并让所有服务停下来；要么以热补丁的形式到来，在过渡完成后为每个任务替换该函数。
 
-The cause is structural: Linux binds every function into one image at build time, and code can differ per process only at extension points its developers prepared.
-% 原因在结构上：Linux 在构建时把每个函数绑定进同一个镜像，只有在开发者预先准备好的扩展点上，代码才能按进程不同。
-A function outside those points has one active body for the whole machine at any moment, and a live patch changes that body for every task at once.
-% 不在这些扩展点上的函数，在任一时刻对整台机器只有一个生效的函数体，热补丁也是一次为所有任务改变这个函数体。
+The cause is structural: Linux binds every function into one image at build time, and in a deployed kernel code differs per process only at extension points its developers prepared.
+% 原因在结构上：Linux 在构建时把每个函数绑定进同一个镜像，在已部署的内核中，只有在开发者预先准备好的扩展点上，代码才能按进程不同。
+A function outside those points has one body for the whole machine, and a live patch moves tasks to the new body one by one at safe points until all of them use it~\cite{livepatch}.
+% 不在这些扩展点上的函数对整台机器只有一个函数体，热补丁则在安全点把任务一个个迁到新函数体，直到所有任务都使用它~\cite{livepatch}。
 
 Each earlier line of work removes part of this restriction, and each fixes in advance where a change may happen.
 % 以往的每一类工作都解除了这一限制的一部分，而每一类都预先规定了改动可以发生在哪里。
@@ -33,12 +33,14 @@ eBPF follows the same pattern in Linux, and its fast paths for caches and packet
 % eBPF 在 Linux 中沿用了同一模式，它为缓存和数据包做的快路径只能运行在已有挂钩的地方。
 Microkernels and component systems replace a service as a unit behind an address-space or language boundary, and Singularity, RedLeaf and Theseus build the kernel anew in a safe language~\cite{minix3,genode,sel4,singularity,redleaf,theseus}.
 % 微内核和组件系统在地址空间或语言边界之后把服务作为一个整体替换，Singularity、RedLeaf 和 Theseus 则用安全语言重新构建内核~\cite{minix3,genode,sel4,singularity,redleaf,theseus}。
-Live-update systems move every instance to the next version: K42 hot-swaps objects through the factories it was built around, and Ksplice and livepatch reach ordinary Linux functions machine-wide in unchecked native code~\cite{k42,proteos,ksplice,livepatch}.
-% 在线更新系统把所有实例都移到下一个版本：K42 通过它为此设计的工厂热替换对象，Ksplice 和 livepatch 则以未经检查的原生代码对整台机器替换普通 Linux 函数~\cite{k42,proteos,ksplice,livepatch}。
+Live-update systems move instances to the next version: K42 hot-swaps objects through the factories it was built around, PROTEOS transfers and checks state with hot rollback, Ksplice builds patches for an existing kernel from source changes, and livepatch reaches ordinary Linux functions machine-wide, all with native replacement code that no verifier admits~\cite{k42,proteos,ksplice,livepatch}.
+% 在线更新系统把实例移到下一个版本：K42 通过它为此设计的工厂热替换对象，PROTEOS 迁移并检查状态、支持热回滚，Ksplice 从源码改动为现有内核构建补丁，livepatch 对整台机器替换普通 Linux 函数，它们的替换代码都是没有经过 verifier 准入的原生代码~\cite{k42,proteos,ksplice,livepatch}。
+DynAMOS runs editions of a kernel function side by side for different processes, with each edition prepared by hand~\cite{dynamos}.
+% DynAMOS 为不同进程并行运行内核函数的不同版本，每个版本都需要手工准备~\cite{dynamos}。
 Unikraft composes micro-libraries at build time, Asterinas re-implements the Linux ABI in Rust, and the WebAssembly component model composes components that each own their memory~\cite{unikraft,asterinas,wasmcm}.
 % Unikraft 在构建时组合微库，Asterinas 用 Rust 重新实现 Linux ABI，WebAssembly 组件模型组合的是各自拥有内存的组件~\cite{unikraft,asterinas,wasmcm}。
-All of them share a prerequisite: somebody prepared the kernel for the change, by designing it, rewriting it, annotating it, or writing the update by hand.
-% 它们都有一个共同的前提：有人事先为改动准备好了内核，要么设计它，要么重写它，要么给它加注解，要么手写更新。
+Each fixes in advance where code may change, changes the whole machine at once, or relies on native code admitted by hand.
+% 每一类要么预先规定代码可以在哪里改变，要么一次改变整台机器，要么依赖人工准入的原生代码。
 
 We observe that Linux already carries a checker for kernel code it did not ship: the eBPF verifier, together with a JIT and a loader that attach checked code to a running kernel.
 % 我们注意到，Linux 本身已经带着一个检查器，用来检查并非随内核发布的代码：eBPF verifier，以及把检查过的代码挂到运行中内核上的 JIT 和加载器。

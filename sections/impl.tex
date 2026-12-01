@@ -24,8 +24,8 @@ The image builder (18K lines) drives one persistent build tree per configuration
 % 镜像构建器（1.8 万行）通过单一的 make 入口驱动每个配置的一棵持久构建树：构建原生内核、编译并打包每个单元、在 KVM 客体中加载并导出语料、链接镜像并启动它。
 The runtime (53K lines) holds the loader, the binding and publication tools, the \texttt{ebpfos} command and the guest-side workloads.
 % 运行时（5.3 万行）包含加载器、绑定与发布工具、\texttt{ebpfos} 命令以及客体侧的负载。
-The measurement code (26K lines) produces the six numbers of every configuration from one command.
-% 测量代码（2.6 万行）用一条命令产生每个配置的六个数。
+The measurement code (25K lines) produces the six numbers of every configuration from one command.
+% 测量代码（2.5 万行）用一条命令产生每个配置的六个数。
 A standalone verifier prototype (23K lines) and the Lean development (\S\ref{sec:safety}) live beside the pipeline as separate tools.
 % 一个独立的 verifier 原型（2.3 万行）和 Lean 形式化开发（\S\ref{sec:safety}）作为单独的工具与流水线并列。
 

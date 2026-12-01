@@ -8,8 +8,8 @@ Extension systems differ in where new code may enter the kernel and how it is ch
 % 各种扩展系统的区别在于：新代码可以从哪里进入内核，以及如何被检查。
 SPIN links type-safe extensions to kernel events, VINO grafts new methods onto individual kernel objects inside transactions, and an exokernel leaves abstractions to a library operating system in each application~\cite{spin,vino,exokernel}.
 % SPIN 把类型安全的扩展挂到内核事件上，VINO 在事务中给单个内核对象嫁接新方法，exokernel 把抽象留给每个应用中的库操作系统~\cite{spin,vino,exokernel}。
-In Linux, eBPF follows this pattern: XDP processes packets before the stack, BMC answers Memcached GET requests from an in-kernel cache, \texttt{sched\_ext} delegates scheduling policy, and BPF LSM adds checks at security hooks~\cite{xdp,bmc,schedext,bpflsm}.
-% 在 Linux 中，eBPF 沿用了这一模式：XDP 在协议栈之前处理数据包，BMC 用内核缓存回答 Memcached 的 GET 请求，\texttt{sched\_ext} 委托调度策略，BPF LSM 在安全挂钩处增加检查~\cite{xdp,bmc,schedext,bpflsm}。
+In Linux, eBPF follows this pattern: XDP processes packets before the stack, BMC answers small Memcached GET requests over UDP from an in-kernel cache, \texttt{sched\_ext} delegates scheduling policy, and BPF LSM adds checks at security hooks~\cite{xdp,bmc,schedext,bpflsm}.
+% 在 Linux 中，eBPF 沿用了这一模式：XDP 在协议栈之前处理数据包，BMC 用内核缓存回答基于 UDP 的小型 Memcached GET 请求，\texttt{sched\_ext} 委托调度策略，BPF LSM 在安全挂钩处增加检查~\cite{xdp,bmc,schedext,bpflsm}。
 Each reaches the code its hook exposes, in the shape the hook defines.
 % 每一种都只能触及它的挂钩所暴露的代码，并且只能是挂钩所规定的形式。
 \sys{} takes its points of change from the existing kernel: every Linux function is one, so a fast path replaces the kernel's own TCP receive path for one service, a scheduler change replaces one decision inside the wakeup path, and both keep mutable kernel state correct beside untouched neighbours and can be published and rolled back live.
@@ -18,25 +18,25 @@ The same axis, where new code may enter and how it is checked, separates work on
 % 同样的维度——新代码可以从哪里进入、如何被检查——也区分了关于特化内核代码和安全内核代码的工作。
 Synthesis and Synthetix specialized kernel code under invariants and quasi-invariants, and Morpheus specializes eBPF and DPDK data planes at run time~\cite{synthesis,synthetix,morpheus}.
 % Synthesis 和 Synthetix 在不变式和准不变式下特化内核代码，Morpheus 在运行时特化 eBPF 和 DPDK 数据平面~\cite{synthesis,synthetix,morpheus}。
-Proof-carrying code established static admission of kernel extensions with zero run-time checks, KFlex combines verification with a runtime heap and inserted checks, and BeePL provides a verified compiler for a safe extension language~\cite{pcc,kflex,beepl}.
-% 携带证明的代码确立了零运行时检查的内核扩展静态准入，KFlex 把验证与运行时堆和插入的检查结合起来，BeePL 为一种安全的扩展语言提供了经过验证的编译器~\cite{pcc,kflex,beepl}。
+Proof-carrying code established static admission of kernel extensions with zero run-time checks, KFlex combines verification with a runtime heap and inserted checks, BeePL compiles a safe extension language with a verified compiler that inserts bounds checks, and Jitterbug verifies the BPF JITs~\cite{pcc,kflex,beepl,jitterbug}.
+% 携带证明的代码确立了零运行时检查的内核扩展静态准入，KFlex 把验证与运行时堆和插入的检查结合起来，BeePL 用一个会插入边界检查的经过验证的编译器编译安全的扩展语言，Jitterbug 验证 BPF JIT~\cite{pcc,kflex,beepl,jitterbug}。
 Agent-directed scheduler policies target \texttt{sched\_ext}, and KSplit automates driver isolation interfaces~\cite{schedcp,ksplit}.
 % 由 agent 指导的调度策略面向 \texttt{sched\_ext}，KSplit 自动生成驱动隔离接口~\cite{schedcp,ksplit}。
-These add new code at defined boundaries; \sys{} compiles the existing kernel.
-% 这些工作都在定义好的边界处加入新代码；\sys{} 编译的是现有内核本身。
-Linux/Wasm is the nearest source-level relative: a patched Linux architecture port to a hosted bytecode target without an MMU~\cite{linuxwasm}.
-% Linux/Wasm 是源码层面最接近的工作：把打过补丁的 Linux 移植到一个没有 MMU 的托管字节码目标架构上~\cite{linuxwasm}。
+These systems differ from \sys{} in what they compile and where the result binds: specialized routines, extension programs or data planes, against the whole existing kernel bound per scope.
+% 这些系统与 \sys{} 的区别在于编译的对象和结果绑定的位置：它们针对特化例程、扩展程序或数据平面，\sys{} 针对整个现有内核，并按作用域绑定。
+Rump kernels run unchanged NetBSD subsystems as hosted components, and Linux/Wasm ports a patched Linux to a hosted bytecode target without an MMU~\cite{rump,linuxwasm}; both reuse kernel source as a separate system, where \sys{} replaces functions inside the running kernel.
+% Rump 内核把未经修改的 NetBSD 子系统作为托管组件运行，Linux/Wasm 把打过补丁的 Linux 移植到没有 MMU 的托管字节码目标上~\cite{rump,linuxwasm}；二者都把内核源码复用为一个单独的系统，而 \sys{} 在运行中的内核里替换函数。
 
 \paragraph{Component isolation and construction.}
 % 组件的隔离与构建。
 These systems differ in whether replaceable components require a kernel built around them.
 % 这些系统的区别在于：可替换的组件是否要求内核围绕它们来构建。
-MINIX~3 restarts failed drivers and servers, Genode composes user-level components on L4 and seL4 and routes each client to a server of its choice, and OSKit packaged Linux drivers as libraries for new kernels~\cite{minix3,genode,sel4,oskit}.
-% MINIX~3 重启出错的驱动和服务器，Genode 在 L4 和 seL4 上组合用户态组件并把每个客户端路由到它选择的服务器，OSKit 把 Linux 驱动打包成供新内核使用的库~\cite{minix3,genode,sel4,oskit}。
-Singularity, RedLeaf and Theseus separate components through a safe language~\cite{singularity,redleaf,theseus}.
-% Singularity、RedLeaf 和 Theseus 用安全语言隔离组件~\cite{singularity,redleaf,theseus}。
-Their components keep their state behind an address-space or language boundary, which gives strong isolation to a kernel designed around it.
-% 它们的组件把状态放在地址空间或语言边界之后，这为围绕这一点设计的内核提供了强隔离。
+MINIX~3 restarts failed drivers and servers, Genode composes user-level components on L4 and the verified seL4 kernel and routes each client to a server of its choice, and OSKit packaged Linux drivers as libraries for new kernels~\cite{minix3,genode,sel4,oskit}.
+% MINIX~3 重启出错的驱动和服务器，Genode 在 L4 和经过验证的 seL4 内核上组合用户态组件，并把每个客户端路由到它选择的服务器，OSKit 把 Linux 驱动打包成供新内核使用的库~\cite{minix3,genode,sel4,oskit}。
+Singularity, RedLeaf and Theseus separate components through a safe language, RedLeaf sharing data across domains through an ownership discipline and Theseus evolving components live~\cite{singularity,redleaf,theseus}, and FlexOS chooses each component's isolation and sharing strategy when the image is built~\cite{flexos}.
+% Singularity、RedLeaf 和 Theseus 用安全语言隔离组件，其中 RedLeaf 通过所有权规则在域之间共享数据，Theseus 支持组件的在线演进~\cite{singularity,redleaf,theseus}；FlexOS 在构建镜像时为每个组件选择隔离和共享策略~\cite{flexos}。
+Their components keep their state behind an address-space or language boundary or share it under a discipline the kernel is designed around, which gives strong isolation.
+% 它们的组件把状态放在地址空间或语言边界之后，或者按内核为之设计的规则共享状态，由此获得强隔离。
 \sys{} keeps Linux's single address space and its shared objects: versions of one component operate on the same inode or socket at once, and separation between scopes comes from the four guarantees of \S\ref{sec:safety}.
 % \sys{} 保留了 Linux 的单一地址空间和共享对象：同一组件的多个版本同时操作同一个 inode 或 socket，作用域之间的隔离来自 \S\ref{sec:safety} 的四条保证。
 
@@ -44,15 +44,15 @@ Unikraft selects micro-libraries when it builds a specialized image, and Asterin
 % Unikraft 在构建专用镜像时选择微库，Asterinas 在一个小的特权框架之上用 Rust 重新实现 Linux ABI~\cite{unikraft,asterinas}。
 The WebAssembly component model composes components that each own their linear memory~\cite{wasmcm}.
 % WebAssembly 组件模型组合的是各自拥有线性内存的组件~\cite{wasmcm}。
-\sys{} composes while applications run, from Linux's own C, over shared memory, so consistency per logical operation and declared shared data carry the guarantees that private memory gives the component model.
-% \sys{} 在应用运行时、从 Linux 自己的 C 代码、在共享内存之上进行组合，所以由"每个逻辑操作的一致性"和"已声明的共享数据"来提供组件模型靠私有内存获得的保证。
+\sys{} composes while applications run, from Linux's own C, over Linux's shared mutable objects; its guarantees concern version selection and interference under declared footprint contracts, where the component model enforces encapsulation of each component's memory.
+% \sys{} 在应用运行时、从 Linux 自己的 C 代码、在 Linux 共享的可变对象之上进行组合；它的保证针对的是在声明的足迹契约下的版本选择与相互影响，而组件模型强制的是每个组件内存的封装。
 
 \paragraph{Code versions over shared data.}
 % 共享数据上的代码版本。
-MultiK maps application-specific kernel text over shared data, FACE-CHANGE switches kernel views per application with nested page tables, and WfPatch gives threads different code generations over shared writable data in user space~\cite{multik,facechange,wfpatch}.
-% MultiK 在共享数据之上为每个应用映射专属的内核代码，FACE-CHANGE 用嵌套页表按应用切换内核视图，WfPatch 在用户态让线程在共享可写数据上运行不同代的代码~\cite{multik,facechange,wfpatch}。
-DynAMOS ran separate editions of a function for different processes, with updates prepared by hand~\cite{dynamos}.
-% DynAMOS 为不同进程运行同一函数的不同版本，更新需要手工准备~\cite{dynamos}。
+MultiK maps application-specific kernel text over shared data, FACE-CHANGE switches kernel views per application with nested page tables, and WfPatch and Luci give threads or processes different code generations over shared writable data in user space~\cite{multik,facechange,wfpatch,luci}.
+% MultiK 在共享数据之上为每个应用映射专属的内核代码，FACE-CHANGE 用嵌套页表按应用切换内核视图，WfPatch 和 Luci 在用户态让线程或进程在共享可写数据上运行不同代的代码~\cite{multik,facechange,wfpatch,luci}。
+DynAMOS selects among concurrently running editions of a kernel function by context, without source annotations or recompilation, with each edition prepared by hand~\cite{dynamos}.
+% DynAMOS 按上下文在同时运行的内核函数各版本之间选择，不需要源码注解或重新编译，每个版本都需要手工准备~\cite{dynamos}。
 These establish code views over shared data; \sys{} fills the views with eBPF-compiled versions of any kernel function, each with a recorded tier, selected by a verified rule and resolved once per logical operation.
 % 这些工作确立了共享数据之上的代码视图；\sys{} 用任意内核函数的 eBPF 编译版本填充视图，每个版本都有记录的层级，由经过验证的规则选择，并对每个逻辑操作只解析一次。
 
@@ -60,12 +60,12 @@ These establish code views over shared data; \sys{} fills the views with eBPF-co
 % 在线更新及其理论。
 These systems differ in whether an update reaches every instance or only chosen ones, and in what they guarantee about the switch.
 % 这些系统的区别在于：更新是作用于所有实例还是只作用于选定的实例，以及它们对切换给出什么保证。
-Ksplice applies rebootless native patches through object-code comparison, livepatch provides per-task consistency, K42 and PROTEOS built live update into new operating systems, and Plugsched extracts the scheduler into a native module~\cite{ksplice,livepatch,k42,proteos,plugsched}.
-% Ksplice 通过目标代码比较实施无需重启的原生补丁，livepatch 提供按任务的一致性，K42 和 PROTEOS 把在线更新内建于新的操作系统，Plugsched 把调度器抽取成原生模块~\cite{ksplice,livepatch,k42,proteos,plugsched}。
+Ksplice builds rebootless native patches from source changes through object-code comparison, livepatch provides per-task consistency, K42 hot-swaps individual objects and PROTEOS transfers and checks state with hot rollback in operating systems built for update, and Plugsched extracts the scheduler into a native module~\cite{ksplice,livepatch,k42,proteos,plugsched}.
+% Ksplice 通过目标代码比较从源码改动构建无需重启的原生补丁，livepatch 提供按任务的一致性，K42 热替换单个对象，PROTEOS 迁移并检查状态、支持热回滚，它们都是为更新而设计的操作系统，Plugsched 把调度器抽取成原生模块~\cite{ksplice,livepatch,k42,proteos,plugsched}。
 Our quiescence and retirement follow this work.
 % 我们的静止点与回收机制沿用了这些工作。
-These systems move every instance to the new version in native form; \sys{} publishes checked versions per scope and keeps the old one beside it.
-% 这些系统以原生形式把所有实例都移到新版本；\sys{} 按作用域发布经过检查的版本，并让旧版本与之并存。
+These systems move instances to the new version in native form, and their state transfer handles layout changes that our evaluated versions avoid; \sys{} publishes checked versions as persistent per-scope bindings over shared Linux objects and keeps the old one beside it.
+% 这些系统以原生形式把实例移到新版本，它们的状态迁移能处理我们评估的版本所避开的布局改变；\sys{} 把经过检查的版本作为 Linux 共享对象之上持久的按作用域绑定来发布，并让旧版本与之并存。
 
 Proteus gives update type safety, Ginseng compiles C servers for update, Kitsune and STUMP treat multithreaded update timing, and transactional version consistency defines version-consistent operations through contextual effects~\cite{proteus,ginseng,kitsune,stump,tvc}.
 % Proteus 提供更新的类型安全，Ginseng 把 C 服务器编译成可更新的形式，Kitsune 和 STUMP 处理多线程更新的时机，事务版本一致性通过上下文效果定义版本一致的操作~\cite{proteus,ginseng,kitsune,stump,tvc}。
@@ -79,5 +79,5 @@ Our model extends these ideas to persistent per-scope bindings over unmediated s
 % 整机层面的替代方案。
 PREEMPT\_RT is part of mainline Linux and co-kernels such as Xenomai run a second scheduler beside Linux~\cite{preemptrt,xenomai}; gVisor and microVMs such as Firecracker isolate containers behind a system-call interposer or a second kernel~\cite{gvisor,firecracker}; BPF tokens delegate existing program types to unprivileged users~\cite{bpftoken}.
 % PREEMPT\_RT 已进入主线 Linux，Xenomai 之类的协同内核在 Linux 旁运行第二个调度器~\cite{preemptrt,xenomai}；gVisor 和 Firecracker 之类的 microVM 用系统调用拦截器或第二个内核隔离容器~\cite{gvisor,firecracker}；BPF token 把已有的程序类型委托给非特权用户~\cite{bpftoken}。
-Each applies to the whole machine or adds a second system; \sys{} meets these needs inside one Linux, per process, per request or per container.
-% 每一种都作用于整台机器，或者引入第二个系统；\sys{} 在同一个 Linux 内、按进程、按请求或按容器满足这些需求。
+They differ in granularity, delegated authority and isolation: PREEMPT\_RT applies to the whole machine, co-kernels and microVMs add a second system, gVisor interposes per sandbox, and BPF tokens delegate per process; \sys{} changes kernel code inside one Linux per process, per request or per container, with the isolation its four guarantees give.
+% 它们在粒度、委托的权限和隔离上各不相同：PREEMPT\_RT 作用于整台机器，协同内核和 microVM 引入第二个系统，gVisor 按沙箱拦截，BPF token 按进程委托；\sys{} 在同一个 Linux 内按进程、按请求或按容器改变内核代码，其隔离来自它的四条保证。

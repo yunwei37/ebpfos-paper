@@ -6,8 +6,8 @@
 % eBPF。
 An eBPF program is loaded into the kernel as bytecode.
 % eBPF 程序以字节码形式加载进内核。
-The verifier explores its paths and proves memory safety and termination using BTF, the kernel's compact type information.
-% verifier 遍历它的执行路径，借助内核的紧凑类型信息 BTF 证明内存安全和终止性。
+The verifier analyzes the program's control flow and abstract register and memory states to prove memory safety and termination, and BTF, the kernel's compact type information, types its accesses and calls~\cite{bpfverifier}.
+% verifier 分析程序的控制流以及抽象的寄存器和内存状态，证明内存安全和终止性；内核的紧凑类型信息 BTF 为它的访问和调用提供类型~\cite{bpfverifier}。
 The JIT then translates it, one instruction at a time, to machine code.
 % 随后 JIT 逐条指令把它翻译成机器码。
 Programs reach kernel functions through kfuncs, whose argument contracts the verifier checks, and they call each other through typed subprograms.
@@ -23,8 +23,8 @@ Linux already dispatches much of its work through indirection: operations pointe
 % Linux 的很多工作本来就经过间接分派：\texttt{file->f\_op} 这样的操作指针，以及在启动时打补丁的 static call；Linux 7.1 中的系统调用则经过一组直接调用的 switch（\S\ref{sec:scope}）。
 It records patch sites for alternatives, jump labels and exception tables, and its build produces BTF and ORC unwinding data.
 % 它为 alternatives、jump label 和异常表记录了补丁位置，构建时还会产生 BTF 和 ORC 栈回溯数据。
-Livepatch and RCU establish how to retire code once every thread has left it.
-% livepatch 和 RCU 确立了在所有线程都离开一段代码之后如何回收它。
+Livepatch stack checks and RCU grace periods establish how to retire code once its pre-existing users have left it~\cite{livepatch,rcu}.
+% livepatch 的栈检查和 RCU 宽限期确立了在已有使用者都离开一段代码之后如何回收它~\cite{livepatch,rcu}。
 \sys{} reuses these mechanisms as they are.
 % \sys{} 原样复用这些机制。
 
@@ -37,5 +37,5 @@ A change to the BPF map ID allocator shortens a kernel build by \AgentKernelBuil
 % 对 BPF map ID 分配器的一项修改让内核编译缩短 \AgentKernelBuildGain{}、LLVM 编译缩短 \AgentLlvmGain{}，却让 npm 测试变长 \AgentNpmCost{}；上游 ext4 文件系统提高了 HTTP 吞吐、却降低了 PostgreSQL 的吞吐（\S\ref{sec:eval-replace}）；调度器唤醒决策的各个版本提高某一个服务的吞吐、同时让另一个服务付出代价（\S\ref{sec:eval-usecases}）。
 On one kernel, each of these selects one implementation for the whole machine, whether it is installed through a reboot or a live patch.
 % 在同一个内核上，每一项都为整台机器选定同一种实现，无论是通过重启还是热补丁安装。
-Hook-based extension reaches none of them: the allocator and the file system expose no hook, and \texttt{sched\_ext} replaces the whole scheduling class, while the wakeup decision lives inside the default one.
-% 基于挂钩的扩展一项也够不着：分配器和文件系统没有暴露挂钩，\texttt{sched\_ext} 替换的是整个调度类，而唤醒决策位于默认调度类内部。
+These changes lie outside the existing hooks: the allocator and the file system expose no hook for replacing these implementations, and \texttt{sched\_ext} runs selected tasks in its own scheduling class, while the wakeup decision lives inside the fair class~\cite{schedext}.
+% 这些改动都在已有挂钩之外：分配器和文件系统没有暴露替换这些实现的挂钩，\texttt{sched\_ext} 让选定的任务运行在它自己的调度类中，而唤醒决策位于 fair 调度类内部~\cite{schedext}。

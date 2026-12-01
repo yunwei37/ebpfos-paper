@@ -22,8 +22,8 @@ We evaluate \sys{} with five research questions.
 % 实验环境。
 All runs use KVM guests on one AMD EPYC 7R12 host shared with other work.
 % 所有实验都在一台与其他工作共享的 AMD EPYC 7R12 主机上的 KVM 客体中运行。
-Table~\ref{tab:setup} lists each experiment's guest, load and protocol.
-% 表~\ref{tab:setup} 列出了每个实验的客体配置、负载和实验协议。
+Table~\ref{tab:setup} lists each experiment's guest, load and protocol; the loads come from wrk, pgbench, redis-benchmark, memtier and dnsperf~\cite{wrk,pgbench,redisbench,memtier,dnsperf}.
+% 表~\ref{tab:setup} 列出了每个实验的客体配置、负载和实验协议；负载由 wrk、pgbench、redis-benchmark、memtier 和 dnsperf 产生~\cite{wrk,pgbench,redisbench,memtier,dnsperf}。
 A \emph{cohort} is one run of an experiment: one boot or one set of alternating pairs, run once; its \emph{pairs} or \emph{windows} are the repeated Native and component measurements inside it.
 % 一个 \emph{cohort} 是一个实验的一次运行：一次启动或一组交替配对，只运行一次；其中的 \emph{配对}或\emph{窗口}是它内部重复进行的 Native 与组件测量。
 A \emph{cost ratio} is the AOT image's time over Native's, or Native's throughput over the AOT image's, so a ratio above 1 means the AOT image is slower.
@@ -100,8 +100,8 @@ Sampling the instruction pointer while nginx, Redis, PostgreSQL, ROS~2 and an LL
 % 在 nginx、Redis、PostgreSQL、ROS~2 和 LLVM 编译运行时对指令指针采样，观察到普查中 \ExecutedDefinitions{} 个不同的定义以 eBPF 形式被执行，占运行定义的 3.7\%。
 This count is a sampled lower bound on the functions the applications exercise.
 % 这个数是应用实际用到的函数数量的采样下界。
-LTP and kselftest also give the same results as the native build on all \LtpIdentical{} and \KselftestIdentical{} of their programs.
-% LTP 和 kselftest 的结果也与原生编译版一致，分别为全部 \LtpIdentical{} 个和 \KselftestIdentical{} 个程序。
+LTP and kselftest also give the same results as the native build on all \LtpIdentical{} and \KselftestIdentical{} of their selected programs~\cite{ltp,kselftest}.
+% LTP 和 kselftest 的结果也与原生编译版一致，分别为所选的全部 \LtpIdentical{} 个和 \KselftestIdentical{} 个程序~\cite{ltp,kselftest}。
 
 \paragraph{What stops verification.}
 % 什么挡住了验证。
@@ -164,8 +164,8 @@ All 48 measured connections use the algorithm their port selects: the HTTP servi
 % 测量的全部 48 条连接都使用其端口所选择的算法：所选端口上的 HTTP 服务运行 BBR，Redis 保持 CUBIC；恢复组件后，新连接回到 CUBIC。
 The selected HTTP service's p99 latency falls from 10.8~s to 1.2~s against the first Native window.
 % 与第一个 Native 窗口相比，所选 HTTP 服务的 p99 延迟从 10.8~s 降到 1.2~s。
-Linux can already choose a built-in congestion-control module per socket or route; here the algorithm's code itself is a component, published into the running kernel and selected by port without changing the applications or their routes.
-% Linux 本来就能按 socket 或路由选择内置的拥塞控制模块；这里则是算法的代码本身作为一个组件，被发布到运行中的内核并按端口选择，应用及其路由都无需改动。
+Linux can already choose a congestion-control algorithm per socket or route, including one written as a BPF \texttt{struct\_ops} program~\cite{tcpstructops}; here the kernel's own BBR and CUBIC code are components, published into the running kernel and selected by port, with the applications and their routes unchanged~\cite{bbr,cubic}.
+% Linux 本来就能按 socket 或路由选择拥塞控制算法，包括用 BPF \texttt{struct\_ops} 程序编写的算法~\cite{tcpstructops}；这里则是内核自己的 BBR 和 CUBIC 代码作为组件，被发布到运行中的内核并按端口选择，应用及其路由保持不变~\cite{bbr,cubic}。
 In answer to RQ2, a different upstream driver version, an upstream-sourced file system, a stream of fixes and a different congestion-control algorithm each replaced the running implementation under load, and each changed its applications in measurable ways, gains for some and costs for others.
 % 对 RQ2 的回答：另一个上游版本的驱动、一个取自上游的文件系统、一连串修复以及不同的拥塞控制算法，都在负载下替换了正在运行的实现，并且都给应用带来了可测量的变化——对一些应用是收益，对另一些是代价。
 
@@ -253,8 +253,8 @@ A component scoped to one service can answer a named subset of that service's re
 % 一个只作用于某个服务的组件，可以在内核里回答该服务的一类指定请求（例如 Memcached 的 GET 或基于 TCP 的 DNS 查询），并把其他所有请求交给应用。
 Table~\ref{tab:fastpath} lists the services measured this way, each over five pairs.
 % 表~\ref{tab:fastpath} 列出了这样测量的服务，每个都做了五对实验。
-On the requests the component serves, throughput reaches 1.08 to 14.0 times Native, apart from the verified HAProxy component described below.
-% 在组件所服务的请求上，吞吐达到 Native 的 1.08 到 14.0 倍，下文所述的 verified HAProxy 组件除外。
+On the requests the component serves, throughput reaches 1.44 to 14.0 times Native, apart from the verified HAProxy component described below.
+% 在组件所服务的请求上，吞吐达到 Native 的 1.44 到 14.0 倍，下文所述的 verified HAProxy 组件除外。
 The rows also carry their costs: in the trusted runs Unbound and BIND each lose one query and the service beside BIND runs 10.3\% slower, and a Memcached component that passes requests to the application after the first write costs 3.6--16.3\% across write ratios.
 % 这些行也列出了代价：在 trusted 运行中，Unbound 和 BIND 各丢失一个查询，BIND 旁边的服务慢了 10.3\%；Memcached 组件在第一次写入后把请求交给应用处理，在不同写比例下代价为 3.6--16.3\%。
 After a fix to its handling of zero-length control packets, the trusted HAProxy component reaches 1.44 times Native throughput and halves p99 latency, and all 32,000 checked responses match the native build byte for byte; before the fix, the cohort recorded 607 read errors.
@@ -283,7 +283,7 @@ Unbound & 8.0$\times$ & 11.6$\times$ & trusted: 1 of 1,512,089 lost; verified: 0
 Apache & 7.2$\times$ & 11.0$\times$ & peer +97.7\% (trusted)\\
 Memcached GET & 2.2$\times$ & 2.9$\times$ & 0 misses\\
 HAProxy & 1.44$\times$ & 0.62$\times$ & verified: fault in 1 of 5 pairs\\
-Redis GET & 1.08$\times$ & 2.5$\times$ & verified p99 0.58--0.85~ms\\
+Redis GET & 2.4$\times$ & 2.5$\times$ & first version 1.08$\times$; verified p99 0.58--0.85~ms\\
 \bottomrule
 \end{tabular}
 \caption{Application fast paths. Each fast path is a component scoped to one service. The table reports median paired Native+component over Native throughput ratios on the requests the component serves, with five pairs per cohort. Each cohort ran once on a shared host; host load1 and vCPU wait are recorded per arm (18--23 for the first verified cohorts, 24--34 for the trusted HAProxy cohort).}
@@ -396,5 +396,5 @@ The container's view thus runs verified bodies for \CaseViewVerified{} of its \C
 
 Shared state couples the services that use it: machine-wide direct queueing raises PostgreSQL and nginx and lowers Redis in both concurrent runs, versions scoped to one service's wakeups stay within the host's drift, and a fast path can slow its neighbour, as BIND's does by 10.3\%.
 % 共享状态把使用它的服务联系在一起：在两次同时运行中，整机直接入队都提高了 PostgreSQL 和 nginx、降低了 Redis；只作用于一个服务唤醒的版本落在主机漂移之内；快路径也可能拖慢邻居，例如 BIND 的快路径让邻居慢了 10.3\%。
-In answer to RQ5, fast paths scoped to one service reach 1.08 to 14.0 times Native throughput on the requests they serve, and BIND, Unbound, Apache, Memcached and Redis keep their gains in the verified tier, while the verified HAProxy component runs at 0.62 times with one faulted pair; the case studies select kernel code per process, per request and per container, and scoped publication measures each service's change, including its effect on the services beside it, on the running system.
-% 对 RQ5 的回答：只作用于一个服务的快路径在它们服务的请求上让吞吐达到 Native 的 1.08 到 14.0 倍，BIND、Unbound、Apache、Memcached 和 Redis 在 verified 层级保持了收益，而 verified 的 HAProxy 组件为 Native 的 0.62 倍且有一对实验出现故障；案例研究按进程、按请求和按容器选择内核代码，而按作用域发布可以在运行中的系统上测出每个服务的变化，包括它对旁边服务的影响。
+In answer to RQ5, fast paths scoped to one service reach 1.44 to 14.0 times Native throughput on the requests they serve, and BIND, Unbound, Apache, Memcached and Redis keep their gains in the verified tier, while the verified HAProxy component runs at 0.62 times with one faulted pair; the case studies select kernel code per process, per request and per container, and scoped publication measures each service's change, including its effect on the services beside it, on the running system.
+% 对 RQ5 的回答：只作用于一个服务的快路径在它们服务的请求上让吞吐达到 Native 的 1.44 到 14.0 倍，BIND、Unbound、Apache、Memcached 和 Redis 在 verified 层级保持了收益，而 verified 的 HAProxy 组件为 Native 的 0.62 倍且有一对实验出现故障；案例研究按进程、按请求和按容器选择内核代码，而按作用域发布可以在运行中的系统上测出每个服务的变化，包括它对旁边服务的影响。

@@ -41,8 +41,8 @@ An old program stays loaded while a stack frame, queued work or a stored callbac
 % 只要还有栈帧、排队的工作或已保存的回调地址引用某个旧程序，它就保持加载；栈检查确认所有栈帧何时都已离开它。
 Deferred work therefore always finds the version its operation selected.
 % 因此延迟工作总能找到其操作所选择的版本。
-A linked function costs one direct jump at its entry, as a live-patched function does.
-% 被链接的函数在入口处多一次直接跳转，和热补丁函数一样。
+A linked function costs one direct jump at its entry, where livepatch redirects through an ftrace handler that selects the implementation~\cite{livepatch}.
+% 被链接的函数在入口处多一次直接跳转，而 livepatch 是经由一个选择实现的 ftrace 处理函数进行重定向~\cite{livepatch}。
 
 \paragraph{Choosing per scope.}
 % 按作用域选择。
@@ -101,8 +101,8 @@ A type's version is its BTF layout, and each shared type has one live layout.
 % 类型的版本就是它的 BTF 布局，每个共享类型只有一个生效的布局。
 A version that keeps every layout needs no object migration, and every version in our evaluation keeps every layout; its code, dispatch and publication costs are measured in \S\ref{sec:eval-perf}.
 % 保持所有布局的版本不需要迁移对象，我们评估中的每个版本都保持了所有布局；它的代码、分派和发布开销在 \S\ref{sec:eval-perf} 中测量。
-For a version that needs a layout change, the design relocates field accesses with CO-RE, keeps added fields in a side table keyed by the object, or runs a migration epoch that quiesces, migrates and republishes together.
-% 对需要改变布局的版本，设计上用 CO-RE 重定位字段访问、把新增字段放进以对象为键的旁表，或者运行一个迁移 epoch，把静止、迁移和重新发布一起完成。
+For a version that needs a layout change, the design relocates its field accesses to the live layout with CO-RE when the stored objects keep their meaning~\cite{bpfreloc}, keeps added fields in a side table keyed by the object, or runs a migration epoch that quiesces, migrates and republishes together.
+% 对需要改变布局的版本，设计上在已存对象含义不变时用 CO-RE 把它的字段访问重定位到生效的布局~\cite{bpfreloc}，或把新增字段放进以对象为键的旁表，或运行一个迁移 epoch，把静止、迁移和重新发布一起完成。
 
 \paragraph{What it costs.}
 % 开销在哪里。
