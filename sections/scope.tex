@@ -9,10 +9,10 @@ The question becomes how to run several at once while calls keep their speed and
 
 \paragraph{Versions and components.}
 % 版本与组件。
-\texttt{BPF\_PROG\_LOAD} loads a version of a function and returns its program file descriptor; the running image checks and compiles the program with the verifier and JIT that built the image (\S\ref{sec:aot}).
-% \texttt{BPF\_PROG\_LOAD} 加载函数的一个版本并返回它的程序文件描述符；运行中的镜像用构建它时所用的同一个 verifier 和 JIT 检查并编译这个程序（\S\ref{sec:aot}）。
 A \emph{component} is the unit of replacement: a patchable function together with the inline, \texttt{noinstr} and unpatchable functions it holds as private members.
 % \emph{组件}是替换的单位：一个可打补丁的函数，加上它作为私有成员持有的内联函数、\texttt{noinstr} 函数和不可打补丁的函数。
+\texttt{BPF\_PROG\_LOAD} loads a version of a function and returns its program file descriptor; the running image checks and compiles the program with the verifier and JIT that built the image (\S\ref{sec:aot}).
+% \texttt{BPF\_PROG\_LOAD} 加载函数的一个版本并返回它的程序文件描述符；运行中的镜像用构建它时所用的同一个 verifier 和 JIT 检查并编译这个程序（\S\ref{sec:aot}）。
 Components are computed from the image, and they are named groups for publication, while functions and types remain the units of verification and data versioning.
 % 组件由镜像计算得出，是用于发布的命名分组；验证和数据版本化的单位仍然是函数和类型。
 Replacing a member that several components share publishes all of them in one transaction, so the grouping decides which functions are replaced together.

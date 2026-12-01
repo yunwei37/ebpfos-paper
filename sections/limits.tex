@@ -4,10 +4,12 @@
 
 \paragraph{Per-scope publication as the unit of a kernel decision.}
 % 按作用域发布，作为内核决策的单位。
-Several results in \S\ref{sec:eval} help one workload and cost another: the allocator change of case study~2 shortens two builds and lengthens an npm run, the upstream ext4 file system lowers PostgreSQL throughput by \ExtUpstreamPgDelta{} TPS while it raises HTTP throughput, and every wakeup version costs some service.
-% \S\ref{sec:eval} 中有几项结果帮助了一个负载、又让另一个负载付出代价：案例研究~2 的分配器修改缩短了两次构建、却让 npm 运行变长；上游 ext4 文件系统让 PostgreSQL 的吞吐降低了 \ExtUpstreamPgDelta{} TPS，同时提高了 HTTP 吞吐；每个唤醒版本都会让某个服务付出代价。
-With scoped publication, each becomes a decision per scope: the version runs where it gains, and the original stays where it serves better.
-% 有了按作用域发布，每一项都变成按作用域的决策：新版本在它有收益的地方运行，原版本在它更合适的地方保留。
+Several results in \S\ref{sec:eval} help one workload and cost another: the allocator change of case study~2 shortens two builds and lengthens an npm run, the upstream ext4 file system lowers PostgreSQL throughput by \ExtUpstreamPgDelta{} TPS while it raises HTTP throughput, and machine-wide direct queueing raises PostgreSQL and nginx while it lowers Redis.
+% \S\ref{sec:eval} 中有几项结果帮助了一个负载、又让另一个负载付出代价：案例研究~2 的分配器修改缩短了两次构建、却让 npm 运行变长；上游 ext4 文件系统让 PostgreSQL 的吞吐降低了 \ExtUpstreamPgDelta{} TPS，同时提高了 HTTP 吞吐；整机直接入队提高了 PostgreSQL 和 nginx，同时降低了 Redis。
+With scoped publication, a version over private paths, such as a file system for one service's files or an allocator change for one build, becomes a decision per scope: the version runs where it gains, and the original stays where it serves better.
+% 有了按作用域发布，作用于私有路径的版本（例如只用于某个服务文件的文件系统，或只用于某次构建的分配器修改）就变成按作用域的决策：新版本在它有收益的地方运行，原版本在它更合适的地方保留。
+A version of a decision over shared state, such as wakeup placement on shared run queues, acts on every service that shares that state, so its scope is the set of services that share it, and scoped publication measures each one's change in place.
+% 作用于共享状态的决策（例如共享运行队列上的唤醒放置）的版本，会作用于共享这一状态的每个服务，所以它的作用域就是共享该状态的服务集合，而按作用域发布可以就地测出每个服务的变化。
 The same holds for a search over versions: an agent can try candidate versions in its own scope, measure them against the original, and publish each where it helps.
 % 对版本的搜索同样如此：一个 agent 可以在自己的作用域里试用候选版本，与原版本对比测量，再把每个版本发布到它有收益的地方。
 
