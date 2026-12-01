@@ -64,8 +64,8 @@ Generic compiler rules convert every instance of each Linux idiom, and each func
 % 通用的编译规则转换每种 Linux 惯用写法的所有实例，每个函数落入 \tier{verified}、\tier{trusted} 或 \tier{native} 三个层级之一，而整个内核仍能启动（\S\ref{sec:compile}）；预先链接把 JIT 产物放进启动镜像，使普通调用仍是直接调用（\S\ref{sec:aot}）。
 A version is resolved once, at the outermost binding point of an operation, and inner calls and deferred work inherit that choice (\S\ref{sec:scope}).
 % 版本只在一个操作最外层的绑定点解析一次，内部调用和延迟执行的工作沿用这一选择（\S\ref{sec:scope}）。
-A Lean model of the running mixed-version system states four guarantees: every operation runs under one version configuration, a version published to one scope runs only there, deferred work completes, and a switch takes effect at one instant and can be undone (\S\ref{sec:safety}).
-% 一个关于运行中多版本系统的 Lean 模型陈述了四条保证：每个操作都在同一组版本配置下运行，发布到一个作用域的版本只在那里运行，延迟的工作会完成，切换在一个瞬间生效并且可以撤销（\S\ref{sec:safety}）。
+A Lean model of the running mixed-version system states four guarantees: every operation, with the work it defers, runs under one version configuration; each scope behaves as if it had its own system; a version reaches other scopes only through declared shared data; and a switch takes effect at one instant and can be undone (\S\ref{sec:safety}).
+% 一个关于运行中多版本系统的 Lean 模型陈述了四条保证：每个操作连同它延迟的工作都在同一组版本配置下运行；每个作用域的行为就像拥有自己的系统；一个版本只通过已声明的共享数据影响其他作用域；切换在一个瞬间生效并且可以撤销（\S\ref{sec:safety}）。
 
 We evaluate \sys{} on Linux 7.1.8 in KVM, comparing each application on the native build of the same source against that build plus one component.
 % 我们在 KVM 中基于 Linux 7.1.8 评估 \sys{}：每个应用都在同一源码的原生编译版上，与"该编译版加一个组件"对比。

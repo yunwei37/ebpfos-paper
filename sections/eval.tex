@@ -22,8 +22,32 @@ We evaluate \sys{} with five research questions.
 % 实验环境。
 All runs use KVM guests on one AMD EPYC 7R12 host shared with other work.
 % 所有实验都在一台与其他工作共享的 AMD EPYC 7R12 主机上的 KVM 客体中运行。
-Guests have 4 or 8 vCPUs and 2 to 8~GiB of memory, as each experiment states.
-% 客体有 4 或 8 个 vCPU、2 到 8~GiB 内存，具体见各实验说明。
+Table~\ref{tab:setup} lists each experiment's guest, load and protocol.
+% 表~\ref{tab:setup} 列出了每个实验的客体配置、负载和实验协议。
+A \emph{cohort} is one run of an experiment: one boot or one set of alternating pairs, run once; its \emph{pairs} or \emph{windows} are the repeated Native and component measurements inside it.
+% 一个 \emph{cohort} 是一个实验的一次运行：一次启动或一组交替配对，只运行一次；其中的 \emph{配对}或\emph{窗口}是它内部重复进行的 Native 与组件测量。
+A \emph{cost ratio} is the AOT image's time over Native's, or Native's throughput over the AOT image's, so a ratio above 1 means the AOT image is slower.
+% \emph{开销比}是 AOT 镜像与 Native 的耗时之比，或 Native 与 AOT 镜像的吞吐之比，所以比值大于 1 表示 AOT 镜像更慢。
+
+\begin{table}[t]
+\centering
+\footnotesize
+\begin{tabular}{@{}p{17mm}p{14mm}p{24mm}p{22mm}@{}}
+\toprule
+Experiment & Guest & Load & Protocol\\
+\midrule
+Cost (RQ4) & 4 vCPU & wrk/nginx, pgbench, redis-benchmark ($10^6$ requests) & 10 alternating AOT/Native pairs; 5\,s warm-up, 30\,s\\
+Whole components (RQ2) & \todo{guest} & HTTP, Redis, PostgreSQL clients & one boot, 5 Native/component pairs in 11 windows\\
+BBR by port (RQ2) & 4 vCPU, 4\,GiB & nginx on the selected port, Redis on another & one boot, Native/component/restored, 3$\times$30\,s\\
+Switching (RQ3) & \todo{guest} & two-function operations in worker threads & 4,000 switches per image\\
+Fast paths (RQ5) & \todo{guest} & declared request of each service & 5 alternating pairs\\
+Wakeup (RQ5) & 4 vCPU, 2\,GiB & pgbench -S (16 clients), redis-benchmark, wrk & one boot, Native and component windows; 5\,s warm-up, 30\,s\\
+\bottomrule
+\end{tabular}
+\caption{Experiment setups. Every guest runs the frozen Linux 7.1.8 images in KVM on one shared AMD EPYC 7R12 host.}
+% 表注：各实验的配置。每个客体都在一台共享的 AMD EPYC 7R12 主机上通过 KVM 运行冻结的 Linux 7.1.8 镜像。
+\label{tab:setup}
+\end{table}
 Application experiments compare the native build of the same kernel source (\emph{Native}) against the same boot with one component published (\emph{Native plus the component}), in alternating pairs or in Native, component and Native windows of one boot.
 % 应用实验比较同一内核源码的原生编译版（\emph{Native}）与同一次启动中发布了一个组件的版本（\emph{Native 加组件}），采用交替配对，或在一次启动中按 Native、组件、Native 的窗口顺序进行。
 The cost of linked eBPF is measured as the AOT image against Native.
@@ -36,6 +60,10 @@ Each cohort runs once and records its host load and vCPU wait beside its numbers
 % RQ1：覆盖范围
 \label{sec:eval-coverage}
 
+Six numbers per kernel configuration describe coverage, all produced by one command: \emph{definitions} (C function symbols in the image), \emph{compiled}, \emph{running as eBPF from boot}, \emph{verified}, \emph{live-replaceable} and \emph{native}.
+% 每个内核配置用六个数描述覆盖情况，全部由同一条命令产生：\emph{定义数}（镜像中的 C 函数符号）、\emph{已编译}、\emph{从启动起以 eBPF 运行}、\emph{已验证}、\emph{可在运行中替换}和\emph{原生}。
+A function counts as running only if the image boots in KVM and its outputs match the native build of the same configuration.
+% 只有镜像能在 KVM 中启动、且输出与同一配置的原生编译版一致，函数才算在运行。
 Table~\ref{tab:coverage} gives the six numbers for the four configurations.
 % 表~\ref{tab:coverage} 给出了四种配置的六个数。
 In every configuration, all C function definitions but one run as eBPF from boot, and the image matches the native build on its stable outputs.
@@ -135,12 +163,15 @@ Two functions selected by one rule switch \SwitchCount{} times per image under l
 Across \SwitchOpsNative{} complete operations on Native and \SwitchOpsAot{} on AOT, every operation ran both functions from one version: zero operations mixed two versions.
 % 在 Native 上的 \SwitchOpsNative{} 个完整操作和 AOT 上的 \SwitchOpsAot{} 个完整操作中，每个操作调用的两个函数都来自同一版本：混用两个版本的操作为零。
 
-\paragraph{Scopes and deferred work.}
-% 作用域与延迟工作。
-Two long-running applications, each in its own cgroup, run their own versions of four components on the file, network, process and block paths.
-% 两个长期运行的应用各自在自己的 cgroup 中，在文件、网络、进程和块设备路径上运行各自版本的四个组件。
-Over 104 publications and 104 restorations, every sampled body ran in its own scope, 104 deferred completions crossed a switch, and the other application executed the published versions zero times.
-% 在 104 次发布和 104 次恢复中，每个被采样到的函数体都在自己的作用域中运行，有 104 次延迟完成跨越了切换，而另一个应用执行已发布版本的次数为零。
+Deferred work is covered as well: in the run below, 104 deferred completions crossed a switch and completed, and every sampled body matched the body and scope its operation selected.
+% 延迟工作也被覆盖：在下面的实验中，有 104 次延迟完成跨越了切换并顺利完成，每个被采样到的函数体都与其操作所选择的函数体和作用域一致。
+
+\paragraph{Each scope as its own system, through declared data only.}
+% 每个作用域如同独立的系统，只通过已声明的数据互相影响。
+Two long-running applications, each in its own cgroup, run their own versions of four components on the file, network, process and block paths, and share the rest of the kernel.
+% 两个长期运行的应用各自在自己的 cgroup 中，在文件、网络、进程和块设备路径上运行各自版本的四个组件，并共享内核的其余部分。
+Over 104 publications and 104 restorations, every sampled body ran in its own scope, and the other application executed the published versions zero times; 16 continuous client streams checked 8,000 shared keys with zero mismatches.
+% 在 104 次发布和 104 次恢复中，每个被采样到的函数体都在自己的作用域中运行，另一个应用执行已发布版本的次数为零；16 条持续的客户端流检查了 8,000 个共享键，不一致为零。
 
 \paragraph{One instant, and undone.}
 % 一瞬间生效，并可撤销。
@@ -178,10 +209,10 @@ Throughput rises 2.2 to 11.1 times on the declared requests.
 % 在声明的请求上，吞吐提高 2.2 到 11.1 倍。
 The rows also carry their costs: DNS and BIND each lose one query, the BIND neighbour runs 10.3\% slower, and a Memcached component that must delegate after the first write costs 3.6--16.3\% across write ratios.
 % 这些行也列出了代价：DNS 和 BIND 各丢失一个查询，BIND 的邻居慢了 10.3\%；Memcached 组件在第一次写入后必须交还应用处理，在不同写比例下代价为 3.6--16.3\%。
-HAProxy forwarding first failed its reply checks; after the fault was fixed, 32,000 of 32,000 responses match the native build byte for byte \todo{cohort 3230 numbers}.
-% HAProxy 转发起初没有通过回复检查；修复故障后，32,000 个响应全部与原生编译版逐字节一致 \todo{cohort 3230 的数字}。
-These fast-path components run in the trusted tier \todo{verified-tier results of the fast-path components}.
-% 这些快路径组件运行在 trusted 层级 \todo{快路径组件的 verified 层级结果}。
+HAProxy forwarding first failed its reply checks, with 607 read errors; after the fault was fixed, 32,000 of 32,000 responses match the native build byte for byte, and over five pairs the component raises HAProxy's throughput 1.44 times and halves its p99 latency with zero read errors, measured while host load reached 24--34.
+% HAProxy 转发起初没有通过回复检查，有 607 次读错误；修复故障后，32,000 个响应全部与原生编译版逐字节一致，在五对实验中该组件让 HAProxy 的吞吐提高到 1.44 倍、p99 延迟减半，读错误为零；测量期间主机负载达到 24--34。
+The Apache, Memcached and Unbound components reach the verified tier through explicit bounds and pointer checks in their source \todo{verified-tier cohorts 3246--3248}.
+% Apache、Memcached 和 Unbound 的组件通过在源码中加入显式的边界和指针检查进入了 verified 层级 \todo{verified 层级的 cohort 3246--3248}。
 
 \begin{table}[t]
 \centering
@@ -194,6 +225,7 @@ BIND & 847 $\rightarrow$ 9,420 queries/s & 11.1$\times$ & 1 query lost; peer $-$
 Unbound & +7,816 queries/s & 8.0$\times$ & 1 of 1,512,089 lost\\
 Apache & +85,848 req/s, p99 $-$6.8\,ms & 7.2$\times$ & peer +97.7\%\\
 Memcached GET & +55,589 GET/s, p99 $-$0.37\,ms & 2.2$\times$ & 0 misses\\
+HAProxy & 4,636 $\rightarrow$ 6,697 req/s, p99 251 $\rightarrow$ 124\,ms & 1.44$\times$ & 0 read errors after the fix\\
 Redis GET & +2,901 GET/s & 1.08$\times$ & all five pairs faster\\
 \bottomrule
 \end{tabular}
