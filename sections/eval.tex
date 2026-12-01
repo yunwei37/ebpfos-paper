@@ -138,6 +138,8 @@ Under the same five-pair protocol it raises HTTP throughput by 1.3\%, lowers Pos
 % 在同样的五对协议下，它把 HTTP 吞吐提高 1.3\%，把 PostgreSQL 吞吐降低 \ExtUpstreamPgDelta{} TPS（5.8\%），把 Redis 吞吐降低 3.4--4.0\%。
 A newer file system is therefore a choice per workload, which scoped publication makes per service (\S\ref{sec:limits}).
 % 因此，较新的文件系统是一项按负载而定的选择，而按作用域发布让它变成按服务的选择（\S\ref{sec:limits}）。
+With PostgreSQL, Redis and nginx running at once in one guest on files of their own, and the upstream ext4 package without its 70 targets that lack a live entry (772 programs), four windows of one boot record, for the original ext4, the upstream ext4 machine-wide, the upstream ext4 published only to nginx's cgroup, and the original ext4 again: PostgreSQL 404.33, 408.30, 409.53 and 445.45 TPS; HTTP 18,542.7, 18,820.5, 18,465.0 and 20,367.0 requests per second; Redis SET 4,369.6, 3,705.8, 4,800.8 and 4,799.2; and Redis GET 4,595.6, 4,304.3, 5,042.6 and 5,043.1, with zero client errors, intact files and 730 entries published and restored.
+% 让 PostgreSQL、Redis 和 nginx 在同一客体中同时运行、各用自己的文件，并使用去掉 70 个没有活入口目标的上游 ext4 包（772 个程序），在一次启动的四个窗口中依次为原 ext4、整机上游 ext4、只发布给 nginx 所在 cgroup 的上游 ext4、再回到原 ext4，记录到：PostgreSQL 404.33、408.30、409.53 和 445.45 TPS；HTTP 每秒 18,542.7、18,820.5、18,465.0 和 20,367.0 个请求；Redis SET 4,369.6、3,705.8、4,800.8 和 4,799.2；Redis GET 4,595.6、4,304.3、5,042.6 和 5,043.1；客户端错误为零，文件完好，730 个入口全部发布并恢复。
 
 \paragraph{A stream of upstream changes.}
 % 一连串上游改动。
