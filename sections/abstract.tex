@@ -7,8 +7,8 @@ Linux binds each function into one image at build time, and code differs per pro
 % Linux 在构建时把每个函数绑定进同一个镜像，只有在开发者预先准备好的扩展点上，代码才能按进程不同。
 Extensible kernels and eBPF admit code only at such hooks, live patching changes the whole machine, and component kernels require a rewrite.
 % 可扩展内核和 eBPF 只在这类挂钩处接纳代码，热补丁改变的是整台机器，组件化内核则需要重写。
-We show that an existing monolith can become dynamically composable without a rewrite: compiled from its own C source, its functions become eBPF programs, grouped into components that the kernel's verifier can check and the running kernel can replace for one scope.
-% 我们表明，现有的单体内核无需重写就能变得可动态组合：把它自己的 C 源码编译后，它的函数成为 eBPF 程序，并被组织成组件，可由内核的 verifier 检查，并能在运行中只为一个作用域替换。
+We show that an existing monolith can become dynamically composable without a rewrite, through the checker Linux already ships for eBPF: compiled from its own C source, its functions become eBPF programs, grouped into components that the kernel's verifier can check and the running kernel can replace for one scope.
+% 我们表明，借助 Linux 已经为 eBPF 提供的检查器，现有的单体内核无需重写就能变得可动态组合：把它自己的 C 源码编译后，它的函数成为 eBPF 程序，并被组织成组件，可由内核的 verifier 检查，并能在运行中只为一个作用域替换。
 This requires compiling C written for a C compiler, running versions side by side over shared kernel objects, and stating what a mixed-version kernel guarantees.
 % 这需要编译原本为 C 编译器写的 C 代码、在共享的内核对象上让多个版本并存运行，并说明混合版本的内核能保证什么。
 \sys{} compiles Linux 7.1.8 to eBPF, runs the verifier and JIT on every function at build time, links the result into the boot image, and publishes new component versions to the machine, a process tree, a cgroup or one object while applications run; a Lean model of the running system states and proves four guarantees for such publication.

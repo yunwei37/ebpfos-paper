@@ -4,15 +4,15 @@
 
 On a Linux machine, every service runs on one kernel, and the kernel is one program.
 % 在一台 Linux 机器上，所有服务都运行在同一个内核上，而这个内核是一个整体程序。
-Applications roll forward service by service, and language runtimes swap libraries while they run, yet the kernel beneath them changes only as a whole.
-% 应用一个服务一个服务地向前演进，语言运行时也能在运行中替换库，可它们下面的内核只能整体改变。
+Above the kernel, software already changes per service: applications roll forward service by service, and language runtimes swap libraries while they run.
+% 在内核之上，软件已经按服务改变：应用一个服务一个服务地向前演进，语言运行时也能在运行中替换库。
 On one machine, a database, a real-time control loop, a build farm and an untrusted container all execute the same file systems, drivers, schedulers and system calls.
 % 在一台机器上，数据库、实时控制环、编译集群和不受信任的容器执行的是同一套文件系统、驱动、调度器和系统调用。
 Their needs differ, and the kernel serves all of them with one version of each function.
 % 它们的需求各不相同，而内核用每个函数的同一个版本为它们全部服务。
 
-However, a kernel change today applies to every process at once, so each service runs with the code that suits the machine as a whole.
-% 然而，今天的内核改动一次就作用于所有进程，所以每个服务运行的都是适合"整台机器"的代码。
+However, the kernel beneath them changes only as a whole: a kernel change applies to every process at once, so each service runs with the code that suits the machine as a whole.
+% 然而，它们下面的内核只能整体改变：内核改动一次就作用于所有进程，所以每个服务运行的都是适合"整台机器"的代码。
 A legacy program that needs low memory mappings forces \texttt{mmap\_min\_addr} down for every process on the machine.
 % 一个需要低地址映射的旧程序，会迫使整台机器上所有进程的 \texttt{mmap\_min\_addr} 一起调低。
 A change to the BPF map ID allocator that we measured shortens a full kernel build by \AgentKernelBuildGain{} and an LLVM build by \AgentLlvmGain{} (\AgentLlvmShare{}), and lengthens an npm test run by \AgentNpmCost{}; on one kernel, the machine either takes all three effects or none.
@@ -44,8 +44,8 @@ We observe that Linux already carries a checker for kernel code it did not ship:
 % 我们注意到，Linux 本身已经带着一个检查器，用来检查并非随内核发布的代码：eBPF verifier，以及把检查过的代码挂到运行中内核上的 JIT 和加载器。
 If the kernel's own C source is compiled to eBPF, every function of the kernel becomes code of that kind.
 % 如果把内核自己的 C 源码编译成 eBPF，内核的每个函数就都成了这种代码。
-Each function can then be checked by the kernel's verifier, linked like any other program, and replaced in the running kernel for a chosen scope.
-% 于是每个函数都能由内核的 verifier 检查，像其他程序一样被链接，并在运行中的内核里为选定的作用域替换。
+Each function can then be checked by the kernel's verifier, linked like any other program, and replaced in the running kernel for a chosen scope, so the place a change happens is any function, chosen when the change is made.
+% 于是每个函数都能由内核的 verifier 检查，像其他程序一样被链接，并在运行中的内核里为选定的作用域替换；改动发生的位置因此可以是任何函数，在做改动时才选定。
 A monolith built as one program thereby becomes a system whose every part composes, without a rewrite.
 % 一个作为单一程序构建的单体内核，由此不经重写就变成了每个部分都可组合的系统。
 
@@ -69,22 +69,18 @@ A Lean model of the running mixed-version system states four guarantees: every o
 
 We evaluate \sys{} on Linux 7.1.8 in KVM, measuring cost as the linked image against the native build of the same source, and component effects as that native build against itself plus one component.
 % 我们在 KVM 中基于 Linux 7.1.8 评估 \sys{}：开销用链接后的镜像与同一源码的原生编译版对比，组件的效果用原生编译版与"原生编译版加一个组件"对比。
-In the isolation configuration, \RfourRunning{} of \RfourDefinitions{} functions run as eBPF from boot, \RfourVerified{} (\RfourVerifiedShare{}) verify, and \RfourLiveReplaceable{} (\RfourLiveShare{}) can each be replaced and restored in the running kernel (\S\ref{sec:eval-coverage}).
-% 在隔离配置中，\RfourDefinitions{} 个函数里有 \RfourRunning{} 个从启动起以 eBPF 运行，\RfourVerified{} 个（\RfourVerifiedShare{}）通过验证，\RfourLiveReplaceable{} 个（\RfourLiveShare{}）可以在运行中的内核里逐个替换并恢复（\S\ref{sec:eval-coverage}）。
-Applications run at \RealRedisGetCost{}--\RealNginxCost{} times the native build's cost (\S\ref{sec:eval-perf}).
-% 应用的开销是原生编译版的 \RealRedisGetCost{}--\RealNginxCost{} 倍（\S\ref{sec:eval-perf}）。
-Whole upstream components replace their running counterparts while applications keep running: the virtio-net driver of Linux v7.2-rc1 publishes all \VirtWholeEntries{} entries under HTTP and Redis and lowers HTTP p99 latency by \VirtHttpTailShare{}, and the upstream ext4 file system publishes and restores \ExtWholeEntries{} entries and \ExtWholeOperations{} operations tables.
-% 整个上游组件在应用持续运行时替换正在运行的对应部分：Linux v7.2-rc1 的 virtio-net 驱动在 HTTP 和 Redis 负载下发布了全部 \VirtWholeEntries{} 个入口，并让 HTTP 的 p99 延迟降低 \VirtHttpTailShare{}；上游 ext4 文件系统发布并恢复了 \ExtWholeEntries{} 个入口和 \ExtWholeOperations{} 张操作表。
-Across \SwitchCount{} switches per image of a two-function component under load, no operation mixed two versions (\S\ref{sec:eval-scope}).
-% 在负载下对一个双函数组件每个镜像切换 \SwitchCount{} 次，没有任何操作混用两个版本（\S\ref{sec:eval-scope}）。
+In the isolation configuration, \RfourRunning{} of \RfourDefinitions{} functions run as eBPF from boot, \RfourVerified{} (\RfourVerifiedShare{}) verify, and \RfourLiveReplaceable{} (\RfourLiveShare{}) can each be replaced and restored in the running kernel, while applications run at \RealRedisGetCost{}--\RealNginxCost{} times the native build's cost (\S\ref{sec:eval-coverage}, \S\ref{sec:eval-perf}).
+% 在隔离配置中，\RfourDefinitions{} 个函数里有 \RfourRunning{} 个从启动起以 eBPF 运行，\RfourVerified{} 个（\RfourVerifiedShare{}）通过验证，\RfourLiveReplaceable{} 个（\RfourLiveShare{}）可以在运行中的内核里逐个替换并恢复，而应用的开销是原生编译版的 \RealRedisGetCost{}--\RealNginxCost{} 倍（\S\ref{sec:eval-coverage}、\S\ref{sec:eval-perf}）。
+Whole upstream components replace their running counterparts while applications keep running: the virtio-net driver of Linux v7.2-rc1 publishes all \VirtWholeEntries{} entries under HTTP and Redis load, and the upstream ext4 file system publishes and restores \ExtWholeEntries{} entries and \ExtWholeOperations{} operations tables.
+% 整个上游组件在应用持续运行时替换正在运行的对应部分：Linux v7.2-rc1 的 virtio-net 驱动在 HTTP 和 Redis 负载下发布了全部 \VirtWholeEntries{} 个入口，上游 ext4 文件系统发布并恢复了 \ExtWholeEntries{} 个入口和 \ExtWholeOperations{} 张操作表。
+Across \SwitchCount{} switches per image of a two-function component under load, every operation ran under one version (\S\ref{sec:eval-scope}).
+% 在负载下对一个双函数组件每个镜像切换 \SwitchCount{} 次，每个操作都只在一个版本下运行（\S\ref{sec:eval-scope}）。
 Five case studies give one service the kernel it needs while its neighbours keep theirs (\S\ref{sec:eval-usecases}).
 % 五个案例研究让一个服务得到它需要的内核，而它的邻居保留各自的内核（\S\ref{sec:eval-usecases}）。
-Components scoped to one service reach, on the requests they serve, \UcBindRatio{} times Native throughput for BIND, and with every program verified 11.0 times for Apache, 2.9 times for Memcached and 11.6 times for Unbound.
-% 只作用于一个服务的组件，在它们服务的请求上让 BIND 的吞吐达到 Native 的 \UcBindRatio{} 倍；在所有程序都通过验证的情况下，Apache 达到 11.0 倍、Memcached 达到 2.9 倍、Unbound 达到 11.6 倍。
-Versions of the scheduler's wakeup decision, published one service at a time, raise PostgreSQL's throughput by 15.6\% with 70.1\% fewer CAL and RES inter-processor interrupts per transaction; run with Redis and nginx in one guest, the same versions show how a decision over shared run queues moves throughput between services, which scoped publication measures in place.
-% 调度器唤醒决策的各个版本一次作用于一个服务时，让 PostgreSQL 的吞吐提高 15.6\%、每个事务的 CAL 与 RES 处理器间中断减少 70.1\%；与 Redis 和 nginx 在同一个客体中一起运行时，同样这些版本展示了一个作用于共享运行队列的决策如何在服务之间转移吞吐，而按作用域发布可以就地测出这一点。
-Inside a verified view, an upstream mount test passes 6 of 6 assertions, against 1 of 6 outside it.
-% 在验证视图内，一个上游挂载测试的 6 个断言全部通过，而在视图外只通过 1 个。
+Fast paths scoped to one service reach \UcBindRatio{} times Native throughput for BIND and, with every program verified, 11.0 times for Apache and 11.6 times for Unbound; inside a verified view, an upstream mount test passes 6 of 6 assertions, against 1 of 6 outside it.
+% 只作用于一个服务的快路径让 BIND 的吞吐达到 Native 的 \UcBindRatio{} 倍；在所有程序都通过验证的情况下，Apache 达到 11.0 倍、Unbound 达到 11.6 倍；在验证视图内，一个上游挂载测试的 6 个断言全部通过，而在视图外只通过 1 个。
+When PostgreSQL, Redis and nginx share one guest, a wakeup decision over their shared run queues moves throughput between them: direct queueing for the whole machine raises PostgreSQL's throughput by 84.7\% and lowers Redis SET by 14.5\%, and scoped publication measures each service's effect in place.
+% 当 PostgreSQL、Redis 和 nginx 共用一个客体时，作用于共享运行队列的唤醒决策会在它们之间转移吞吐：整机采用直接入队让 PostgreSQL 的吞吐提高 84.7\%、Redis SET 下降 14.5\%，而按作用域发布可以就地测出每个服务受到的影响。
 
 \paragraph{Contributions.}
 % 贡献。
