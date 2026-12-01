@@ -353,63 +353,65 @@
 \newcommand{\SiteFixOpen}{102}
 
 % ---------------------------------------------------------------------------
-% v2 block (2026-12-01). Each value names its record; values marked CHECK are
-% taken from the daily and weekly reports and still need a reread of the record.
-% Whole virtio-net v7.2-rc1 driver under HTTP and Redis, five within-boot pairs, job 2235 (weekly W48). CHECK
+% v2 block (2026-12-01). Every value below was checked on 12-01 against its record (the check table names file and commit for each);
+% records: virtio five-pairs.csv f9b33772b4, ext4 five-pairs.csv 152d7924d0, update stream 73c50b33a3 and f79647c6ac, m10 reconciliation d32c514553, virtio high-frequency b5d78b99c3, realtime 4c0229a235 and ae28257fe7, agent 1875 plans, redis 7c8c66f7c7, request 93d11219ec, case5 6c4fe7b833 and 323f2ec422, fast paths 5e9fdf0f4d ecc5e7fd3e 800d6e2ccf 7511d66e15, fix pairs 0eeb7bb40c.
+% Whole virtio-net v7.2-rc1 driver under HTTP and Redis, five within-boot pairs, job 2235 (weekly W48).
 \newcommand{\VirtHttpTailDelta}{$-$0.48\,ms}
 \newcommand{\VirtHttpTailShare}{4.6\%}
 \newcommand{\VirtHttpRateGain}{4.4\%}
-% Upstream ext4 under PostgreSQL, job 2259 (weekly W48). CHECK
+% Upstream ext4 under PostgreSQL, job 2259 (weekly W48).
 \newcommand{\ExtUpstreamPgDelta}{32.6}
-% Live update stream: 11-25 run and 2317 (weekly W48). CHECK
+% Live update stream: 11-25 run and 2317 (weekly W48).
 \newcommand{\UpdLiveApplied}{12}
 \newcommand{\UpdLiveTotal}{14}
 \newcommand{\UpdPauseMedian}{87\,ms}
 \newcommand{\UpdPgTransactions}{200,179}
-% Switching under load, 4,000 switches per arm (weekly W48, item 8). CHECK
+% Switching under load, 4,000 switches per arm (weekly W48, item 8).
 \newcommand{\SwitchCount}{4,000}
 \newcommand{\SwitchOpsNative}{816,749}
 \newcommand{\SwitchOpsAot}{656,769}
-% virtio switches at 2 s (weekly W48, item 11). CHECK
-\newcommand{\SwitchGapMedian}{26.5\,ms}
+% virtio switches at 2 s (weekly W48, item 11).
+\newcommand{\SwitchGapMedian}{26.4\,ms}
 \newcommand{\SwitchGapMax}{51.9\,ms}
-% Functions observed executing under real applications (weekly W48, item 6). CHECK
+% Functions observed executing under real applications (weekly W48, item 6).
 \newcommand{\ExecutedDefinitions}{1,165}
-% Case 3, misses over 1 ms: control 1725, global 1704, scoped 2492+2508, PREEMPT_RT 2009 (weekly W48). CHECK
+% Case 3, misses over 1 ms: control 1725, global 1704, scoped 2492+2508, PREEMPT_RT 2009 (weekly W48).
 \newcommand{\RtControlMiss}{0.76\%}
 \newcommand{\RtGlobalMiss}{0.13\%}
 \newcommand{\RtScopedMissMin}{0.35\%}
 \newcommand{\RtScopedMissMax}{0.59\%}
 \newcommand{\RtPreemptMiss}{0.11\%}
-% Case 2, proposal 1875 (weekly W48). CHECK
+% Case 2, proposal 1875 (weekly W48).
 \newcommand{\AgentKernelBuildGain}{1.57\,s}
 \newcommand{\AgentKernelBuildShare}{0.84\%}
 \newcommand{\AgentLlvmGain}{40.9\,s}
 \newcommand{\AgentLlvmShare}{4.9\%}
 \newcommand{\AgentNpmCost}{19.2\,s}
-% Case 1, Redis in-kernel GET fast path, five pairs, job 2097 (weekly W48). CHECK
+% Case 1, Redis in-kernel GET fast path, five pairs, job 2097 (weekly W48).
 \newcommand{\RedisGetGain}{8.6\%}
-% Case 4, static component for selected requests, job 2303 (weekly W48). CHECK
+% Case 4, static component for selected requests, job 2303 (weekly W48).
 \newcommand{\CaseRequestStaticGain}{296.6\%}
-% Case 5, services inside the verified view (weekly W48). CHECK
+% Case 5, services inside the verified view (weekly W48).
 \newcommand{\ViewNginxShare}{69.9\%}
 \newcommand{\ViewPgShare}{93.3\%}
 \newcommand{\ViewGvisorShare}{0.073}
-% Case 5, upstream mount selftest outside 3065 and inside 3066, commit 323f2ec422 (daily 11-30). CHECK
+% Case 5, upstream mount selftest outside 3065 and inside 3066, commit 323f2ec422 (daily 11-30).
 \newcommand{\MountOutsidePass}{1}
 \newcommand{\MountOutsideFail}{5}
 \newcommand{\MountInsidePass}{6}
 \newcommand{\MountInsideFail}{0}
 % Application fast paths, five pairs each (daily 11-30): Apache 2937, Memcached GET 2984, Unbound DNS over TCP 3079;
-% experiments/usecases/uc1-specialized/{nginx-http-20261128/apache-20261130,memcached-tcp-20261130,dns-tcp-20261130}/analysis.md. CHECK
+% experiments/usecases/uc1-specialized/{nginx-http-20261128/apache-20261130,memcached-tcp-20261130,dns-tcp-20261130}/analysis.md.
 \newcommand{\UcApacheRatio}{7.22}
 \newcommand{\UcMemcachedRatio}{2.15}
 \newcommand{\UcDnsRatio}{8.01}
-% BIND, cohort 3152 (task report 12-01, commit 10bfbddc18). CHECK
+% BIND, cohort 3152 (task report 12-01, commit 10bfbddc18).
 \newcommand{\UcBindRatio}{11.1}
 \newcommand{\UcBindNative}{847.14}
 \newcommand{\UcBindComponent}{9,419.63}
-% Real-fix pairs decided by the verifier (weekly W48, item 12). CHECK
-\newcommand{\FixDecided}{85}
+% Real-fix pairs decided by the verifier (weekly W48, item 12).
+\newcommand{\FixDecided}{87}
+
 \newcommand{\FixBothRefused}{69}
 \newcommand{\FixBothAccepted}{17}
+\newcommand{\FixFlipped}{1}

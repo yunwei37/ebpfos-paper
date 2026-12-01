@@ -77,8 +77,12 @@ Across \SwitchCount{} switches per image under load, no operation mixed two vers
 % 在负载下每个镜像 \SwitchCount{} 次切换中，没有任何操作混用两个版本（\S\ref{sec:eval-scope}）。
 Five case studies give one service the kernel it needs while its neighbours keep theirs (\S\ref{sec:eval-usecases}).
 % 五个案例研究让一个服务得到它需要的内核，而它的邻居保留各自的内核（\S\ref{sec:eval-usecases}）。
-Components scoped to one service raise throughput on the requests they serve by \UcBindRatio{}$\times$ for BIND, \UcApacheRatio{}$\times$ for Apache and \UcMemcachedRatio{}$\times$ for Memcached; a scoped scheduler component halves a real-time loop's deadline misses beside general load; and inside a verified view an upstream mount test passes all \MountInsidePass{} assertions, against \MountOutsidePass{} of \MountOutsidePass{}+\MountOutsideFail{} outside it.
-% 只作用于一个服务的组件，在它服务的请求上把吞吐提升了：BIND \UcBindRatio{} 倍、Apache \UcApacheRatio{} 倍、Memcached \UcMemcachedRatio{} 倍；作用域内的调度组件让一般负载旁的实时控制环错过截止时间的比例减半；在验证视图内，一个上游挂载测试的全部 \MountInsidePass{} 个断言都通过，而在视图外只通过 \MountOutsidePass{} 个（共 \MountOutsidePass{}+\MountOutsideFail{} 个）。
+Components scoped to one service raise throughput on the requests they serve by \UcBindRatio{}$\times$ for BIND, \UcApacheRatio{}$\times$ for Apache and \UcMemcachedRatio{}$\times$ for Memcached.
+% 只作用于一个服务的组件，在它服务的请求上把吞吐提升了：BIND \UcBindRatio{} 倍、Apache \UcApacheRatio{} 倍、Memcached \UcMemcachedRatio{} 倍。
+Two versions of the scheduler's wakeup decision each suit a different service: direct queueing raises PostgreSQL's throughput by 15.6\% with 70\% fewer interrupts per transaction, placement suits Redis, and nginx runs best on the original, so each service runs its own.
+% 调度器唤醒决策的两个版本各自适合不同的服务：直接入队让 PostgreSQL 的吞吐提高 15.6\%、每个事务的中断减少 70\%，放置策略适合 Redis，nginx 在原版下表现最好，于是每个服务运行自己的版本。
+Inside a verified view, an upstream mount test passes 6 of 6 assertions, against 1 of 6 outside it.
+% 在验证视图内，一个上游挂载测试的 6 个断言全部通过，而在视图外只通过 1 个。
 
 \paragraph{Contributions.}
 % 贡献。
