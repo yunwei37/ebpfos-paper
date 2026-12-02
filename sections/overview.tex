@@ -74,18 +74,18 @@ The image records a tier for each function according to the compilation and veri
 % 镜像根据编译与验证结果，为每个函数记录层级。
 \tier{Verified} programs pass the verifier under their recorded contracts and scope options, which define the verifier safety claim (\S\ref{sec:safety}).
 % \tier{Verified} 程序在记录的契约和作用域选项下通过 verifier，这些条件界定了 verifier 的安全性结论（\S\ref{sec:safety}）。
-\tier{Trusted} programs compile and run through verifier rewriting and fixups with proof skipped, placing their source, compiler and stack sizes under administrator trust as for a native kernel module.
-% \tier{Trusted} 程序经过编译以及 verifier 的改写和修正后运行，证明步骤被跳过，其源码、编译器和栈大小由管理员信任，与原生内核模块相同。
-\tier{Native} functions retain original machine code for forms the BPF backend or JIT lacks, with the cause recorded for each function.
-% \tier{Native} 函数在 BPF 后端或 JIT 缺少所需形式时保留原有机器码，并逐个记录原因。
+\tier{Trusted} programs compile and run through the verifier's rewriting and fixups, with their source, compiler and stack sizes under administrator trust as for a native kernel module.
+% \tier{Trusted} 程序经 verifier 的改写和修正后编译运行，其源码、编译器和栈大小与原生内核模块一样由管理员信任。
+\tier{Native} functions keep their original machine code, with the reason recorded for each function.
+% \tier{Native} 函数保留原始机器码，并为每个函数记录原因。
 
 \paragraph{Threat model.}
 % 威胁模型。
 Admission addresses bugs from a privileged, cooperative component author who may make mistakes.
 % 准入机制针对具有特权、愿意配合但可能犯错的组件作者所引入的缺陷。
-The verifier catches memory errors in verified programs, while memory-safe functional errors and locking or lifetime errors beyond the modeled contracts can pass verification.
-% verifier 捕获 verified 程序中的内存错误，而内存安全但功能错误的代码，以及所建模契约之外的加锁或生命周期错误，可能通过验证。
+The verifier establishes memory safety for verified programs.
+% verifier 为 verified 程序确立内存安全。
 Scopes select versions, and the guarantees in \S\ref{sec:safety} define their separation.
 % 作用域负责选择版本，其隔离关系由 \S\ref{sec:safety} 的保证界定。
-The trusted tier, compiler, JIT and native code form part of the trusted computing base.
-% trusted 层级、编译器、JIT 和原生代码构成可信计算基的一部分。
+As for a native kernel and its modules, the trusted computing base comprises the compiler, the JIT, trusted-tier programs and native code.
+% 与原生内核及其模块相同，可信计算基包括编译器、JIT、trusted 层级程序和原生代码。

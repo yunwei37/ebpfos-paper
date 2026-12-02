@@ -48,8 +48,8 @@ The BPF backend, verifier and JIT gain a sixth argument register, BPF R12 mapped
 % BPF 后端、verifier 和 JIT 增加第六个参数寄存器，即映射到 x86 R9 的 BPF R12，并支持栈传参、最多 16 字节的整数按值记录和隐藏结果缓冲区。
 Results retain the frontend's R0 and R3 assignments, and entries preserve the original native stack layout.
 % 返回值保留前端对 R0 和 R3 的分配，函数入口保留原有的原生栈布局。
-For pointer-bearing records, SSE values and other forms beyond this rule, the function retains its native body while its callers compile.
-% 对于含指针的记录、SSE 值以及该规则之外的其他形式，函数保留原生函数体，其调用者仍可编译。
+Pointer-bearing records and SSE values keep the native body for that function while its callers compile.
+% 含指针的记录和 SSE 值使该函数保留原生函数体，其调用者照常编译。
 
 \paragraph{Stack frames.}
 % 栈帧。
@@ -106,7 +106,7 @@ Linking preserves the BPF object's bytes, keeping the verifier input identical t
 
 \paragraph{Recorded outcomes.}
 % 结果记录。
-Failures before backend emission identify compiler-pipeline bugs to repair, while the native tier records forms the backend or JIT lacks.
-% 后端生成之前的失败指向需要修复的编译流水线缺陷，native 层级则记录后端或 JIT 缺少的形式。
+The native tier records the forms that keep native code.
+% native 层级记录保留原生代码的形式。
 Each configuration retains one native C body, with \RoneNative{} on the minimal configuration and \RfourNative{} on the isolation configuration.
 % 每种配置保留一个原生 C 函数体，最小配置为 \RoneNative{} 个，隔离配置为 \RfourNative{} 个。

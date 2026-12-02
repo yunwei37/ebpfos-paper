@@ -10,5 +10,5 @@ The 122 modified files mainly concern BPF, x86 entry and text patching.
 % 其余 122 个修改文件主要涉及 BPF、x86 入口和代码修补。
 Compiler passes and drivers comprise 153K lines of C++ and Python, accompanied by the image builder at 18K lines, loader runtime and \texttt{ebpfos} command at 53K, measurement code at 25K and standalone verifier prototype at 23K, alongside the Lean development (\S\ref{sec:safety}).
 % 编译 pass 和驱动程序由 153K 行 C++ 与 Python 构成，另有 18K 行镜像构建器、53K 行加载运行时及 \texttt{ebpfos} 命令、25K 行测量代码、23K 行独立 verifier 原型，以及 Lean 形式化开发（\S\ref{sec:safety}）。
-On one persistent tree, queued jobs take about an hour to build a configuration, about two hours to verify every function and several hours to measure live replacement across the image, with each reported number traced to its producing run.
-% 在同一持久构建树上，队列任务构建一种配置约需一小时，验证全部函数约需两小时，测量镜像范围的在线替换需数小时，每个报告数字均可追溯到产生它的运行。
+On one persistent tree, queued jobs build a configuration in about an hour and verify every function in about two hours, and each reported number is traced to its producing run.
+% 在同一持久构建树上，排队作业约一小时构建一个配置，约两小时验证全部函数，每个报告的数字都可追溯到产生它的运行。

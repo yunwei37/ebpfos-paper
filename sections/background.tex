@@ -30,7 +30,7 @@ Our goal is to bring the component model's composability~\cite{wasmcm} to the op
 % 我们的目标是将组件模型的可组合性~\cite{wasmcm} 引入操作系统，使应用能够在运行时选择并替换文件系统、驱动、策略和系统调用。
 This goal spans the whole kernel and calls for a mathematical account of replacement guarantees (\S\ref{sec:safety}), extending the granularity of change beyond the individual decisions exposed by hooks such as \texttt{sched\_ext}.
 % 这一目标覆盖整个内核，并要求以数学方式刻画替换的保证（\S\ref{sec:safety}），将变更粒度从 \texttt{sched\_ext} 等钩子暴露的单项决策扩展到整个系统。
-The code being replaced affects workloads differently, as shown by upstream ext4 raising HTTP throughput and lowering PostgreSQL throughput (\S\ref{sec:eval-replace}), and by a BPF map ID allocator change shortening an LLVM build by \AgentLlvmGain{} and lengthening an npm test run by \AgentNpmCost{} (\S\ref{sec:eval-usecases}).
-% 被替换代码对不同负载的影响各异，例如上游 ext4 提高 HTTP 吞吐而降低 PostgreSQL 吞吐（\S\ref{sec:eval-replace}），BPF map ID 分配器的改动使 LLVM 编译缩短 \AgentLlvmGain{}，却使 npm 测试延长 \AgentNpmCost{}（\S\ref{sec:eval-usecases}）。
+The code being replaced serves workloads differently: a BPF map ID allocator change shortens an LLVM build by \AgentLlvmGain{} (\S\ref{sec:eval-usecases}), and upstream ext4 published only to nginx's cgroup lets each service keep the file system that serves it (\S\ref{sec:eval-compose}).
+% 被替换的代码适合的负载各不相同：BPF map ID 分配器的改动使 LLVM 编译缩短 \AgentLlvmGain{}（\S\ref{sec:eval-usecases}），而只向 nginx 所在 cgroup 发布上游 ext4，使每个服务保留适合自己的文件系统（\S\ref{sec:eval-compose}）。
 Per-application selection makes each implementation a version chosen by the application it serves.
 % 按应用选择使每种实现都成为由其所服务应用选定的版本。

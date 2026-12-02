@@ -83,24 +83,24 @@ This sharing enables composition over existing Linux state and sets the conditio
 % \emph{相同源码的特化。}编译变换在记录的假设下保持语义，使变体能够共享对象；假设改变时，\sys{} 回收相应变体。
 \item \emph{Implementations over view-private objects.} An alternative layout requires ownership and reachability analysis establishing that objects stay within the view.
 % \emph{作用于视图私有对象的实现。}采用不同布局需要通过所有权和可达性分析，确定对象保留在视图内部。
-\item \emph{Implementations over shared global state.} Components such as run queues and the page allocator use one implementation switched for everyone by default, and per-view implementations require proof that they preserve layouts, lock protocols and invariants while interleaving on shared objects.
-% \emph{作用于共享全局状态的实现。}运行队列和页分配器等组件默认使用面向所有作用域共同切换的单一实现；按视图区分实现则需要证明，它们在共享对象上交错执行时保持布局、锁协议和不变式。
+\item \emph{Implementations over shared global state.} Components such as run queues and the page allocator switch one implementation for everyone by default, and per-view implementations preserve layouts, lock protocols and invariants while interleaving on shared objects.
+% \item \emph{基于共享全局状态的实现。}运行队列和页分配器等组件默认为所有人切换同一实现，按视图的实现在共享对象上交错执行时保持布局、锁协议和不变式。
 \end{enumerate}
 
 BTF layout defines a type's version, and each shared type has one live layout.
 % BTF 布局定义类型的版本，每个共享类型具有一个当前布局。
 All evaluated versions retain these layouts and therefore use objects in place, with code, dispatch and publication costs measured in \S\ref{sec:eval-perf}.
 % 所有已评估版本保留这些布局，因此可以原地使用对象，其代码、分派和发布开销见 \S\ref{sec:eval-perf}。
-For layout changes, the design calls for relocating field accesses to the live layout with CO-RE when object meaning is preserved~\cite{bpfreloc}, storing added fields in an object-keyed side table, or quiescing, migrating and republishing in one migration epoch.
-% 对于布局变化，设计要求在保持对象含义时通过 CO-RE 将字段访问重定位至当前布局~\cite{bpfreloc}，以对象为键在旁表中存放新增字段，或在同一迁移 epoch 内完成静止、迁移和重新发布。
+For layout changes, the design relocates field accesses to the live layout with CO-RE when object meaning is preserved~\cite{bpfreloc}, stores added fields in an object-keyed side table, or quiesces, migrates and republishes in one migration epoch.
+% 对于布局变化，设计在对象含义不变时用 CO-RE 将字段访问重定位到现行布局~\cite{bpfreloc}，把新增字段存放在按对象索引的旁表中，或在一个迁移 epoch 内静止、迁移并重新发布。
 
 \paragraph{Call-path costs.}
 % 调用路径开销。
 An ordinary direct call inside a view remains direct, operations-table calls retain Linux's existing indirection, and each operation pins a cached configuration refreshed after an epoch advance.
 % 视图内的普通直接调用仍然直接执行，操作表调用保留 Linux 已有的间接分派，每个操作固定一个在 epoch 推进后刷新的缓存配置。
-Composition adds mapping switches between views and memory for differing text, alongside the code-generation cost of eBPF bodies (\S\ref{sec:eval-perf}).
-% 组合引入视图之间的映射切换及不同代码页所需内存，此外还存在 eBPF 函数体的代码生成开销（\S\ref{sec:eval-perf}）。
-System calls add an indirect step because Linux 7.1 uses a switch of direct calls and \sys{} dispatches through a per-task table built on the task's first system call.
-% 系统调用增加一次间接调用，因为 Linux 7.1 使用直接调用构成的 switch，而 \sys{} 通过任务首次系统调用时建立的每任务表进行分派。
+Views switch mappings on task switches and hold only the differing text pages (\S\ref{sec:eval-perf}).
+% 视图在任务切换时切换映射，只保存不同的代码页（\S\ref{sec:eval-perf}）。
+System calls dispatch through a per-task table built on the task's first system call.
+% 系统调用通过在任务首次系统调用时建立的每任务表分派。
 Final isolation-image disassembly confirms direct calls on the sampled ordinary paths, with \DisasmExtCalls{} in \texttt{ext4\_file\_write\_iter} and \DisasmTcpCalls{} in \texttt{tcp\_sendmsg}.
 % 最终隔离镜像的反汇编确认了所采样普通路径上的直接调用，\texttt{ext4\_file\_write\_iter} 中有 \DisasmExtCalls{} 个，\texttt{tcp\_sendmsg} 中有 \DisasmTcpCalls{} 个。

@@ -29,10 +29,10 @@ The recorded assumptions delimit the meaning of the verified tier through six op
 \item[(F)] Write authority extends from written fields to the fields of written types.
 % 写权限从源码写入的字段扩展到源码写入类型的字段。
 \end{list}
-An every-tenth sample of the isolation and file-system censuses (jobs 1971 and 3435) logs 2,089 and 1,985 verified functions verbosely, naming A for 306 and 322, B for 829 and 767, C and D for 1,529 and 1,444 each and E for 247 and 215, with 370 in each naming none of A--E and F left unannotated.
-% 隔离配置和文件系统配置普查每十个函数抽取一个（作业 1971 和 3435），分别记录了 2,089 和 1,985 个 verified 函数的详细日志，其中记录 A 的为 306 和 322 个，B 为 829 和 767 个，C 和 D 各为 1,529 和 1,444 个，E 为 247 和 215 个，两者各有 370 个未记录 A--E，F 保持无注记。
-The verifier checks lifetimes where modeled, and other lifetimes rely on the source's locking and reference-count discipline, preserved by compilation and assumed by the proofs.
-% verifier 在已建模位置检查生命周期，其余生命周期依赖源码的加锁与引用计数规则，这些规则由编译保持并由证明作为假设。
+An every-tenth sample of the isolation and file-system censuses (jobs 1971 and 3435) logs 2,089 and 1,985 verified functions verbosely, naming A for 306 and 322, B for 829 and 767, C and D for 1,529 and 1,444 each and E for 247 and 215, with 370 in each naming none of A--E.
+% 隔离配置和文件系统配置普查每十个函数抽取一个（作业 1971 和 3435），分别记录了 2,089 和 1,985 个 verified 函数的详细日志，其中记录 A 的为 306 和 322 个，B 为 829 和 767 个，C 和 D 各为 1,529 和 1,444 个，E 为 247 和 215 个，两者各有 370 个未记录 A--E。
+Lifetimes follow the source's locking and reference-count discipline, which compilation preserves and the proofs assume.
+% 生命周期遵循源码的加锁和引用计数规则，编译保持这些规则，证明以其为前提。
 
 \paragraph{Tiers at load time.}
 % 加载时的层级。
@@ -43,12 +43,8 @@ Every image definition uses the trusted load path, while separate verifier outco
 % 变更版本。
 New component versions face the image verifier's rules for its own definitions.
 % 新组件版本接受与镜像自身定义相同的 verifier 规则。
-A standalone checker additionally reads the component package and image bindings to report \LoaderObligations{} composition and lifecycle obligations covering dependencies, shared effects and invariants, type layouts, tier policy, operation-boundary publication, retirement, provider order, rollback and entry availability.
-% 独立检查器还读取组件包与镜像绑定，报告 \LoaderObligations{} 项组合及生命周期义务，覆盖依赖、共享效果与不变式、类型布局、层级策略、操作边界发布、回收、提供者顺序、回滚和入口可用性。
-Each row identifies its model premise or component contract and records a satisfied or unresolved outcome.
-% 每行标识所依据的模型前提或组件契约，并记录已满足或未解决的结果。
-Across four sets of real versions, including whole upstream ext4 and virtio-net, \LoaderAllReports{} reports contain \LoaderAllDischargedRows{} satisfied and \LoaderAllOpenRows{} unresolved obligations, with each unresolved row identifying the needed record.
-% 在包含完整上游 ext4 和 virtio-net 的四组真实版本中，\LoaderAllReports{} 份报告记录了 \LoaderAllDischargedRows{} 项已满足及 \LoaderAllOpenRows{} 项未解决义务，每个未解决项均标识所需记录。
+A standalone checker additionally reads the component package and image bindings to report \LoaderObligations{} composition and lifecycle obligations covering dependencies, shared effects and invariants, type layouts, tier policy, operation-boundary publication, retirement, provider order, rollback and entry availability, and it reads four sets of real versions including whole upstream ext4 and virtio-net.
+% 独立检查器还读取组件包和镜像绑定，报告 \LoaderObligations{} 类组合与生命周期义务，涵盖依赖、共享效果与不变式、类型布局、层级策略、操作边界发布、退役、提供者顺序、回滚和入口可用性；它读取了包括完整上游 ext4 和 virtio-net 在内的四组真实版本。
 
 \paragraph{Concurrent switching model.}
 % 并发切换模型。
@@ -93,5 +89,5 @@ The trusted base comprises a correct stock verifier, JIT and compiler, hardware 
 % 可信基础包括正确的标准 verifier、JIT 和编译器，实现 x86-TSO 与指令同步的硬件，以及遵守上下文切换、加锁和 RCU 契约的原生组件。
 Each version supplies a footprint of private and declared shared memory, taken from source for image definitions, stated as contracts for trusted and native components, and reported by the obligation checker for changed versions.
 % 每个版本提供私有及声明共享内存的访问范围；镜像定义取自源码，trusted 与 native 组件以契约声明，变更版本则由义务检查器报告。
-Rollback restores code and bindings while retaining history, so completed I/O remains effective and current data must be acceptable to the restored version.
-% 回滚恢复代码和绑定并保留历史，因此已完成 I/O 继续生效，当前数据必须能被恢复后的版本接受。
+Rollback restores code and bindings, and completed I/O remains in effect.
+% 回滚恢复代码和绑定，已完成的 I/O 保持有效。

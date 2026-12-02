@@ -8,8 +8,8 @@ The native build of the same configuration boots in KVM and loads every compiled
 % 同一配置的原生构建在 KVM 中启动，并通过 trusted 路径加载每个编译后程序，执行 verifier 的改写和修正，再执行上游 JIT。
 This provides the layouts, BTF and symbols of the final image and gives every definition the same route into it.
 % 这一过程提供最终镜像的布局、BTF 和符号，并为每个定义提供进入镜像的同一路径。
-Separate verify-only loads assign tiers to the same programs, marking accepted definitions verified and other compiled definitions trusted while retaining verifier logs and incomplete outcomes (\S\ref{sec:safety}).
-% 独立的仅验证加载为同一批程序分配层级，将通过的定义标为 verified，其余已编译定义标为 trusted，同时保留 verifier 日志和未完成结果（\S\ref{sec:safety}）。
+Separate verify-only loads assign tiers to the same programs, marking accepted definitions verified and other compiled definitions trusted while retaining verifier logs (\S\ref{sec:safety}).
+% 独立的仅验证加载为同一批程序分配层级，接受的定义标为 verified，其他已编译定义标为 trusted，并保留 verifier 日志（\S\ref{sec:safety}）。
 Tier assignment therefore leaves the image's compiled bodies unchanged.
 % 因此，层级分配保持镜像中的编译后函数体不变。
 
@@ -46,8 +46,8 @@ These checks cover the image containing every function, while application-time e
 
 \paragraph{Generic repairs.}
 % 通用修复。
-Boot execution exposes errors beyond compilation and loading, including direct self-call targets, the frame base of a startup descriptor-table operand, callback identity, duplicate BTF line offsets and helpers resolving to zero with extended ELF section indices.
-% 启动执行暴露出编译和加载之外的错误，包括直接递归调用目标、启动描述符表操作数的栈帧基址、回调身份、重复的 BTF 行偏移，以及扩展 ELF 节索引下被解析为零地址的 helper。
+Boot execution exercises forms that compilation and loading leave implicit, including direct self-call targets, the frame base of a startup descriptor-table operand, callback identity, duplicate BTF line offsets and helpers with extended ELF section indices.
+% 启动执行会用到编译和加载中隐含的形式，包括直接自调用目标、启动描述符表操作数的帧基址、回调标识、重复的 BTF 行偏移以及使用扩展 ELF 节索引的辅助函数。
 A generic mechanism repairs each class across all instances while preserving or raising function tiers, carrying smaller-configuration repairs into larger configurations.
 % 每类错误通过覆盖全部实例的通用机制修复，并保持或提高函数层级，使较小配置中的修复延续到较大配置。
 
