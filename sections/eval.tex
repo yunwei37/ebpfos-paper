@@ -26,8 +26,8 @@ Experiments run in KVM guests on one AMD EPYC 7R12 host.
 % 实验在一台 AMD EPYC 7R12 主机上的 KVM 客户机中运行。
 Table~\ref{tab:setup} specifies guest resources, loads and protocols, using wrk, pgbench, redis-benchmark, memtier and dnsperf~\cite{wrk,pgbench,redisbench,memtier,dnsperf}.
 % 表~\ref{tab:setup} 列出客户机资源、负载和流程，负载工具包括 wrk、pgbench、redis-benchmark、memtier 和 dnsperf~\cite{wrk,pgbench,redisbench,memtier,dnsperf}。
-One \emph{cohort} is one boot or one set of alternating pairs, with repeated Native and component measurements organized as \emph{pairs} or \emph{windows} within it.
-% 一个\emph{批次}指一次启动或一组交替配对，其中重复的 Native 与组件测量组织为\emph{配对}或\emph{窗口}。
+Each experiment is one boot or one set of alternating pairs, with Native and component measurements organized as \emph{pairs} or \emph{windows}.
+% 每个实验是一次启动或一组交替配对，Native 与组件测量组织为\emph{配对}或\emph{窗口}。
 The \emph{cost ratio} divides AOT time by Native time, or Native throughput by AOT throughput, so values above 1 indicate a slower AOT image.
 % \emph{开销比}为 AOT 时间除以 Native 时间，或 Native 吞吐除以 AOT 吞吐，因此大于 1 表示 AOT 镜像更慢。
 
@@ -99,16 +99,16 @@ Configuration & Defs. & Running & Verified & Share & Live & Native\\
 % 应用运行期间的执行。
 Coverage records installed bodies, while instruction-pointer sampling records execution.
 % 覆盖率记录已安装的函数体，指令指针采样则记录执行。
-Sampling nginx, Redis, PostgreSQL, ROS~2 and an LLVM build observes \ExecutedDefinitions{} census definitions executing as eBPF.
-% 对 nginx、Redis、PostgreSQL、ROS~2 和 LLVM 编译采样，观察到普查中的 \ExecutedDefinitions{} 个定义以 eBPF 执行。
+Sampling nginx, Redis, PostgreSQL, ROS~2 and an LLVM build observes \ExecutedDefinitions{} definitions executing as eBPF.
+% 对 nginx、Redis、PostgreSQL、ROS~2 和 LLVM 编译采样，观察到\ExecutedDefinitions{} 个定义以 eBPF 执行。
 The selected \LtpIdentical{} LTP and \KselftestIdentical{} kselftest programs also match the native build on every result~\cite{ltp,kselftest}.
 % 选定的 \LtpIdentical{} 个 LTP 和 \KselftestIdentical{} 个 kselftest 程序的所有结果也与原生构建一致~\cite{ltp,kselftest}。
 
 \paragraph{Verification outcomes.}
 % 验证结果。
 \label{sec:eval-verified}
-The isolation census checks all \RfourDefinitions{} definitions; the 10,712 beyond the verified tier comprise 10,711 trusted bodies running as eBPF and one native body.
-% 隔离配置普查检查全部 \RfourDefinitions{} 个定义；verified 层级之外的 10,712 个中，10,711 个是以 eBPF 运行的 trusted 函数体，1 个是原生函数体。
+Verification of the isolation configuration covers all \RfourDefinitions{} definitions; the 10,712 beyond the verified tier comprise 10,711 trusted bodies running as eBPF and one native body.
+% 隔离配置的验证覆盖全部 \RfourDefinitions{} 个定义；verified 层级之外的 10,712 个中，10,711 个是以 eBPF 运行的 trusted 函数体，1 个是原生函数体。
 Among these, 8,165 have a classified first refusal.
 % 其中 8,165 个具有已分类的首次拒绝。
 Pointer provenance accounts for 3,684 definitions, followed by offset bounds at 1,367, memory bounds at 1,358 and program context at 342.
@@ -161,8 +161,8 @@ Over five Native and component pairs within one boot, the v7.2-rc1 driver raises
 
 \paragraph{Whole upstream scheduler class.}
 % 整个上游调度类。
-The fair scheduling class of Linux v7.2, compiled over the 7.1.8 layouts with 11 adapted statements, replaces 62 entries of the running fair class while PostgreSQL, Redis and nginx run at once (job 3417).
-% Linux v7.2 的公平调度类在 7.1.8 的布局上编译、改动了 11 条语句，在 PostgreSQL、Redis 和 nginx 同时运行时替换了正在运行的公平调度类的 62 个入口（作业 3417）。
+The fair scheduling class of Linux v7.2, compiled over the 7.1.8 layouts with 11 adapted statements, replaces 62 entries of the running fair class while PostgreSQL, Redis and nginx run at once.
+% Linux v7.2 的公平调度类在 7.1.8 的布局上编译、改动了 11 条语句，在 PostgreSQL、Redis 和 nginx 同时运行时替换了正在运行的公平调度类的 62 个入口。
 \texttt{sched\_ext} adds a separate class whose policy is written in BPF, whereas here the fair class's own code is replaced.
 % \texttt{sched\_ext} 是另加一个用 BPF 编写策略的调度类，而这里替换的是公平调度类自身的代码。
 Across windows with the original class, the v7.2 class for the whole machine, the v7.2 class for nginx's cgroup and the original again, the clients record zero errors, and all 62 entries publish and restore.
@@ -231,9 +231,9 @@ npm suite (s) & 128.20 & 91.42 & 88.52 & 89.52\\
 \end{tabular}
 \caption{Concurrent services in four windows of one boot use the original component, a machine-wide version, a scoped version and the original again.
 % 图注：并发服务在同一次启动的四个窗口中依次使用原始组件、整机版本、作用域版本和再次使用原始组件。
-Panel (a) publishes upstream ext4 only to nginx's cgroup (job 3399).
+Panel (a) publishes upstream ext4 only to nginx's cgroup.
 % 子图 (a) 仅向 nginx 的 cgroup 发布上游 ext4（job 3399）。
-Panel (b) publishes the changed map ID allocator only to the build's cgroup (job 3404).
+Panel (b) publishes the changed map ID allocator only to the build's cgroup.
 % 子图 (b) 仅向编译所在的 cgroup 发布变更后的 map ID 分配器（job 3404）。
 Bars normalize measurements to the original window, and the table gives their values.}
 % 柱形以原始窗口的测量值归一化，表格给出相应数值。
@@ -262,7 +262,7 @@ All windows produce identical build output and the same npm test summary.
 
 \paragraph{Freed-object zeroing for one database.}
 % 为单个数据库清零已释放对象。
-A slab free path that zeroes freed objects is published machine-wide or only to PostgreSQL's cgroup, alongside HTTP and Redis in a guest with 8 vCPUs and 4\,GiB (job 3073).
+A slab free path that zeroes freed objects is published machine-wide or only to PostgreSQL's cgroup, alongside HTTP and Redis in a guest with 8 vCPUs and 4\,GiB.
 % 对已释放对象清零的 slab 释放路径发布给整机或仅发布给 PostgreSQL 的 cgroup，HTTP 和 Redis 同时运行于具有 8 个 vCPU、4\,GiB 内存的客户机中（job 3073）。
 Linux enables freed-object zeroing only for the whole machine, at boot through \texttt{init\_on\_free}.
 % Linux 只能在启动时通过 \texttt{init\_on\_free} 为整机打开释放对象清零。
@@ -273,7 +273,7 @@ The selected HTTP service records 1,363.7, 1,464.5 and 1,383.7 requests per seco
 
 \paragraph{Upstream scheduler repair for one database.}
 % 为单个数据库应用上游调度器修复。
-An upstream EEVDF repair published on 2026-09-10 after v7.1.8 is published to the database cgroup while HTTP and Redis run beside it (job 3106).
+An upstream EEVDF repair published on 2026-09-10 after v7.1.8 is published to the database cgroup while HTTP and Redis run beside it.
 % 一个在 v7.1.8 之后于 2026-09-10 发布的上游 EEVDF 修复，仅向数据库 cgroup 发布，HTTP 和 Redis 同时在旁运行（job 3106）。
 A stock kernel receives this repair only as a new kernel for every service.
 % 原版内核只能以为所有服务更换内核的方式获得这一修复。
@@ -324,18 +324,18 @@ A scoped \texttt{mmap\_min\_addr} component lets a selected process obtain low m
 % \texttt{mmap\_min\_addr} 是整机的 sysctl，BPF LSM 钩子只能增加限制，不能为单个进程降低该限制~\cite{bpflsm}。
 The selected process maps page zero in 7 of 7 boots per image, and its peer in 0 of 7.
 % 每个镜像的 7 次启动中，选定进程有 7 次映射零页，对照进程为 7 次中的 0 次。
-With the machine limit raised to 8~MiB, the unmodified 7-Zip 16.04 for Windows, whose image loads at 4~MiB, runs under Wine only in the scope that lowers the limit: across 7 boots per arm (job 3421), all three of its commands exit with status 24 under the machine limit and with status 0 in the scope, where every extracted file of 90,112 bytes matches byte for byte, and a peer process keeps the machine limit in every boot.
-% 把整机限制提高到 8~MiB 后，未经修改、映像装载在 4~MiB 的 Windows 版 7-Zip 16.04 只在降低了该限制的作用域内能在 Wine 下运行：两组各 7 次启动（作业 3421）中，它的三条命令在整机限制下退出状态都是 24，在该作用域内都是 0，且每次解出的 90,112 字节文件都逐字节一致；旁边的进程在每次启动中都保持整机限制。
-A debugging and hardening setting follows the same pattern: the slab free path that zeroes freed objects runs for PostgreSQL's cgroup alone beside HTTP and Redis (\S\ref{sec:eval-compose}, job 3073).
-% 调试与加固设置也是同样的做法：在释放时清零对象的 slab 释放路径只为 PostgreSQL 所在的 cgroup 运行，HTTP 和 Redis 在旁边同时运行（\S\ref{sec:eval-compose}，作业 3073）。
-With the same 8 vCPUs and 4~GiB, a second arrangement runs PostgreSQL in its own Native guest with the setting enabled at boot and HTTP and Redis in another (Figure~\ref{fig:vm}, jobs 3426 and 3429): changing the setting for PostgreSQL takes 0.353, 0.303 and 1.028~s by publication in one guest and 71.288 and 170.592~s by restarting its guest.
-% 在同样的 8 个 vCPU 和 4~GiB 下，另一种安排让 PostgreSQL 单独运行在一台启动时打开该设置的 Native 客户机中，HTTP 和 Redis 运行在另一台中（图~\ref{fig:vm}，作业 3426 和 3429）：为 PostgreSQL 改变该设置，在一台客户机中通过发布分别用时 0.353、0.303 和 1.028~s，通过重启其客户机用时 71.288 和 170.592~s。
+With the machine limit raised to 8~MiB, the unmodified 7-Zip 16.04 for Windows, whose image loads at 4~MiB, runs under Wine only in the scope that lowers the limit: across 7 boots per arm, all three of its commands exit with status 24 under the machine limit and with status 0 in the scope, where every extracted file of 90,112 bytes matches byte for byte, and a peer process keeps the machine limit in every boot.
+% 把整机限制提高到 8~MiB 后，未经修改、映像装载在 4~MiB 的 Windows 版 7-Zip 16.04 只在降低了该限制的作用域内能在 Wine 下运行：两组各 7 次启动中，它的三条命令在整机限制下退出状态都是 24，在该作用域内都是 0，且每次解出的 90,112 字节文件都逐字节一致；旁边的进程在每次启动中都保持整机限制。
+A debugging and hardening setting follows the same pattern: the slab free path that zeroes freed objects runs for PostgreSQL's cgroup alone beside HTTP and Redis (\S\ref{sec:eval-compose}).
+% 调试与加固设置也是同样的做法：在释放时清零对象的 slab 释放路径只为 PostgreSQL 所在的 cgroup 运行，HTTP 和 Redis 在旁边同时运行（\S\ref{sec:eval-compose}）。
+With the same 8 vCPUs and 4~GiB, a second arrangement runs PostgreSQL in its own Native guest with the setting enabled at boot and HTTP and Redis in another (Figure~\ref{fig:vm}): changing the setting for PostgreSQL takes 0.353, 0.303 and 1.028~s by publication in one guest and 71.288 and 170.592~s by restarting its guest.
+% 在同样的 8 个 vCPU 和 4~GiB 下，另一种安排让 PostgreSQL 单独运行在一台启动时打开该设置的 Native 客户机中，HTTP 和 Redis 运行在另一台中（图~\ref{fig:vm}）：为 PostgreSQL 改变该设置，在一台客户机中通过发布分别用时 0.353、0.303 和 1.028~s，通过重启其客户机用时 71.288 和 170.592~s。
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/vmcompare.pdf}
-\caption{One \sys{} guest publishes freed-object zeroing for PostgreSQL's cgroup, while two Native guests with the same 8 vCPUs and 4\,GiB give PostgreSQL a guest of its own (jobs 3426 and 3429).
+\caption{One \sys{} guest publishes freed-object zeroing for PostgreSQL's cgroup, while two Native guests with the same 8 vCPUs and 4\,GiB give PostgreSQL a guest of its own.
 Each bar is one window.}
-% 图注：一台 \sys{} 客户机为 PostgreSQL 所在 cgroup 发布释放对象清零，两台总共同样 8 个 vCPU 和 4\,GiB 的 Native 客户机则让 PostgreSQL 独占一台（作业 3426 和 3429）。每根柱是一个窗口。
+% 图注：一台 \sys{} 客户机为 PostgreSQL 所在 cgroup 发布释放对象清零，两台总共同样 8 个 vCPU 和 4\,GiB 的 Native 客户机则让 PostgreSQL 独占一台。每根柱是一个窗口。
 \label{fig:vm}
 \end{figure}
 
@@ -415,8 +415,8 @@ Redis GET & 2.4$\times$ & 2.5$\times$ & verified p99 0.58--0.85~ms\\
 \end{tabular}
 \caption{Each application fast path is a component scoped to one service.
 % 图注：每个应用快路径都是按单个服务限定作用域的组件。
-Values are median paired Native+component over Native throughput ratios for requests served by the component, using five pairs per cohort.
-% 数值为组件所处理请求的 Native 加组件相对 Native 吞吐比的配对中位数，每个批次采用五组配对。
+Values are median paired Native+component over Native throughput ratios for requests served by the component, using five pairs.
+% 数值为组件所处理请求的 Native 加组件相对 Native 吞吐比的配对中位数，采用五组配对。
 ``Alone'' refers to the second DNS set, with sixteen connections and the DNS service alone in its window.
 % “Alone”表示第二组 DNS 测量，采用十六条连接，DNS 服务在其窗口内单独运行。
 ``With heartbeat'' leaves one query per 50~ms on each connection for the service.}
@@ -453,8 +453,8 @@ Across 104 publications and 104 restorations, every sampled published body execu
 
 \paragraph{Switching under application load.}
 % 应用负载下的切换。
-With PostgreSQL, Redis and nginx running, the v7.2 fair class publishes and restores 100 times each in 410~s (job 3431), each with median 0.21~ms.
-% PostgreSQL、Redis 和 nginx 运行时，v7.2 公平调度类在 410~s 内发布和恢复各 100 次（作业 3431），中位耗时都是 0.21~ms。
+With PostgreSQL, Redis and nginx running, the v7.2 fair class publishes and restores 100 times each in 410~s, each with median 0.21~ms.
+% PostgreSQL、Redis 和 nginx 运行时，v7.2 公平调度类在 410~s 内发布和恢复各 100 次，中位耗时都是 0.21~ms。
 Within 100~ms of a switch, PostgreSQL, nginx and Redis SET p99 latency is 217.8, 8.6 and 34.2~ms, against 280.8, 12.9 and 57.1~ms on Native.
 % 切换前后 100~ms 内，PostgreSQL、nginx 和 Redis SET 的 p99 延迟为 217.8、8.6 和 34.2~ms，Native 上为 280.8、12.9 和 57.1~ms。
 In the same boot, 4,000 updates of a two-function nginx component give zero mixed-version operations among 1,223,127.

@@ -64,32 +64,8 @@ A new kernel changes the image through a reboot, a live patch replaces a functio
 % 新内核通过重启更换镜像，热补丁在过渡完成后为所有任务替换函数~\cite{livepatch,ksplice}，扩展则在内核开发者预先准备的钩子处提供代码。
 For eBPF, interfaces such as struct\_ops and \texttt{sched\_ext} make individual subsystem decisions programmable~\cite{tcpstructops,schedext}.
 % 对于 eBPF，struct\_ops 和 \texttt{sched\_ext} 等接口使各个子系统的特定决策可以编程~\cite{tcpstructops,schedext}。
-Each of these mechanisms reaches a different file system, driver or scheduler only through a new kernel, and none selects kernel code for one application while others keep theirs (Table~\ref{tab:stock}).
-% 这些机制要换成另一个文件系统、驱动或调度器都只能换内核，也没有一种能只为一个应用选择内核代码而让其他应用保持原样（表~\ref{tab:stock}）。
-\begin{table}[t]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}p{31mm}p{14mm}p{33mm}@{}}
-\toprule
-Change evaluated in \S\ref{sec:eval} & Scope & Path in stock Linux\\
-\midrule
-Whole ext4, virtio-net driver or fair class of another release & machine, cgroup & new kernel and reboot\\
-Upstream fix for one workload & cgroup & new kernel, or livepatch for every task\\
-Freed-object zeroing & cgroup & boot parameter for the machine\\
-Lower \texttt{mmap\_min\_addr} & process tree & machine sysctl; BPF LSM adds restrictions only\\
-BPF map ID allocator change & cgroup & new kernel; no hook\\
-Scheduler and timer code for a control loop & process & PREEMPT\_RT kernel for the machine\\
-Kernel code per request & request & none\\
-Verified kernel view & container & sandbox kernel or VM\\
-Fair-class wakeup functions & cgroup & \texttt{sched\_ext}: a separate BPF class\\
-TCP request handling & service & XDP or BMC: protocol rewritten at fixed hooks\\
-\bottomrule
-\end{tabular}
-\caption{Each change evaluated for \sys{} and the path stock Linux offers for it.}
-% 图注：\sys{} 评估中的每项改动，以及原版 Linux 为其提供的途径。
-\label{tab:stock}
-\end{table}
+Each of these mechanisms reaches a different file system, driver or scheduler only through a new kernel, and none selects kernel code for one application while others keep theirs.
+% 这些机制要换成另一个文件系统、驱动或调度器都只能换内核，也没有一种能只为一个应用选择内核代码而让其他应用保持原样。
 
 Earlier systems place the boundary of change at declared extension interfaces, component services or instance updates.
 % 已有系统将变更边界设在声明的扩展接口、组件服务或实例更新处。
