@@ -204,6 +204,13 @@ RQ4 runs several services in one guest at the same time, publishes a version of 
 With PostgreSQL, Redis and nginx running at once in one guest on files of their own, and the upstream ext4 package without its 70 targets that lack a live entry (772 programs), four windows of one boot record, for the original ext4, the upstream ext4 machine-wide, the upstream ext4 published only to nginx's cgroup, and the original ext4 again: PostgreSQL 404.33, 408.30, 409.53 and 445.45 TPS; HTTP 18,542.7, 18,820.5, 18,465.0 and 20,367.0 requests per second; Redis SET 4,369.6, 3,705.8, 4,800.8 and 4,799.2; and Redis GET 4,595.6, 4,304.3, 5,042.6 and 5,043.1, with zero client errors, intact files and 730 entries published and restored.
 % 让 PostgreSQL、Redis 和 nginx 在同一客体中同时运行、各用自己的文件，并使用去掉 70 个没有活入口目标的上游 ext4 包（772 个程序），在一次启动的四个窗口中依次为原 ext4、整机上游 ext4、只发布给 nginx 所在 cgroup 的上游 ext4、再回到原 ext4，记录到：PostgreSQL 404.33、408.30、409.53 和 445.45 TPS；HTTP 每秒 18,542.7、18,820.5、18,465.0 和 20,367.0 个请求；Redis SET 4,369.6、3,705.8、4,800.8 和 4,799.2；Redis GET 4,595.6、4,304.3、5,042.6 和 5,043.1；客户端错误为零，文件完好，730 个入口全部发布并恢复。
 
+\paragraph{An allocator per workload.}
+% 每个负载一个分配器。
+An LLVM build and the npm test suite run at once in one guest of 4 vCPUs and 12\,GiB, each in its own cgroup, and the changed BPF map ID allocator of the agent case study is published for the whole machine or only for the build's cgroup (job 3404).
+% LLVM 编译和 npm 测试套件在一个 4 vCPU、12\,GiB 的客体中同时运行，各在自己的 cgroup 中；agent 案例研究中改动过的 BPF map ID 分配器要么为整机发布，要么只为编译所在的 cgroup 发布（作业 3404）。
+For the original allocator, the machine-wide version, the version for the build only and the original again, the LLVM build takes 355.70, 242.93, 266.19 and 244.30\,s and the npm suite 128.20, 91.42, 88.52 and 89.52\,s; the build output is identical in every window, and every window records the same npm summary (105 of 107 suites passed, 1 failed, 1 skipped).
+% 对原分配器、整机版本、只给编译的版本和再次使用原分配器，LLVM 编译分别用时 355.70、242.93、266.19 和 244.30\,s，npm 测试套件分别用时 128.20、91.42、88.52 和 89.52\,s；每个窗口的编译产物都相同，每个窗口记录的 npm 汇总也相同（107 个套件中 105 个通过、1 个失败、1 个跳过）。
+
 \paragraph{Freed-object zeroing for one database.}
 % 只为一个数据库清零被释放的对象。
 A slab free path that zeroes freed objects is published for the whole machine or only for PostgreSQL's cgroup, with an HTTP service and Redis beside PostgreSQL in one guest of 8 vCPUs and 4\,GiB (job 3073).
@@ -281,8 +288,8 @@ Placement, machine & +13.2/+16.6 & $-$8.4/$-$13.5 & $-$2.7/+20.8 & $-$1.2/+4.5\\
 \label{tab:wakeup}
 \end{table}
 
-In answer to RQ4, services on one machine run their own versions of a file system, a slab path, a scheduler repair and an application component at the same time, and each run records every service under each version.
-% 对 RQ4 的回答：同一台机器上的多个服务同时运行各自版本的文件系统、slab 路径、调度器修复和应用组件，每次运行都记录了每个服务在每个版本下的结果。
+In answer to RQ4, services on one machine run their own versions of a file system, an allocator, a slab path, a scheduler repair and an application component at the same time, and each run records every service under each version.
+% 对 RQ4 的回答：同一台机器上的多个服务同时运行各自版本的文件系统、分配器、slab 路径、调度器修复和应用组件，每次运行都记录了每个服务在每个版本下的结果。
 
 \subsection{RQ5: A Kernel per Application}
 % RQ5：每个应用自己的内核
