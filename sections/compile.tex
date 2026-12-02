@@ -8,16 +8,12 @@ The input is the upstream Clang build of the configured kernel with full link-ti
 % 输入是按配置进行、启用完整链接时优化（LTO）的上游 Clang 构建，因此结构体布局和优化都与原生编译版完全相同。
 The compiler splits the optimized LLVM intermediate representation (IR) into one unit per function, keeps the source debug types, runs a set of LLVM passes, and emits eBPF with the LLVM BPF backend.
 % 编译器把优化后的 LLVM IR 拆成每个函数一个单元，保留源码的调试类型，运行一组 LLVM pass，再用 LLVM BPF 后端生成 eBPF。
-Each unit lives in a persistent build tree, and make rebuilds it only when its inputs change.
-% 每个单元都放在持久的构建树中，只有输入变化时 make 才重新构建它。
-Separate C modules that Linux excludes from LTO, such as early position-independent startup code, keep their own code model.
-% Linux 排除在 LTO 之外的独立 C 模块，例如早期的位置无关启动代码，保留它们自己的代码模型。
 
 \begin{figure}[t]
 \centering
 \footnotesize
-\begin{tikzpicture}[node distance=2.6mm and 3mm,
-  box/.style={draw,rounded corners=1pt,align=center,inner sep=2.2pt,minimum height=6.5mm,text width=19mm},
+\begin{tikzpicture}[node distance=1.6mm and 3mm,
+  box/.style={draw,rounded corners=1pt,align=center,inner sep=1.5pt,minimum height=5.5mm,text width=19mm},
   arr/.style={-{Latex[length=1.6mm]}}]
 \node[box] (src) {Linux C, Kconfig\\(Clang full LTO)};
 \node[box,right=of src] (ext) {per-function IR\\+ LLVM passes};
@@ -42,8 +38,6 @@ Ordinary C is the easy part.
 % 普通的 C 代码是容易的部分。
 The rest of this section covers what kept real kernel functions from being expressible in eBPF at all, and the single generic rule we use for each.
 % 本节其余部分讨论哪些因素让真实的内核函数根本无法用 eBPF 表达，以及我们对每一类使用的单条通用规则。
-These rules decide whether a function runs, and \S\ref{sec:eval-verified} covers whether it verifies.
-% 这些规则决定函数能否运行，\S\ref{sec:eval-verified} 讨论它能否通过验证。
 
 \paragraph{The calling convention.}
 % 调用约定。
@@ -73,8 +67,6 @@ Linux uses inline assembly for atomics, per-CPU access, control registers and mu
 % Linux 用内联汇编实现原子操作、per-CPU 访问、控制寄存器访问等许多功能。
 The compiler carries each inline \texttt{asm} statement into the eBPF program as its native x86 bytes, binds its operands to the JIT's fixed register mapping, and keeps its patch-site records.
 % 编译器把每条内联 \texttt{asm} 语句以原生 x86 字节的形式带进 eBPF 程序，把操作数绑定到 JIT 固定的寄存器映射上，并保留其补丁位置记录。
-The JIT emits the bytes unchanged.
-% JIT 原样输出这些字节。
 Raw bytes are opaque to the verifier, so each supported instruction becomes a single-instruction \emph{KOperation} with a fixed description of its effect on registers, flags and memory.
 % 原始字节对 verifier 来说是不透明的，所以每条受支持的指令都成为一个单指令的 \emph{KOperation}，并带有一份描述它对寄存器、标志位和内存影响的固定说明。
 The verifier matches the exact decoded bytes, operands and exception recovery against that description, and then continues as if the described eBPF sequence had run.
@@ -117,8 +109,6 @@ A BPF object stays byte-for-byte unchanged by this linking, which keeps the veri
 
 \paragraph{Every outcome is recorded.}
 % 每个结果都有记录。
-The compiler classifies every outcome.
-% 编译器对每个结果进行分类。
 A failure before backend emission is a pipeline bug and is repaired in the compiler, and the native tier holds only forms the backend or JIT lacks.
 % 后端生成之前的失败属于流水线缺陷，在编译器中修复；native 层级只容纳后端或 JIT 缺少的形式。
 On every configuration this leaves one native C body (\RoneNative{} on the minimal configuration, \RfourNative{} on the isolation configuration).

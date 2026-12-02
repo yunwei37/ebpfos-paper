@@ -48,8 +48,6 @@ A passing boot therefore validates the image that contains every function; which
 % 通用修复。
 Booting finds failures that compilation and loading cannot: wrong targets for direct self-calls, a startup descriptor-table operand with the wrong frame base, lost callback identity, duplicate BTF line offsets, and helpers resolved to address zero once extended ELF section indices appear.
 % 启动能发现编译和加载发现不了的失败：直接自调用的目标错误、启动阶段描述符表操作数的帧基址错误、回调身份丢失、BTF 行偏移重复，以及在出现扩展 ELF 节索引后 helper 被解析到地址零。
-Each failure first appears in one function and represents a class of failures.
-% 这些问题起初都表现为某一个函数的问题，实际上都是一类问题。
 Every repair applies to all instances through one generic mechanism and keeps each function's tier or raises it, so the repairs found on a smaller configuration carry forward to the larger ones.
 % 每项修复都通过一种通用机制作用于所有实例，并保持或提高每个函数的层级，所以在较小配置上找到的修复会延续到更大的配置。
 

@@ -10,10 +10,10 @@ In Linux, XDP processes packets before the stack, BMC answers small Memcached GE
 % 在 Linux 中，XDP 在协议栈之前处理数据包，BMC 用内核缓存回答基于 UDP 的小型 Memcached GET，\texttt{sched\_ext} 委托调度策略，BPF LSM 在安全挂钩处增加检查~\cite{xdp,bmc,schedext,bpflsm}。
 Each reaches the code its hook exposes, while \sys{} takes its points of change from the kernel itself.
 % 每一种只能触及其钩子暴露的代码，而 \sys{} 的改变点来自内核本身。
-Synthesis and Synthetix specialized kernel code under invariants and quasi-invariants, Morpheus specializes eBPF and DPDK data planes at run time, proof-carrying code admits extensions statically, KFlex combines verification with inserted checks, BeePL compiles a safe extension language with a verified compiler, Jitterbug verifies the BPF JITs, agent-directed policies target \texttt{sched\_ext}, and KSplit automates driver isolation interfaces~\cite{synthesis,synthetix,morpheus,pcc,kflex,beepl,jitterbug,schedcp,ksplit}.
-% Synthesis 和 Synthetix 在不变式和准不变式下特化内核代码，Morpheus 在运行时特化 eBPF 和 DPDK 数据平面，携带证明的代码静态准入扩展，KFlex 把验证与插入的检查结合，BeePL 用经过验证的编译器编译安全的扩展语言，Jitterbug 验证 BPF JIT，由 agent 指导的策略面向 \texttt{sched\_ext}，KSplit 自动生成驱动隔离接口~\cite{synthesis,synthetix,morpheus,pcc,kflex,beepl,jitterbug,schedcp,ksplit}。
-Rump kernels host unchanged NetBSD subsystems and Linux/Wasm ports Linux to a bytecode target~\cite{rump,linuxwasm}; both reuse kernel source as a separate system, where \sys{} replaces functions inside the running kernel.
-% Rump 内核托管未经修改的 NetBSD 子系统，Linux/Wasm 把 Linux 移植到字节码目标上~\cite{rump,linuxwasm}；二者都把内核源码复用为一个单独的系统，而 \sys{} 在运行中的内核里替换函数。
+Synthesis and Synthetix specialized kernel code under invariants and quasi-invariants, Morpheus specializes eBPF and DPDK data planes at run time, proof-carrying code admits extensions statically, and KFlex combines verification with inserted checks~\cite{synthesis,synthetix,morpheus,pcc,kflex}.
+% Synthesis 和 Synthetix 在不变式和准不变式下特化内核代码，Morpheus 在运行时特化 eBPF 和 DPDK 数据平面，携带证明的代码静态准入扩展，KFlex 把验证与插入的检查结合~\cite{synthesis,synthetix,morpheus,pcc,kflex}。
+Rump kernels and Linux/Wasm reuse kernel source as a separate system\cite{rump,linuxwasm}, where \sys{} replaces functions inside the running kernel.
+% Rump kernel 和 Linux/Wasm 把内核源码作为一个独立系统来复用\cite{rump,linuxwasm}，而 \sys{} 在运行中的内核里替换函数。
 
 \paragraph{Component isolation and construction.}
 % 组件的隔离与构建。

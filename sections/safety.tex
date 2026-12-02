@@ -15,21 +15,33 @@ A verified definition therefore carries the upstream verifier's memory-safety an
 % \emph{Verified} 比无条件的内存安全要弱。
 The verifier log names, for each verified function, which of six options it relies on:
 % verifier 日志为每个通过验证的函数写明它依赖以下六个选项中的哪些：
-(A)~reads through kernel-typed pointers stay plain loads, as in the native build; (B)~a pointer the source dereferences directly is trusted under the source's invariant; (C)~indirect calls with an open target set keep the original call, outside the proof; (D)~per-CPU accesses are typed while the current CPU and preemption state follow the source; (E)~loops bounded by a kernel protocol (lock retry, sequence retry, list walk) are accepted on that protocol; and (F)~write authority widens from the fields the source writes to the fields of the types it writes.
-% (A)~通过内核类型指针的读取保持为普通加载，与原生构建相同；(B)~源码直接解引用的指针在源码自身的不变量下被视为可信；(C)~目标集合不封闭的间接调用保留原调用，不在证明之内；(D)~per-CPU 访问带类型，而当前 CPU 和抢占状态遵循源码；(E)~由内核协议（锁重试、序列重试、链表遍历）限定的循环依据该协议被接受；(F)~写权限从源码写入的字段放宽到它写入的类型的字段。
+\begin{list}{}{\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}\setlength{\topsep}{1pt}\setlength{\leftmargin}{1.2em}\setlength{\labelwidth}{1em}\setlength{\labelsep}{0.2em}}
+\item[(A)] Reads through kernel-typed pointers stay plain loads, as in the native build.
+% (A) 通过内核类型指针的读取保持为普通加载，与原生构建相同。
+\item[(B)] A pointer the source dereferences directly is trusted under the source's invariant.
+% (B) 源码直接解引用的指针在源码自身的不变量下被视为可信。
+\item[(C)] Indirect calls with an open target set keep the original call, outside the proof.
+% (C) 目标集合不封闭的间接调用保留原调用，不在证明之内。
+\item[(D)] Per-CPU accesses are typed, while the current CPU and preemption state follow the source.
+% (D) per-CPU 访问带类型，而当前 CPU 和抢占状态遵循源码。
+\item[(E)] Loops bounded by a kernel protocol (lock retry, sequence retry, list walk) are accepted on that protocol.
+% (E) 由内核协议（锁重试、序列重试、链表遍历）限定的循环依据该协议被接受。
+\item[(F)] Write authority widens from the fields the source writes to the fields of the types it writes.
+% (F) 写权限从源码写入的字段放宽到它写入的类型的字段。
+\end{list}
 On an every-tenth sample of the isolation census (2,089 verified functions logged verbosely), the logs name option A for 306 functions, B for 829, C and D for 1,529 each and E for 247, and 370 name none of A--E; the verifier writes no note for F.
 % 在隔离配置普查每十个取一个的样本上（2,089 个以详细日志记录的 verified 函数），日志中写明选项 A 的有 306 个函数，B 有 829 个，C 和 D 各 1,529 个，E 有 247 个，370 个函数没有写明 A--E 中的任何一个；verifier 不为 F 写说明。
 Object lifetime is checked where the verifier models it, and elsewhere it follows the source's locking and reference-count discipline, which compilation preserves and the proofs take as an assumption.
 % 对象生命周期在 verifier 建模到的地方受检查，其他地方遵循源码的加锁和引用计数规约；编译保持了这些规约，证明把它们当作假设。
-Functional correctness is checked by testing: compiled code is compared against the native build of the same configuration.
-% 功能正确性靠测试检查：把编译后的代码与同一配置的原生编译版对比。
 
 \paragraph{What the tiers mean at load time.}
 % 层级在加载时意味着什么。
 The image loads every definition, verified or trusted, through the trusted path, and the verifier's result decides which tier a definition is counted in and which versions qualify for a scope that asks for verified code.
 % 镜像通过 trusted 路径加载每个定义，无论它是 verified 还是 trusted；verifier 的结果决定一个定义计入哪个层级，以及哪些版本有资格进入要求 verified 代码的作用域。
-The verifier checks memory and type safety, and a functional fix is checked by its tests: of \FixDecided{} real upstream fixes whose versions before and after the fix both received a verdict, \FixBothRefused{} are refused both times, \FixBothAccepted{} are accepted both times, and \FixFlipped{} changes verdict at a site outside its changed lines.
-% verifier 检查的是内存和类型安全，功能修复要靠测试检查：在 \FixDecided{} 个修复前后两个版本都得到判定的真实上游修复中，\FixBothRefused{} 个两次都被拒绝，\FixBothAccepted{} 个两次都被接受，\FixFlipped{} 个的判定改变，位置在其改动行之外。
+The verifier checks memory and type safety, and a functional fix is checked by its tests.
+% verifier 检查的是内存和类型安全，功能修复要靠测试检查。
+Of \FixDecided{} real upstream fixes whose versions before and after the fix both received a verdict, \FixBothRefused{} are refused both times, \FixBothAccepted{} are accepted both times, and \FixFlipped{} changes verdict at a site outside its changed lines.
+% 在 \FixDecided{} 个修复前后两个版本都得到判定的真实上游修复中，\FixBothRefused{} 个两次都被拒绝，\FixBothAccepted{} 个两次都被接受，\FixFlipped{} 个的判定改变，位置在其改动行之外。
 
 \paragraph{Changed versions.}
 % 改动后的版本。
@@ -39,7 +51,7 @@ For composition and lifecycle, a standalone checker reads a component package an
 % 对于组合与生命周期，一个独立的检查器读取组件包和镜像的绑定状态，报告 \LoaderObligations{} 项义务：依赖、共享效果与不变式、类型布局、作用域层级策略、在操作边界发布、回收、提供者顺序、回滚以及入口可用性。
 Each result names its model premise or component contract and reports whether it is satisfied or unresolved.
 % 每个结果都写明它对应的模型前提或组件契约，并报告它已满足还是尚未确认。
-Across the four cohorts of real versions, including the whole upstream ext4 and virtio-net components, the checker reports \LoaderAllDischargedRows{} satisfied and \LoaderAllOpenRows{} unresolved obligations in \LoaderAllReports{} reports, and each unresolved row names the record it needs.
+Across four sets of real versions, including the whole upstream ext4 and virtio-net components, the checker reports \LoaderAllDischargedRows{} satisfied and \LoaderAllOpenRows{} unresolved obligations in \LoaderAllReports{} reports, and each unresolved row names the record it needs.
 % 在四组真实版本（包括整个上游 ext4 和 virtio-net 组件）中，检查器在 \LoaderAllReports{} 份报告里给出 \LoaderAllDischargedRows{} 项已满足、\LoaderAllOpenRows{} 项尚未确认的义务，每个尚未确认的行都写明了它所需要的记录。
 
 \paragraph{A mechanized model of switching.}

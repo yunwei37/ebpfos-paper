@@ -31,10 +31,10 @@ A \emph{cohort} is one run of an experiment: one boot or one set of alternating 
 A \emph{cost ratio} is the AOT image's time over Native's, or Native's throughput over the AOT image's, so a ratio above 1 means the AOT image is slower.
 % \emph{开销比}是 AOT 镜像与 Native 的耗时之比，或 Native 与 AOT 镜像的吞吐之比，所以比值大于 1 表示 AOT 镜像更慢。
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
-\footnotesize
-\begin{tabular}{@{}p{17mm}p{14mm}p{24mm}p{22mm}@{}}
+\scriptsize
+\begin{tabular}{@{}p{24mm}p{28mm}p{58mm}p{52mm}@{}}
 \toprule
 Experiment & Guest & Load & Protocol\\
 \midrule
@@ -50,11 +50,9 @@ Services at once (RQ4) & 4 vCPU, 2\,GiB (ext4); 8 vCPU, 4\,GiB (slab, EEVDF) & P
 \caption{Experiment setups. Every guest runs the frozen Linux 7.1.8 images in KVM on one shared AMD EPYC 7R12 host.}
 % 表注：各实验的配置。每个客体都在一台共享的 AMD EPYC 7R12 主机上通过 KVM 运行冻结的 Linux 7.1.8 镜像。
 \label{tab:setup}
-\end{table}
+\end{table*}
 Application experiments compare the native build of the same kernel source (\emph{Native}) against the same boot with one component published (\emph{Native plus the component}), in alternating pairs or in Native, component and Native windows of one boot.
 % 应用实验比较同一内核源码的原生编译版（\emph{Native}）与同一次启动中发布了一个组件的版本（\emph{Native 加组件}），采用交替配对，或在一次启动中按 Native、组件、Native 的窗口顺序进行。
-The cost of linked eBPF is measured as the AOT image against Native.
-% 链接后 eBPF 的开销用 AOT 镜像与 Native 对比来测量。
 Each cohort runs once and records its host load and vCPU wait beside its numbers, and every result is reported, including costs and failures.
 % 每组实验只运行一次，并在结果旁记录主机负载和 vCPU 等待；所有结果都会报告，包括开销和失败。
 
@@ -77,6 +75,7 @@ The verified share is 66--70\%, and 91.5--91.8\% of the definitions on the two l
 \begin{table}[t]
 \centering
 \footnotesize
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lrrrrrr@{}}
 \toprule
 Configuration & Defs. & Running & Verified & Share & Live & Native\\
@@ -87,8 +86,8 @@ Configuration & Defs. & Running & Verified & Share & Live & Native\\
 04-isolation & \RfourDefinitions{} & \RfourRunning{} & \RfourVerified{} & \RfourVerifiedShare{} & \RfourLiveReplaceable{} & \RfourNative{}\\
 \bottomrule
 \end{tabular}
-\caption{The six numbers per configuration. ``Compiled'' counts definitions the pipeline processed, the native one included; it equals definitions on every configuration and is omitted. ``Share'' is the derived verified share; ``Running'' counts definitions whose eBPF-compiled body is linked into an image that boots with outputs matching the native build.}
-% 表注：每种配置的六个数。"已编译"统计流水线处理过的定义（包括 native 的那一个），在每种配置上都等于定义数，因此省略。"Share"是推导出的 verified 比例；"Running"统计 eBPF 编译出的函数体被链接进镜像、且该镜像启动后输出与原生编译版一致的定义。
+\caption{The six numbers per configuration. ``Compiled'' counts definitions the pipeline processed, the native one included; it equals definitions on every configuration and is omitted. ``Share'' is the derived verified share.}
+% 表注：每种配置的六个数。"已编译"统计流水线处理过的定义（包括 native 的那一个），在每种配置上都等于定义数，因此省略。"Share"是推导出的 verified 比例。
 \label{tab:coverage}
 \end{table}
 
@@ -122,6 +121,8 @@ In answer to RQ1, all C functions but one run as eBPF on every configuration, tw
 % RQ2：开销
 \label{sec:eval-perf}
 
+RQ2 measures what the linked eBPF kernel costs applications in time and in space.
+% RQ2 测量链接后的 eBPF 内核给应用带来的时间和空间开销。
 
 \paragraph{Time.}
 % 时间。
@@ -136,16 +137,16 @@ The AOT bzImage is 1.34 times the native one (6.7 against 5.0~MB) and vmlinux 1.
 % AOT 的 bzImage 是原生的 1.34 倍（6.7 MB 对 5.0 MB），vmlinux 是 1.16 倍（177 MB 对 153 MB）；启动后的内存总量相差 \RealMemTotalGap{}~KiB。
 Published components add their programs' memory: the 692 components of the upstream ext4 hold 24.2~MB of JIT code in 842 programs.
 % 已发布的组件会增加其程序所占的内存：上游 ext4 的 692 个组件共有 842 个程序，占 24.2~MB 的 JIT 代码。
-In answer to RQ2, the four applications run at \RealRedisGetCost{} to \RealNginxCost{} times Native cost over ten alternating pairs each.
-% 对 RQ2 的回答：四个应用各做十对交替实验，开销是 Native 的 \RealRedisGetCost{} 到 \RealNginxCost{} 倍。
-The compressed boot image grows by 34\% and vmlinux by 16\%, and each published component adds memory for its JIT code and metadata.
-% 压缩后的启动镜像增大 34\%，vmlinux 增大 16\%，每个已发布组件会为其 JIT 代码和元数据增加内存。
+In answer to RQ2, the four applications run at \RealRedisGetCost{} to \RealNginxCost{} times Native cost over ten alternating pairs each, and the images and each published component add memory.
+% 对 RQ2 的回答：四个应用各做十对交替实验，开销是 Native 的 \RealRedisGetCost{} 到 \RealNginxCost{} 倍；镜像和每个已发布组件会增加内存。
 
 % ---------------------------------------------------------------------------
 \subsection{RQ3: Replacing Whole Subsystems}
 % RQ3：替换整个子系统
 \label{sec:eval-replace}
 
+RQ3 publishes whole upstream subsystems over the running kernel under load and records what the applications see.
+% RQ3 在负载下把整个上游子系统发布到运行中的内核之上，并记录应用看到的结果。
 
 \paragraph{A whole upstream driver.}
 % 整个上游驱动。
@@ -186,8 +187,8 @@ The selected HTTP service's p99 latency falls from 10.8~s to 1.2~s against the f
 % 与第一个 Native 窗口相比，所选 HTTP 服务的 p99 延迟从 10.8~s 降到 1.2~s。
 Linux can already choose a congestion-control algorithm per socket or route, including one written as a BPF \texttt{struct\_ops} program~\cite{tcpstructops}; here the kernel's own BBR and CUBIC code are components, published into the running kernel and selected by port, with the applications and their routes unchanged~\cite{bbr,cubic}.
 % Linux 本来就能按 socket 或路由选择拥塞控制算法，包括用 BPF \texttt{struct\_ops} 程序编写的算法~\cite{tcpstructops}；这里则是内核自己的 BBR 和 CUBIC 代码作为组件，被发布到运行中的内核并按端口选择，应用及其路由保持不变~\cite{bbr,cubic}。
-In answer to RQ3, a different upstream driver version, an upstream-sourced file system, a stream of fixes and a different congestion-control algorithm each replaced the running implementation under load, and each changed its applications in measurable ways, gains for some and costs for others.
-% 对 RQ3 的回答：另一个上游版本的驱动、一个取自上游的文件系统、一连串修复以及不同的拥塞控制算法，都在负载下替换了正在运行的实现，并且都给应用带来了可测量的变化——对一些应用是收益，对另一些是代价。
+In answer to RQ3, a different upstream driver version, an upstream-sourced file system, a stream of fixes and a different congestion-control algorithm each replaced the running implementation under load, with gains for some applications and costs for others.
+% 对 RQ3 的回答：另一个上游版本的驱动、一个取自上游的文件系统、一连串修复以及不同的拥塞控制算法，都在负载下替换了正在运行的实现，对一些应用是收益，对另一些是代价。
 
 % ---------------------------------------------------------------------------
 % ---------------------------------------------------------------------------
@@ -198,17 +199,45 @@ In answer to RQ3, a different upstream driver version, an upstream-sourced file 
 RQ4 runs several services in one guest at once and records each under the original component, the version for the whole machine and the version for one scope.
 % RQ4 让多个服务在同一个客体中同时运行，并记录每个服务在原组件、整机版本和只给一个作用域的版本下的结果。
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/compose.pdf}
+\vspace{1mm}
+
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & original & whole machine & one scope & original again\\
+\midrule
+PostgreSQL (TPS) & 404.33 & 408.30 & 409.53 & 445.45\\
+HTTP (req/s) & 18,542.7 & 18,820.5 & 18,465.0 & 20,367.0\\
+Redis SET (req/s) & 4,369.6 & 3,705.8 & 4,800.8 & 4,799.2\\
+Redis GET (req/s) & 4,595.6 & 4,304.3 & 5,042.6 & 5,043.1\\
+LLVM build (s) & 355.70 & 242.93 & 266.19 & 244.30\\
+npm suite (s) & 128.20 & 91.42 & 88.52 & 89.52\\
+\bottomrule
+\end{tabular}
+\caption{Services at once under each version, in four windows of one boot: the original component, the version for the whole machine, the version for one scope and the original again. (a) Upstream ext4 published only to nginx's cgroup (job 3399). (b) Changed map ID allocator published only to the build's cgroup (job 3404). Bars are normalized to the original window; the table gives the values.}
+% 图注：各个版本下同时运行的服务，在一次启动的四个窗口中：原组件、整机版本、只给一个作用域的版本、再回到原组件。(a) 上游 ext4 只发布给 nginx 所在 cgroup（作业 3399）。(b) 改动后的 map ID 分配器只发布给编译所在 cgroup（作业 3404）。柱高相对原窗口归一化；表中给出具体数值。
+\label{fig:compose}
+\end{figure}
+
 \paragraph{A file system per service.}
 % 每个服务一个文件系统。
-With PostgreSQL, Redis and nginx running at once in one guest on files of their own, and the upstream ext4 package without its 70 targets that lack a live entry (772 programs), four windows of one boot record, for the original ext4, the upstream ext4 machine-wide, the upstream ext4 published only to nginx's cgroup, and the original ext4 again: PostgreSQL 404.33, 408.30, 409.53 and 445.45 TPS; HTTP 18,542.7, 18,820.5, 18,465.0 and 20,367.0 requests per second; Redis SET 4,369.6, 3,705.8, 4,800.8 and 4,799.2; and Redis GET 4,595.6, 4,304.3, 5,042.6 and 5,043.1, with zero client errors, intact files and 730 entries published and restored.
-% 让 PostgreSQL、Redis 和 nginx 在同一客体中同时运行、各用自己的文件，并使用去掉 70 个没有活入口目标的上游 ext4 包（772 个程序），在一次启动的四个窗口中依次为原 ext4、整机上游 ext4、只发布给 nginx 所在 cgroup 的上游 ext4、再回到原 ext4，记录到：PostgreSQL 404.33、408.30、409.53 和 445.45 TPS；HTTP 每秒 18,542.7、18,820.5、18,465.0 和 20,367.0 个请求；Redis SET 4,369.6、3,705.8、4,800.8 和 4,799.2；Redis GET 4,595.6、4,304.3、5,042.6 和 5,043.1；客户端错误为零，文件完好，730 个入口全部发布并恢复。
+PostgreSQL, Redis and nginx run at once in one guest on files of their own, with the upstream ext4 package without its 70 targets that lack a live entry (772 programs).
+% PostgreSQL、Redis 和 nginx 在同一客体中同时运行、各用自己的文件，使用去掉 70 个没有活入口目标的上游 ext4 包（772 个程序）。
+Four windows of one boot record the original ext4, the upstream ext4 machine-wide, the upstream ext4 published only to nginx's cgroup, and the original ext4 again (Figure~\ref{fig:compose}a), with zero client errors, intact files and 730 entries published and restored.
+% 一次启动的四个窗口依次记录原 ext4、整机上游 ext4、只发布给 nginx 所在 cgroup 的上游 ext4、再回到原 ext4（图~\ref{fig:compose}a），客户端错误为零，文件完好，730 个入口全部发布并恢复。
 
 \paragraph{An allocator per workload.}
 % 每个负载一个分配器。
-An LLVM build and the npm test suite run at once in one guest of 4 vCPUs and 12\,GiB, each in its own cgroup, and the changed BPF map ID allocator of the agent case study is published for the whole machine or only for the build's cgroup (job 3404).
-% LLVM 编译和 npm 测试套件在一个 4 vCPU、12\,GiB 的客体中同时运行，各在自己的 cgroup 中；agent 案例研究中改动过的 BPF map ID 分配器要么为整机发布，要么只为编译所在的 cgroup 发布（作业 3404）。
-For the original allocator, the machine-wide version, the version for the build only and the original again, the LLVM build takes 355.70, 242.93, 266.19 and 244.30\,s and the npm suite 128.20, 91.42, 88.52 and 89.52\,s; the build output is identical in every window, and every window records the same npm summary (105 of 107 suites passed, 1 failed, 1 skipped).
-% 对原分配器、整机版本、只给编译的版本和再次使用原分配器，LLVM 编译分别用时 355.70、242.93、266.19 和 244.30\,s，npm 测试套件分别用时 128.20、91.42、88.52 和 89.52\,s；每个窗口的编译产物都相同，每个窗口记录的 npm 汇总也相同（107 个套件中 105 个通过、1 个失败、1 个跳过）。
+An LLVM build and the npm test suite run at once in one guest of 4 vCPUs and 12\,GiB, each in its own cgroup.
+% LLVM 编译和 npm 测试套件在一个 4 vCPU、12\,GiB 的客体中同时运行，各在自己的 cgroup 中。
+The changed BPF map ID allocator of the agent case study is published for the whole machine or only for the build's cgroup (Figure~\ref{fig:compose}b).
+% agent 案例研究中改动过的 BPF map ID 分配器，要么为整机发布，要么只为编译所在的 cgroup 发布（图~\ref{fig:compose}b）。
+The build output is identical in every window, and every window records the same npm summary (105 of 107 suites passed, 1 failed, 1 skipped).
+% 每个窗口的编译产物都相同，每个窗口记录的 npm 汇总也相同（107 个套件中 105 个通过、1 个失败、1 个跳过）。
 
 \paragraph{Freed-object zeroing for one database.}
 % 只为一个数据库清零被释放的对象。
@@ -233,37 +262,45 @@ In 91-second runs with the component published at 30\,s and withdrawn at 60\,s w
 
 \paragraph{Versions of one scheduler decision.}
 % 同一个调度决策的多个版本。
-Versions of the fair scheduler's wakeup decision choose a CPU within the task's affinity mask and reuse the kernel's existing queueing paths: \emph{placement} keeps a synchronously woken task near its waker, \emph{direct queueing} enqueues a woken task on a remote run queue under its lock instead of through the wakelist interrupt, and \emph{restricted affine} keeps the previous CPU when another task shares the waker's.
-% 公平调度器唤醒决策的各个版本都在任务的亲和掩码内选择 CPU，并复用内核已有的入队路径：\emph{放置}让同步唤醒的任务留在唤醒者附近，\emph{直接入队}在远程运行队列的锁下直接入队而不经由 wakelist 中断，\emph{受限亲和}在唤醒者所在 CPU 上还有其他任务时保留原 CPU。
+Versions of the fair scheduler's wakeup decision choose a CPU within the task's affinity mask: \emph{placement} keeps a synchronously woken task near its waker, \emph{direct queueing} enqueues a woken task on a remote run queue under its lock instead of through the wakelist interrupt, and \emph{restricted affine} keeps the previous CPU when another task shares the waker's.
+% 公平调度器唤醒决策的各个版本都在任务的亲和掩码内选择 CPU：\emph{放置}让同步唤醒的任务留在唤醒者附近，\emph{直接入队}在远程运行队列的锁下直接入队而不经由 wakelist 中断，\emph{受限亲和}在唤醒者所在 CPU 上还有其他任务时保留原 CPU。
 Measured one service per boot, the versions record +15.6\% for PostgreSQL under direct queueing, +477.9\% (SET) and +91.3\% (GET) for Redis under placement and +37.4\% for nginx under restricted affine, while direct queueing records $-$14.1\% and $-$43.0\% for Redis and placement $-$21.6\% for nginx; a second per-service set with every client in the root cgroup records $-$92.5\% to +14.0\% against the Native windows before and after.
 % 一次启动只测一个服务时，各版本记录到：直接入队下 PostgreSQL +15.6\%，放置下 Redis +477.9\%（SET）和 +91.3\%（GET），受限亲和下 nginx +37.4\%；而直接入队下 Redis 为 $-$14.1\% 和 $-$43.0\%，放置下 nginx 为 $-$21.6\%；第二组按服务的实验让所有客户端留在根 cgroup，相对前后两个 Native 窗口记录到 $-$92.5\% 到 +14.0\%。
 With the three services in one guest in two runs, direct queueing for the whole machine records PostgreSQL +84.7\% and +54.2\%, nginx +30.5\% and +34.0\% and Redis SET $-$14.5\% and $-$43.7\%, placement for the whole machine records PostgreSQL +13.2\% and +16.6\%, and each service on its own version records +5.8\% to $-$8.3\% and $-$30.5\% to $-$43.3\%.
 % 三个服务在同一个客体中运行两次：整机直接入队记录到 PostgreSQL +84.7\% 和 +54.2\%、nginx +30.5\% 和 +34.0\%、Redis SET $-$14.5\% 和 $-$43.7\%；整机放置记录到 PostgreSQL +13.2\% 和 +16.6\%；每个服务各用自己的版本时记录到 +5.8\% 到 $-$8.3\% 以及 $-$30.5\% 到 $-$43.3\%。
 
-In answer to RQ4, services on one machine run their own versions of a file system, an allocator, a slab path, a scheduler repair and an application component at the same time, and each run records every service under each version.
-% 对 RQ4 的回答：同一台机器上的多个服务同时运行各自版本的文件系统、分配器、slab 路径、调度器修复和应用组件，每次运行都记录了每个服务在每个版本下的结果。
+In answer to RQ4, services on one machine run their own versions of a file system, an allocator, a slab path, a scheduler repair and an application component at the same time.
+% 对 RQ4 的回答：同一台机器上的多个服务同时运行各自版本的文件系统、分配器、slab 路径、调度器修复和应用组件。
 
 \subsection{RQ5: A Kernel per Application}
 % RQ5：每个应用自己的内核
 \label{sec:eval-usecases}
 
+RQ5 gives applications kernel code of their own, from fast paths inside the kernel to versions selected per process, per request and per container, and records what they get.
+% RQ5 为应用提供它们自己的内核代码，从内核内的快路径到按进程、按请求和按容器选择的版本，并记录它们得到什么。
 
 \paragraph{Application fast paths.}
 % 应用快路径。
 A component scoped to one service answers a named subset of that service's requests inside the kernel, such as DNS queries over TCP or Memcached GET, and passes every other request to the application (Table~\ref{tab:fastpath}, five pairs each).
 % 只作用于一个服务的组件在内核里回答该服务请求中一个指定的子集，例如基于 TCP 的 DNS 查询或 Memcached GET，其余请求都交给应用（表~\ref{tab:fastpath}，各五对）。
-Explicit bounds and pointer checks in the components' source, with the verifier unchanged, bring all their programs into the verified tier: beside an nginx neighbour, throughput reaches 14.0 times Native for BIND, 11.6 times for Unbound, 11.0 times for Apache, 2.9 times for Memcached and 2.5 times for Redis GET, whose p99 latency falls from 2.6--2.9~ms to 0.58--0.85~ms; alone, Apache reaches 13.45 times (18,538.73 to 249,368.77 requests per second).
-% 在组件源码中加入显式的边界和指针检查、verifier 保持不变，就让它们的所有程序进入 verified 层级：在旁边有 nginx 时，BIND 的吞吐达到 Native 的 14.0 倍，Unbound 11.6 倍，Apache 11.0 倍，Memcached 2.9 倍，Redis GET 2.5 倍，其 p99 延迟从 2.6--2.9~ms 降到 0.58--0.85~ms；单独运行时，Apache 达到 13.45 倍（每秒 18,538.73 到 249,368.77 个请求）。
-With sixteen connections and the DNS service alone, the components run at 0.76 times Native for Unbound and 0.45 times for BIND, with median latency of 0.005--0.019~ms against 0.14--0.24~ms; a version that leaves one query per 50~ms on each connection to the service, which answers it and restarts its idle timers, runs at 1.23 and 1.32 times Native (14,733 against 13,125 and 15,687 against 11,884 queries per second) with zero lost queries.
-% 在十六条连接、DNS 服务单独运行时，组件为 Native 的 0.76 倍（Unbound）和 0.45 倍（BIND），中位延迟为 0.005--0.019~ms 对 0.14--0.24~ms；另一个版本在每条连接上每 50~ms 留一个查询给服务本身，由服务回答并重置空闲计时器，它的吞吐为 Native 的 1.23 和 1.32 倍（每秒 14,733 对 13,125、15,687 对 11,884 个查询），丢失查询为零。
-The trusted runs record their costs too: Unbound and BIND each lose one query, the service beside BIND runs 10.3\% slower, and a Memcached component that passes requests to the application after the first write costs 3.6--16.3\% across write ratios.
-% trusted 运行也记录了代价：Unbound 和 BIND 各丢失一个查询，BIND 旁边的服务慢 10.3\%，在第一次写入后把请求交给应用的 Memcached 组件在不同写比例下代价为 3.6--16.3\%。
-The HAProxy relay reaches 1.44 times Native in the trusted tier, with all 32,000 checked responses matching the native build; in the verified tier, after a lease race inlined into \texttt{ebpfos\_rule\_bind\_view} was fixed by a component version of that function in the running kernel, it runs at 0.57 times Native alone (9,443 against 16,606 requests per second).
-% HAProxy 转发组件在 trusted 层级达到 Native 的 1.44 倍，32,000 个被检查的响应都与原生构建一致；在 verified 层级，内联进 \texttt{ebpfos\_rule\_bind\_view} 的租约竞争由该函数的组件版本在运行中的内核里修复后，它单独运行时为 Native 的 0.57 倍（每秒 9,443 对 16,606 个请求）。
+Explicit bounds and pointer checks in the components' source, with the verifier unchanged, bring all their programs into the verified tier, and beside an nginx neighbour the throughput ratios are those of the table.
+% 在组件源码中加入显式的边界和指针检查、verifier 保持不变，就让它们的所有程序进入 verified 层级；在旁边有 nginx 时，吞吐比如表中所示。
+Redis GET's p99 latency falls from 2.6--2.9~ms to 0.58--0.85~ms, and alone, Apache reaches 13.45 times (18,538.73 to 249,368.77 requests per second).
+% Redis GET 的 p99 延迟从 2.6--2.9~ms 降到 0.58--0.85~ms；单独运行时，Apache 达到 13.45 倍（每秒 18,538.73 到 249,368.77 个请求）。
+With sixteen connections and the DNS service alone, the DNS components have median latency of 0.005--0.019~ms against 0.14--0.24~ms.
+% 在十六条连接、DNS 服务单独运行时，DNS 组件的中位延迟为 0.005--0.019~ms，对照为 0.14--0.24~ms。
+The heartbeat version leaves one query per 50~ms on each connection to the service, which answers it and restarts its idle timers, and serves 14,733 against 13,125 and 15,687 against 11,884 queries per second with zero lost queries.
+% 心跳版本在每条连接上每 50~ms 留一个查询给服务本身，由服务回答并重置空闲计时器，每秒处理 14,733 对 13,125、15,687 对 11,884 个查询，丢失查询为零。
+The trusted runs record their costs too: Unbound and BIND each lose one query, and a Memcached component that passes requests to the application after the first write costs 3.6--16.3\% across write ratios.
+% trusted 运行也记录了代价：Unbound 和 BIND 各丢失一个查询，在第一次写入后把请求交给应用的 Memcached 组件在不同写比例下代价为 3.6--16.3\%。
+The HAProxy relay reaches 1.44 times Native in the trusted tier, with all 32,000 checked responses matching the native build.
+% HAProxy 转发组件在 trusted 层级达到 Native 的 1.44 倍，32,000 个被检查的响应都与原生构建一致。
+In the verified tier, after a lease race inlined into \texttt{ebpfos\_rule\_bind\_view} was fixed by a component version of that function in the running kernel, it runs alone at 9,443 against 16,606 requests per second.
+% 在 verified 层级，内联进 \texttt{ebpfos\_rule\_bind\_view} 的租约竞争由该函数的组件版本在运行中的内核里修复后，它单独运行时为每秒 9,443 对 16,606 个请求。
 Each fast path's own code carries the verifier's guarantee under the options its log records, while the kernel functions it calls keep the tier they already had.
 % 每个快路径自身的代码在其日志记录的选项下具有 verifier 的保证，而它调用的内核函数保持原有的层级。
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \footnotesize
 \begin{tabular}{@{}lrrl@{}}
@@ -281,7 +318,7 @@ Redis GET & 2.4$\times$ & 2.5$\times$ & first version 1.08$\times$; verified p99
 \caption{Application fast paths. Each fast path is a component scoped to one service. The table reports median paired Native+component over Native throughput ratios on the requests the component serves, with five pairs per cohort; ``alone'' is the second DNS set with sixteen connections and the DNS service alone in its window; ``with heartbeat'' is the version that leaves one query per 50~ms on each connection to the service. Each cohort ran once.}
 % 表注：应用快路径。每个快路径都是只作用于一个服务的组件。表中给出组件所服务请求上"Native 加组件"与 Native 的配对吞吐比中位数，每组五对；"alone"是第二组 DNS 实验，用十六条连接、窗口中只运行 DNS 服务。每组实验运行一次。
 \label{tab:fastpath}
-\end{table}
+\end{table*}
 
 \paragraph{Case study 1: per-process configuration.}
 % 案例研究 1：按进程配置。
@@ -322,8 +359,12 @@ Two further configurations of the view carry fixed versions.
 With a verified fixed \texttt{clone\_mnt}, an upstream mount test passes 6 of 6 assertions inside the view and 1 of 6 outside; a fixed BTF name check, which loads two trusted programs beside the verified set, passes an upstream BTF test 3 of 3 inside against 2 of 3 outside.
 % 带有通过验证的修复版 \texttt{clone\_mnt} 时，一个上游挂载测试在视图内 6 个断言全部通过，在视图外只通过 1 个；修复版 BTF 名字检查（它在 verified 集合旁加载了两个 trusted 程序）让一个上游 BTF 测试在视图内 3 个全通过，视图外通过 2 个。
 
-In answer to RQ5, fast paths scoped to one service reach 1.44 to 14.0 times Native throughput with an nginx neighbour under wrk load (4 threads, 32 connections), with five services keeping their gains in the verified tier; alone, Apache reaches 13.45 times, the DNS components run at 0.45--0.76 times with median latency below 0.02~ms and at 1.23--1.32 times with the heartbeat version, and the HAProxy relay at 0.57 times; the case studies select kernel code per process, per request and per container, and scoped publication measures each service's change, including its effect on the services beside it, on the running system.
-% 对 RQ5 的回答：在旁边的 nginx 承受 wrk 负载（4 线程、32 连接）时，只作用于一个服务的快路径让吞吐达到 Native 的 1.44 到 14.0 倍，五个服务在 verified 层级保持了收益；单独运行时，Apache 达到 13.45 倍，DNS 组件为 0.45--0.76 倍且中位延迟低于 0.02~ms，带心跳的版本为 1.23--1.32 倍，HAProxy 转发组件为 0.57 倍；案例研究按进程、按请求和按容器选择内核代码，而按作用域发布可以在运行中的系统上测出每个服务的变化，包括它对旁边服务的影响。
+In answer to RQ5, fast paths scoped to one service reach 1.44 to 14.0 times Native throughput with an nginx neighbour under wrk load, with five services keeping their gains in the verified tier.
+% 对 RQ5 的回答：在旁边的 nginx 承受 wrk 负载时，只作用于一个服务的快路径让吞吐达到 Native 的 1.44 到 14.0 倍，五个服务在 verified 层级保持了收益。
+Alone, the DNS components and the HAProxy relay record the ratios of Table~\ref{tab:fastpath}.
+% 单独运行时，DNS 组件和 HAProxy 转发组件记录到表~\ref{tab:fastpath} 中的比值。
+The case studies select kernel code per process, per request and per container, and scoped publication measures each service's change, including its effect on the services beside it, on the running system.
+% 案例研究按进程、按请求和按容器选择内核代码，而按作用域发布可以在运行中的系统上测出每个服务的变化，包括它对旁边服务的影响。
 
 \subsection{RQ6: Guarantees under Load}
 % RQ6：负载下的保证

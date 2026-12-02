@@ -13,8 +13,10 @@ Carried through every component, Linux becomes the boot path of a kernel that is
 
 \paragraph{Shared state and the verified share.}
 % 共享状态与 verified 份额。
-A version over private paths, such as a file system for one service's files or an allocator change for one build, runs where it gains while the original stays where it serves better; a version of a decision over shared state, such as wakeup placement on shared run queues, acts on every service that shares that state, and scoped publication measures each one's change in place (\S\ref{sec:eval-compose}).
-% 作用于私有路径的版本（例如某个服务文件的文件系统，或某次编译的分配器改动）在有收益的地方运行，原实现留在它更合适的地方；作用于共享状态的决策版本（例如共享运行队列上的唤醒放置）会作用于共享该状态的每个服务，按作用域发布可以在原地测出每个服务的变化（\S\ref{sec:eval-compose}）。
+A version over private paths, such as a file system for one service's files or an allocator change for one build, runs where it gains while the original stays where it serves better.
+% 作用于私有路径的版本（例如某个服务文件的文件系统，或某次编译的分配器改动）在有收益的地方运行，原实现留在它更合适的地方。
+A version of a decision over shared state, such as wakeup placement on shared run queues, acts on every service that shares that state, and scoped publication measures each one's change in place (\S\ref{sec:eval-compose}).
+% 作用于共享状态的决策版本（例如共享运行队列上的唤醒放置）会作用于共享该状态的每个服务，按作用域发布可以在原地测出每个服务的变化（\S\ref{sec:eval-compose}）。
 The trusted tier holds about a third of the running functions, with pointer provenance the leading refusal (\S\ref{sec:eval-verified}); the verified fast paths show the way, with explicit bounds and pointer checks in the source and the verifier unchanged.
 % trusted 层级约占正在运行函数的三分之一，指针来源是最主要的拒绝原因（\S\ref{sec:eval-verified}）；verified 快路径指出了方向：在源码中加入显式的边界和指针检查，verifier 保持不变。
 A version that changes a shared layout must keep migrated objects meaning what they meant, readable by other scopes' versions and acceptable for rollback; proving this per version is the next step for upstream releases that change layouts.

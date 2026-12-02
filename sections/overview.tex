@@ -2,6 +2,15 @@
 % 设计概览
 \label{sec:overview}
 
+\paragraph{Terms.}
+% 术语。
+A \emph{component} is a group of functions replaced together, and a \emph{version} is one implementation of it.
+% \emph{组件}是一起被替换的一组函数，\emph{版本}是它的一个实现。
+A \emph{scope} (a cgroup, a process tree, a container or a request) selects versions, and a \emph{version configuration} holds one version per component.
+% \emph{作用域}（cgroup、进程树、容器或请求）负责选择版本，\emph{版本配置}为每个组件指定一个版本。
+A \emph{binding point} is where a rule chooses a version, a \emph{kernel view} is a scope's mapping of the code it selected, and a \emph{tier} records how far a function is checked.
+% \emph{绑定点}是规则选择版本的位置，\emph{内核视图}是一个作用域所选代码的映射，\emph{层级}记录一个函数被检查到什么程度。
+
 \paragraph{Goals.}
 % 目标。
 The motivation of \S\ref{sec:background} sets four goals, each checked by the evaluation.
@@ -36,8 +45,8 @@ All versions read and write the same kernel objects in one memory, and closing t
 \begin{figure}[t]
 \centering
 \footnotesize
-\begin{tikzpicture}[node distance=2.4mm and 2.6mm,
-  box/.style={draw,rounded corners=1pt,align=center,inner sep=2pt,minimum height=6mm,text width=21mm},
+\begin{tikzpicture}[node distance=1.6mm and 2.6mm,
+  box/.style={draw,rounded corners=1pt,align=center,inner sep=1.5pt,minimum height=5.5mm,text width=21mm},
   wide/.style={draw,rounded corners=1pt,align=center,inner sep=2pt,minimum height=5.5mm,text width=72mm},
   arr/.style={-{Latex[length=1.5mm]}}]
 \node[box] (pub) {publisher\\(\texttt{ebpfos publish})};
@@ -46,7 +55,7 @@ All versions read and write the same kernel objects in one memory, and closing t
 \node[box,below=of pub] (op) {operation: system call,\\ops call, interrupt};
 \node[box,right=of op] (res) {resolver runs the\\binding rule once};
 \node[box,right=of res] (view) {kernel view or\\operations table};
-\node[wide,below=4mm of res] (obj) {shared kernel objects in one memory (inode, socket, task); deferred work inherits the operation's versions};
+\node[wide,below=2.5mm of res] (obj) {shared kernel objects in one memory (inode, socket, task); deferred work inherits the operation's versions};
 \draw[arr] (pub)--(ver); \draw[arr] (ver)--(lnk); \draw[arr] (lnk)--(view);
 \draw[arr] (op)--(res); \draw[arr] (res)--(view);
 \draw[arr] (view.south) -- (view.south |- obj.north);

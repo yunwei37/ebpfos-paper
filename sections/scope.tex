@@ -26,8 +26,6 @@ We add one BPF link type, \emph{entry replacement}.
 % \texttt{BPF\_LINK\_CREATE} 以 BTF ID 指定目标函数，并接收程序文件描述符；一个 link 可以在一次事务中覆盖多个目标。
 \texttt{BPF\_LINK\_UPDATE} swaps every target atomically, and closing the last reference rolls every target back to its body before the link.
 % \texttt{BPF\_LINK\_UPDATE} 原子地替换所有目标；关闭最后一个引用则把每个目标恢复为建立 link 之前的函数体。
-Links can be pinned, and \texttt{bpftool} shows every version and binding with its tier.
-% link 可以被 pin 住，\texttt{bpftool} 会显示每个版本和绑定及其层级。
 
 A transaction first prepares: it resolves each target's native entry and each program's callable address, and for an entry that lacks patch padding it collects the direct call sites to rewrite.
 % 一次事务首先做准备：解析每个目标的原生入口和每个程序的可调用地址；对没有补丁填充的入口，收集需要改写的直接调用点。
@@ -39,8 +37,6 @@ A failed preparation or update restores the previous generation.
 % 准备或更新失败会恢复上一代。
 An old program stays loaded while a stack frame, queued work or a stored callback address still refers to it, and a stack check establishes when every frame has left it.
 % 只要还有栈帧、排队的工作或已保存的回调地址引用某个旧程序，它就保持加载；栈检查确认所有栈帧何时都已离开它。
-Deferred work therefore always finds the version its operation selected.
-% 因此延迟工作总能找到其操作所选择的版本。
 A linked function costs one direct jump at its entry, where livepatch redirects through an ftrace handler that selects the implementation~\cite{livepatch}.
 % 被链接的函数在入口处多一次直接跳转，而 livepatch 是经由一个选择实现的 ftrace 处理函数进行重定向~\cite{livepatch}。
 

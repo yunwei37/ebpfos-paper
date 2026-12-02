@@ -11,6 +11,6 @@ It compiles Linux 7.1.8 from its own C source into eBPF programs grouped into co
 % 它把 Linux 7.1.8 从自身的 C 源码编译成按组件组织的 eBPF 程序，在构建时对每个程序运行内核的 verifier 和 JIT，并把结果链接进启动镜像。
 While applications run, a new version of any component is published for the machine, a process tree, a cgroup or one object, and a Lean model of the running mixed-version system proves four guarantees for these updates, which hold for the implementation under stated component contracts.
 % 在应用运行时，任何组件的新版本都可以为整机、一棵进程树、一个 cgroup 或单个对象发布；一个关于运行中多版本系统的 Lean 模型证明了这些更新的四条保证，在声明的组件契约下它们对实现成立。
-All C functions but one run as eBPF and \RfourVerifiedShare{} verify, at \RealRedisGetCost{}--\RealNginxCost{} times native cost; whole upstream file systems and drivers replace running ones under load; and components scoped to one service, with every program verified, reach 14.0 times Native throughput for BIND and 11.0 times for Apache.
-% 除一个之外的所有 C 函数都以 eBPF 运行，其中 \RfourVerifiedShare{} 通过验证，开销是原生的 \RealRedisGetCost{}--\RealNginxCost{} 倍；整个上游文件系统和驱动在负载下替换了正在运行的实现；只作用于一个服务、且所有程序都通过验证的组件，让 BIND 的吞吐达到 Native 的 14.0 倍，Apache 达到 11.0 倍。
+All C functions but one run as eBPF and \RfourVerifiedShare{} verify, at \RealRedisGetCost{}--\RealNginxCost{} times native cost; whole upstream file systems and drivers replace running ones under load; and components scoped to one service, with every program verified, reach 14.0 times the native build's throughput for BIND and 11.0 times for Apache.
+% 除一个之外的所有 C 函数都以 eBPF 运行，其中 \RfourVerifiedShare{} 通过验证，开销是原生的 \RealRedisGetCost{}--\RealNginxCost{} 倍；整个上游文件系统和驱动在负载下替换了正在运行的实现；只作用于一个服务、且所有程序都通过验证的组件，让 BIND 的吞吐达到原生构建的 14.0 倍，Apache 达到 11.0 倍。
 \end{abstract}

@@ -29,12 +29,8 @@ Livepatch stack checks and RCU grace periods establish how to retire code once i
 
 \paragraph{Goal: the whole operating system as components.}
 % 目标：把整个操作系统变成组件。
-The WebAssembly component model composes applications from typed components that are linked and replaced as units~\cite{wasmcm}.
-% WebAssembly 组件模型用带类型的组件组合应用，这些组件作为单元被链接和替换~\cite{wasmcm}。
-We want this property for the operating system itself: file systems, drivers, policies and system calls are all components, each replaced while applications keep running and chosen per application, so that the kernel underneath each application evolves into the form that serves it.
-% 我们希望操作系统本身也具有这个性质：文件系统、驱动、策略和系统调用都是组件，每个都能在应用持续运行时替换、按应用选择，使每个应用之下的内核演化成最适合它的形态。
-Extension interfaces reach this one decision at a time: struct\_ops and \texttt{sched\_ext} each open a chosen set of callbacks of one subsystem, and a file system, an allocator or a system call outside such an interface keeps one implementation for the machine~\cite{tcpstructops,schedext}.
-% 扩展接口一次只能做到一个决策：struct\_ops 和 \texttt{sched\_ext} 各自开放一个子系统中选定的一组回调，而不在这类接口上的文件系统、分配器或系统调用在整台机器上只有一个实现~\cite{tcpstructops,schedext}。
+We want the component model's property~\cite{wasmcm} for the operating system itself: file systems, drivers, policies and system calls are all components, each replaced while applications keep running and chosen per application, so that the kernel underneath each application evolves into the form that serves it.
+% 我们希望操作系统本身也具有组件模型的这个性质~\cite{wasmcm}：文件系统、驱动、策略和系统调用都是组件，每个都能在应用持续运行时替换、按应用选择，使每个应用之下的内核演化成最适合它的形态。
 The changes that applications need lie in that code: we measured an upstream ext4 file system that raises HTTP throughput and lowers PostgreSQL's (\S\ref{sec:eval-replace}), and a change to the BPF map ID allocator that shortens an LLVM build by \AgentLlvmGain{} and lengthens an npm test run by \AgentNpmCost{} (\S\ref{sec:eval-usecases}).
 % 应用需要的改变就在这些代码里：我们测量了一个上游 ext4 文件系统，它提高了 HTTP 吞吐、降低了 PostgreSQL 的吞吐（\S\ref{sec:eval-replace}）；还测量了一个 BPF map ID 分配器的改动，它让 LLVM 编译缩短 \AgentLlvmGain{}，让 npm 测试延长 \AgentNpmCost{}（\S\ref{sec:eval-usecases}）。
 With the kernel as components, each of them is a version that the application it serves selects for itself.
