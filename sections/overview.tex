@@ -19,11 +19,11 @@ The motivation in \S\ref{sec:background} yields four design goals addressed by t
 \setlength{\itemsep}{0pt}
 \item \textbf{Components from source as written.} The compiler should make every C function of the configured kernel replaceable on the \sys{} platform (\S\ref{sec:impl}), grouping private members with their component and handling each failure class with a generic rule (RQ1).
 % \textbf{从原样源码形成组件。}编译器应在 \sys{} 平台上（\S\ref{sec:impl}）使配置后内核的每个 C 函数可替换，将私有成员纳入所属组件，并以通用规则处理各类失败（RQ1）。
-\item \textbf{Replacement during execution.} The running kernel should support publication and rollback of component implementations while applications run (RQ3, RQ6).
+\item \textbf{Replacement during execution.} The running kernel should support publication and rollback of component implementations while applications run (RQ2, RQ5).
 % \textbf{执行期间替换。}运行中的内核应支持在应用运行时发布和回滚组件实现（RQ3、RQ6）。
-\item \textbf{Ordinary calls as compiled.} After version resolution, calls should execute as compiled, with composition costs accounted for by resolution, linked-function entry jumps and the per-task system-call table (RQ2).
+\item \textbf{Ordinary calls as compiled.} After version resolution, calls should execute as compiled, with composition costs accounted for by resolution, linked-function entry jumps and the per-task system-call table (RQ1).
 % \textbf{普通调用保持编译形式。}版本解析后，调用应按编译结果执行，组合开销由解析、链接函数的入口跳转和每任务系统调用表来核算（RQ2）。
-\item \textbf{Scoped versions over objects in place.} Versions should operate on shared objects with common layouts in one memory, with admission through the kernel's own verifier (RQ4, RQ5, RQ6).
+\item \textbf{Scoped versions over objects in place.} Versions should operate on shared objects with common layouts in one memory, with admission through the kernel's own verifier (RQ3, RQ4, RQ5).
 % \textbf{在原地对象上按作用域选择版本。}各版本应在同一内存中操作布局一致的共享对象，并通过内核自身的 verifier 准入（RQ4、RQ5、RQ6）。
 \end{itemize}
 
