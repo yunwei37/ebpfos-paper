@@ -1,13 +1,13 @@
 \section{Compiling Linux C to eBPF}
-% 把 Linux C 编译成 eBPF
+% 将 Linux C 编译为 eBPF
 \label{sec:compile}
 
-Figure~\ref{fig:pipeline} shows the path from source to image.
-% 图~\ref{fig:pipeline} 展示了从源码到镜像的路径。
-The input is the upstream Clang build of the configured kernel with full link-time optimization (LTO), so struct layouts and optimization are exactly those of the native build.
-% 输入是按配置进行、启用完整链接时优化（LTO）的上游 Clang 构建，因此结构体布局和优化都与原生编译版完全相同。
-The compiler splits the optimized LLVM intermediate representation (IR) into one unit per function, keeps the source debug types, runs a set of LLVM passes, and emits eBPF with the LLVM BPF backend.
-% 编译器把优化后的 LLVM IR 拆成每个函数一个单元，保留源码的调试类型，运行一组 LLVM pass，再用 LLVM BPF 后端生成 eBPF。
+The compiler starts with the configured kernel's upstream Clang build under full link-time optimization (LTO), preserving the native build's structure layouts and optimization (Figure~\ref{fig:pipeline}).
+% 编译器以配置后内核启用完整链接时优化（LTO）的上游 Clang 构建为起点，保留原生构建的结构体布局和优化（图~\ref{fig:pipeline}）。
+It partitions optimized LLVM intermediate representation (IR) by function, retains source debug types, applies LLVM passes and emits eBPF through the LLVM BPF backend.
+% 编译器按函数划分优化后的 LLVM 中间表示（IR），保留源码调试类型，执行 LLVM pass，并通过 LLVM BPF 后端生成 eBPF。
+The passes handle the Linux C forms below, with a generic rule for each form across the kernel.
+% 这些 pass 处理下述 Linux C 形式，每种形式均由覆盖整个内核的通用规则处理。
 
 \begin{figure}[t]
 \centering
@@ -29,89 +29,84 @@ The compiler splits the optimized LLVM intermediate representation (IR) into one
 \draw[arr] (aot)--(cmp);
 \draw[arr] (nat.south) -- ++(0,-2.2mm) -| (cmp.south);
 \end{tikzpicture}
-\caption{From Linux source to a bootable image. The verifier sets each function's tier, and every function stays in the image. The complete corpus loads and exports in KVM, and the linked image boots and matches the native build of the same configuration.}
-% 图注：从 Linux 源码到可启动镜像。verifier 决定每个函数的层级，每个函数都留在镜像中。完整语料在 KVM 中加载并导出，链接后的镜像能启动，并与同一配置的原生编译版一致。
+\caption{Compilation takes Linux source to a bootable image, recording verifier tiers while retaining every function.
+% 图注：编译将 Linux 源码转化为可启动镜像，在保留全部函数的同时记录 verifier 层级。
+The complete corpus loads and exports in KVM.
+% 完整语料在 KVM 中加载并导出。
+The linked image boots and matches the same configuration's native build.}
+% 链接后的镜像启动，并与同一配置的原生构建一致。
 \label{fig:pipeline}
 \end{figure}
 
-Ordinary C is the easy part.
-% 普通的 C 代码是容易的部分。
-The rest of this section covers each form of Linux C that needed a generic rule to become eBPF, and the single rule we use for each.
-% 本节其余部分逐类讨论需要通用规则才能变成 eBPF 的 Linux C 写法，以及我们对每一类使用的单条通用规则。
-
-\paragraph{The calling convention.}
+\paragraph{Calling convention.}
 % 调用约定。
-Native callers pass six register arguments, and aggregates by value or on the stack.
-% 原生调用者通过六个寄存器传参，聚合类型按值或通过栈传递。
-Compiled functions must keep this ABI at their entry, because native code and other functions call them directly.
-% 编译后的函数在入口处必须保持这一 ABI，因为原生代码和其他函数会直接调用它们。
-We extend the BPF backend, verifier and JIT with a sixth argument register (BPF R12, mapped directly to x86 R9), stack-passed arguments, integer by-value records up to 16 bytes, and hidden result buffers.
-% 我们给 BPF 后端、verifier 和 JIT 增加了第六个参数寄存器（BPF R12，直接映射到 x86 R9）、栈传参、最多 16 字节的整数按值记录，以及隐藏的结果缓冲区。
-Results keep the frontend's use of R0 and R3, and the original native stack layout is kept, so function entry runs exactly as before.
-% 返回值沿用前端对 R0 和 R3 的用法，原有的原生栈布局也保持不变，因此函数入口的执行与以前完全一样。
-Pointer-bearing records and SSE values are outside this rule, so a function using a form beyond the backend stays native, and its callers still compile.
-% 含指针的记录和 SSE 值不在这条规则之内，所以使用了后端不支持形式的函数保持原生，而它的调用者仍可编译。
+Compiled entries preserve the native ABI because both native code and compiled functions call them directly.
+% 原生代码和编译后函数都会直接调用编译后入口，因此这些入口保留原生 ABI。
+That ABI passes six arguments in registers and aggregates by value or on the stack.
+% 该 ABI 通过六个寄存器传递参数，并按值或通过栈传递聚合类型。
+The BPF backend, verifier and JIT gain a sixth argument register, BPF R12 mapped to x86 R9, stack-passed arguments, integer by-value records up to 16 bytes and hidden result buffers.
+% BPF 后端、verifier 和 JIT 增加第六个参数寄存器，即映射到 x86 R9 的 BPF R12，并支持栈传参、最多 16 字节的整数按值记录和隐藏结果缓冲区。
+Results retain the frontend's R0 and R3 assignments, and entries preserve the original native stack layout.
+% 返回值保留前端对 R0 和 R3 的分配，函数入口保留原有的原生栈布局。
+For pointer-bearing records, SSE values and other forms beyond this rule, the function retains its native body while its callers compile.
+% 对于含指针的记录、SSE 值以及该规则之外的其他形式，函数保留原生函数体，其调用者仍可编译。
 
 \paragraph{Stack frames.}
 % 栈帧。
-Kernel frames exceed 512 bytes.
-% 内核的栈帧会超过 512 字节。
-The compiler uses LLVM's configurable BPF frame limit, up to the 32~KiB range of BPF stack offsets, and a kernel option sets the verifier and JIT budget (8~KiB by default) for individual frames and for the combined call stack.
-% 编译器使用 LLVM 可配置的 BPF 栈帧上限，最大到 BPF 栈偏移的 32~KiB 范围；一个内核选项为单个栈帧和整个调用栈设置 verifier 与 JIT 的预算（默认 8~KiB）。
-Large locals stay on the native stack with their source layout.
-% 大的局部变量按源码布局留在原生栈上。
+Linux frames can exceed the 512-byte BPF limit, so the compiler uses LLVM's configurable frame limit up to the 32~KiB range of BPF stack offsets.
+% Linux 栈帧可能超过 BPF 的 512 字节限制，因此编译器使用 LLVM 可配置的栈帧上限，最大达到 BPF 栈偏移的 32~KiB 范围。
+A kernel option sets verifier and JIT budgets for individual frames and the combined call stack, with 8~KiB as the default.
+% 内核选项为单个栈帧和合并调用栈设置 verifier 与 JIT 预算，默认值为 8~KiB。
+Large local variables keep their source layout on the native stack.
+% 大型局部变量按源码布局保留在原生栈上。
 
 \paragraph{Inline assembly.}
 % 内联汇编。
-Linux uses inline assembly for atomics, per-CPU access, control registers and much more.
-% Linux 用内联汇编实现原子操作、per-CPU 访问、控制寄存器访问等许多功能。
-The compiler carries each inline \texttt{asm} statement into the eBPF program as its native x86 bytes, binds its operands to the JIT's fixed register mapping, and keeps its patch-site records.
-% 编译器把每条内联 \texttt{asm} 语句以原生 x86 字节的形式带进 eBPF 程序，把操作数绑定到 JIT 固定的寄存器映射上，并保留其补丁位置记录。
-Raw bytes are opaque to the verifier, so each supported instruction becomes a single-instruction \emph{KOperation} with a fixed description of its effect on registers, flags and memory.
-% 原始字节对 verifier 来说是不透明的，所以每条受支持的指令都成为一个单指令的 \emph{KOperation}，并带有一份描述它对寄存器、标志位和内存影响的固定说明。
-The verifier matches the exact decoded bytes, operands and exception recovery against that description, and then continues as if the described eBPF sequence had run.
-% verifier 把解码后的确切字节、操作数和异常恢复与这份说明逐一匹配，然后就像执行了所描述的 eBPF 序列一样继续分析。
-A function whose inline assembly is entirely described in this way can verify, and any other runs in the trusted tier.
-% 内联汇编全部以这种方式描述的函数可以通过验证，其他函数运行在 trusted 层级。
-Functions written in assembly source files stay native and outside the denominator.
-% 用汇编源文件写的函数保持原生，不计入分母。
+Linux relies on inline assembly for atomics, per-CPU access and control registers, so compilation preserves these instructions and their patch sites.
+% Linux 依赖内联汇编实现原子操作、per-CPU 访问和控制寄存器访问，因此编译保留这些指令及其补丁位置。
+Each inline \texttt{asm} statement enters the eBPF program as native x86 bytes with operands bound to the JIT's fixed register mapping.
+% 每条内联 \texttt{asm} 语句以原生 x86 字节进入 eBPF 程序，操作数绑定到 JIT 固定的寄存器映射。
+To give the verifier semantics for these bytes, each supported instruction has a single-instruction \emph{KOperation} describing its register, flag and memory effects.
+% 为向 verifier 提供这些字节的语义，每条受支持指令具有一个单指令 \emph{KOperation}，描述其对寄存器、标志位和内存的影响。
+The verifier matches decoded bytes, operands and exception recovery to this description, then advances its abstract state as for the described eBPF sequence.
+% verifier 将解码后的字节、操作数和异常恢复与该描述匹配，再按所描述的 eBPF 序列推进抽象状态。
+Functions whose inline assembly is fully described can verify, while the remaining functions run in the trusted tier.
+% 内联汇编全部得到描述的函数可以通过验证，其余函数在 trusted 层级运行。
+Functions from assembly source files retain native code and sit outside the denominator.
+% 汇编源文件中的函数保留原生代码，并位于统计分母之外。
 
 \paragraph{Indirect calls.}
 % 间接调用。
-Linux dispatches through function-pointer fields on its hottest paths, so the ordinary path requires those calls to stay as they are.
-% Linux 在它最热的路径上通过函数指针字段分派，所以普通路径要求这些调用保持原样。
-Restricting each call to a closed target set would add a check to every dispatch.
-% 把每个调用限制在封闭的目标集合内，会给每次分派增加一次检查。
-A call through a function-pointer field therefore stays an indirect call, with the backend emitting BPF \texttt{callx} and the JIT emitting exactly what the native kernel emits at that site.
-% 因此，通过函数指针字段进行的调用仍然是间接调用，后端生成 BPF \texttt{callx}，JIT 在该位置生成的代码与原生内核完全相同。
-At load time the verifier types the call by the BTF prototype of the field, and at run time the target can be native code, a linked version or a trusted body.
-% 加载时，verifier 按该字段的 BTF 原型为这次调用定型；运行时目标可以是原生代码、已链接的版本或 trusted 函数体。
-The price is an open target set, which the verified tier records as option C (\S\ref{sec:safety}).
-% 代价是目标集合是开放的，verified 层级把它记录为选项 C（\S\ref{sec:safety}）。
+Linux's hot paths dispatch through function-pointer fields, and preserving their ordinary path requires preserving this indirect dispatch.
+% Linux 的热路径通过函数指针字段分派，保留普通路径需要保留这种间接分派。
+A closed target set would require a check at each dispatch, so the BPF backend emits \texttt{callx} and the JIT emits the native kernel's call sequence at that site.
+% 封闭目标集合需要在每次分派时检查，因此 BPF 后端生成 \texttt{callx}，JIT 则在该位置生成原生内核的调用序列。
+The verifier uses the field's BTF prototype to type the call at load time, while its runtime target may be native, linked or trusted code.
+% verifier 在加载时利用字段的 BTF 原型为调用定型，运行时目标可以是原生、已链接或 trusted 代码。
+The verified tier records the open target set as option C (\S\ref{sec:safety}).
+% verified 层级将开放目标集合记录为选项 C（\S\ref{sec:safety}）。
 
 \paragraph{Globals and per-CPU data.}
 % 全局变量与 per-CPU 数据。
-Globals are accessed in place through typed pointers, as the native code accesses them.
-% 全局变量通过带类型的指针原地访问，和原生代码的访问方式一样。
-Copies of globals lose aliasing, and locks and list links lose their meaning when copied, so every version uses the one instance in kernel memory.
-% 全局变量的副本会丢失别名关系，锁和链表指针一旦被复制就失去意义，所以每个版本都使用内核内存中的同一个实例。
-Per-CPU accesses use an existing KOperation, or stock BPF's per-CPU path inlined by the JIT to the same \texttt{\%gs}-relative computation, or else stay native bytes.
-% per-CPU 访问要么使用已有的 KOperation，要么使用标准 BPF 的 per-CPU 路径（JIT 会把它内联成同样基于 \texttt{\%gs} 的计算），否则保持为原生字节。
+Versions access globals in place through typed pointers, preserving the native code's aliases, locks and list links.
+% 各版本通过带类型指针原地访问全局变量，保留原生代码的别名关系、锁和链表链接。
+Keeping one instance in kernel memory preserves those relationships across versions.
+% 在内核内存中保留同一个实例，使这些关系跨版本保持一致。
+Per-CPU accesses use an existing KOperation or the stock BPF per-CPU path, which the JIT inlines as the same \texttt{\%gs}-relative computation, and otherwise retain native bytes.
+% per-CPU 访问使用已有 KOperation，或使用由 JIT 内联为相同 \texttt{\%gs} 相对计算的标准 BPF per-CPU 路径，其余情况保留原生字节。
 
 \paragraph{Early boot and constants.}
 % 早期启动与常量。
-Early C runs before virtual mappings exist.
-% 早期的 C 代码在虚拟映射建立之前运行。
-The packager records the source module's position-independence, and the JIT then emits RIP-relative address loads for those functions.
-% 打包器记录源模块是否位置无关，JIT 随后为这些函数生成基于 RIP 的地址加载。
-The packager places source constants whose addresses may be copied in private pools, each with a native copy of its data.
-% 打包器把地址可能被复制的源码常量放进私有池，每个都附带一份原生数据副本。
-A BPF object stays byte-for-byte unchanged by this linking, which keeps the verifier's input and the shipped code identical.
-% 这种链接不改变 BPF 对象的任何一个字节，从而保证 verifier 的输入与最终交付的代码完全一致。
+Early C executes before virtual mappings exist, so the packager records source-module position independence and the JIT emits RIP-relative address loads for those functions.
+% 早期 C 代码在虚拟映射建立前执行，因此打包器记录源模块的位置无关性，JIT 为这些函数生成 RIP 相对地址加载。
+Source constants whose addresses may be copied go into private pools with native copies of their data.
+% 地址可能被复制的源码常量进入私有池，并附带其数据的原生副本。
+Linking preserves the BPF object's bytes, keeping the verifier input identical to the shipped object.
+% 链接保留 BPF 对象的字节，使 verifier 的输入与交付对象保持一致。
 
-\paragraph{Every outcome is recorded.}
-% 每个结果都有记录。
-A failure before backend emission is a pipeline bug and is repaired in the compiler, and the native tier holds only forms the backend or JIT lacks.
-% 后端生成之前的失败属于流水线缺陷，在编译器中修复；native 层级只容纳后端或 JIT 缺少的形式。
-On every configuration this leaves one native C body (\RoneNative{} on the minimal configuration, \RfourNative{} on the isolation configuration).
-% 在每个配置上，这样只剩一个原生 C 函数体（最小配置为 \RoneNative{} 个，隔离配置为 \RfourNative{} 个）。
+\paragraph{Recorded outcomes.}
+% 结果记录。
+Failures before backend emission identify compiler-pipeline bugs to repair, while the native tier records forms the backend or JIT lacks.
+% 后端生成之前的失败指向需要修复的编译流水线缺陷，native 层级则记录后端或 JIT 缺少的形式。
+Each configuration retains one native C body, with \RoneNative{} on the minimal configuration and \RfourNative{} on the isolation configuration.
+% 每种配置保留一个原生 C 函数体，最小配置为 \RoneNative{} 个，隔离配置为 \RfourNative{} 个。

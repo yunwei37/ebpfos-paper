@@ -1,11 +1,13 @@
 \section{Conclusion}
 % 结论
 \label{sec:conclusion}
-An existing monolithic kernel can become a dynamically composable operating system by compiling its own source.
-% 一个现有的整体内核通过编译自己的源码，就能变成动态可组合的操作系统。
-Compiled from its own C source to eBPF, Linux boots with all of its C functions but one running as eBPF, and every file system, driver, policy and system call becomes a component that is replaced while applications keep running, for the scope that chose it.
-% 从自身的 C 源码编译成 eBPF 后，Linux 启动时除一个之外的所有 C 函数都以 eBPF 运行，每个文件系统、驱动、策略和系统调用都成为可以在应用持续运行时、为选择它的作用域替换的组件。
-A mathematical model mechanized in Lean proves four guarantees for these replacements, and Linux serves as the bootloader of a kernel built anew underneath the running applications.
-% 一个在 Lean 中机械化的数学模型证明了这些替换的四条保证，Linux 则成为启动加载器，在运行中的应用之下启动出一个重新构建的内核。
-The kernel underneath each application can now evolve into the form that serves it.
-% 每个应用之下的内核，从此可以演化成最适合它的形态。
+Compiling a monolithic kernel's own source can make the operating system dynamically composable.
+% 编译整体内核自身的源码，可以使操作系统具备动态可组合性。
+\sys{} boots Linux with all C functions but one running as eBPF and demonstrates scoped replacement of whole upstream file-system and driver components while applications continue to run.
+% \sys{} 启动的 Linux 中，除一个之外的全部 C 函数以 eBPF 运行，并展示了应用持续运行期间按作用域替换完整上游文件系统和驱动组件。
+A Lean model proves four guarantees under component contracts, providing a mathematical basis for versions to coexist over shared kernel objects.
+% Lean 模型在组件契约下证明四条保证，为多个版本在共享内核对象上共存提供数学基础。
+These mechanisms open a path for Linux to become the bootloader of a kernel rebuilt from scratch.
+% 这些机制开辟了一条路径，使 Linux 有望成为从零重建的内核的启动加载器。
+Along that path, new file systems, drivers, policies and system calls would replace components as applications run and the kernel evolves toward their needs.
+% 沿着这一路径，全新的文件系统、驱动、策略和系统调用有望在应用持续运行时逐个替换组件，使内核向应用所需的形态演进。

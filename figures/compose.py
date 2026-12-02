@@ -35,13 +35,13 @@ def panel(ax, data, ylabel, title):
         ax.spines[side].set_visible(False)
     ax.tick_params(axis="both", length=2, width=0.5)
 
-fig, (a1, a2) = plt.subplots(1, 2, figsize=(3.33, 1.4), gridspec_kw={"width_ratios": [2, 1.0]})
+fig, (a1, a2) = plt.subplots(1, 2, figsize=(3.33, 1.5), gridspec_kw={"width_ratios": [2, 1.0]})
 panel(a1, EXT4, "throughput / original", "(a) upstream ext4")
 a1.set_ylim(0.8, 1.12)
 panel(a2, ALLOC, "time / original", "(b) allocator")
 a2.set_ylim(0.6, 1.05)
 handles, labels = a1.get_legend_handles_labels()
-fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False, fontsize=6, bbox_to_anchor=(0.5, -0.01),
+fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False, fontsize=7, bbox_to_anchor=(0.5, -0.01),
            handlelength=0.9, columnspacing=0.7, handletextpad=0.4)
 fig.tight_layout(rect=(0, 0.09, 1, 1), w_pad=0.6)
 fig.savefig(HERE / "compose.pdf")

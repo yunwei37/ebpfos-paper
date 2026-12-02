@@ -2,111 +2,105 @@
 % 共享对象上的作用域代码
 \label{sec:scope}
 
-Once kernel functions are eBPF programs, a new version of one is a new program.
-% 一旦内核函数都是 eBPF 程序，它的一个新版本就是一个新程序。
-The question becomes how to run several at once while calls keep their speed and the objects they share stay intact.
-% 问题就变成：如何同时运行多个版本，同时让调用保持原有速度、让它们共享的对象保持完好。
+Compiling functions to eBPF makes each new implementation a loadable program.
+% 将函数编译为 eBPF，使每个新实现成为可加载程序。
+Scoped composition must connect these programs while preserving call paths and the objects that versions share.
+% 按作用域组合需要将这些程序连接起来，同时保留调用路径及各版本共享的对象。
 
 \paragraph{Versions and components.}
 % 版本与组件。
-A \emph{component} is the unit of replacement: a patchable function together with the inline, \texttt{noinstr} and unpatchable functions it holds as private members.
-% \emph{组件}是替换的单位：一个可打补丁的函数，加上它作为私有成员持有的内联函数、\texttt{noinstr} 函数和不可打补丁的函数。
-\texttt{BPF\_PROG\_LOAD} loads a version of a function and returns its program file descriptor, and the running image checks and compiles the program with the verifier and JIT that built the image (\S\ref{sec:aot}).
-% \texttt{BPF\_PROG\_LOAD} 加载函数的一个版本并返回它的程序文件描述符，运行中的镜像用构建它时所用的同一个 verifier 和 JIT 检查并编译这个程序（\S\ref{sec:aot}）。
-Components are computed from the image, and they are named groups for publication, while functions and types remain the units of verification and data versioning.
-% 组件由镜像计算得出，是用于发布的命名分组；验证和数据版本化的单位仍然是函数和类型。
-Replacing a member that several components share publishes all of them in one transaction, so the grouping decides which functions are replaced together.
-% 替换被多个组件共享的成员时，这些组件在一次事务中一起发布，所以分组决定的是哪些函数一起被替换。
+A \emph{component} combines a patchable function with its private inline, \texttt{noinstr} and unpatchable members as the unit of replacement.
+% \emph{组件}以可修补函数及其私有的内联、\texttt{noinstr} 和不可修补成员为替换单位。
+\texttt{BPF\_PROG\_LOAD} loads a function version and returns its program file descriptor, using the running image's verifier and JIT to check and compile it (\S\ref{sec:aot}).
+% \texttt{BPF\_PROG\_LOAD} 加载函数版本并返回其程序文件描述符，使用运行中镜像的 verifier 和 JIT 进行检查与编译（\S\ref{sec:aot}）。
+The image determines named component groups for publication, while functions and types remain the units of verification and data versioning.
+% 镜像确定用于发布的具名组件分组，函数和类型仍分别作为验证及数据版本管理的单位。
+A member shared by several components brings those components into one publication transaction, preserving their replacement grouping.
+% 由多个组件共享的成员会将这些组件纳入同一发布事务，以保持其共同替换关系。
 
-\paragraph{Replacing in place.}
-% 原地替换。
-We add one BPF link type, \emph{entry replacement}.
-% 我们新增了一种 BPF link 类型：\emph{入口替换}。
-\texttt{BPF\_LINK\_CREATE} takes target functions by BTF ID and program file descriptors, and one link may cover many targets in one transaction.
-% \texttt{BPF\_LINK\_CREATE} 以 BTF ID 指定目标函数，并接收程序文件描述符；一个 link 可以在一次事务中覆盖多个目标。
-\texttt{BPF\_LINK\_UPDATE} swaps every target atomically, and closing the last reference rolls every target back to its body before the link.
-% \texttt{BPF\_LINK\_UPDATE} 原子地替换所有目标；关闭最后一个引用则把每个目标恢复为建立 link 之前的函数体。
+\paragraph{Entry replacement.}
+% 入口替换。
+An \emph{entry-replacement} BPF link connects loaded programs to the functions they replace.
+% \emph{入口替换} BPF link 将已加载程序连接到其替换的函数。
+\texttt{BPF\_LINK\_CREATE} names target functions by BTF ID and versions by program file descriptor, grouping multiple targets in one transaction.
+% \texttt{BPF\_LINK\_CREATE} 通过 BTF ID 指定目标函数，通过程序文件描述符指定版本，并将多个目标组合进同一事务。
+\texttt{BPF\_LINK\_UPDATE} atomically swaps those targets, and releasing the last link reference restores their pre-link bodies.
+% \texttt{BPF\_LINK\_UPDATE} 原子交换这些目标，释放 link 的最后一个引用则恢复链接前的函数体。
 
-A transaction first prepares by resolving each target's native entry and each program's callable address and, for an entry that lacks patch padding, collecting the direct call sites to rewrite.
-% 一次事务首先做准备，解析每个目标的原生入口和每个程序的可调用地址，并对没有补丁填充的入口收集需要改写的直接调用点。
-Verifier acceptance decides the verified tier, the publisher's policy decides which verified or trusted programs may load (\S\ref{sec:safety}), and the link publishes programs that are already loaded.
-% verifier 是否接受决定 verified 层级，发布者的策略决定哪些 verified 或 trusted 程序可以加载（\S\ref{sec:safety}），link 发布的是已经加载的程序。
-The transaction then applies one batched text update through the x86 text patcher, which has one visibility point.
-% 随后事务通过 x86 代码补丁器做一次批量的代码更新，这次更新只有一个可见时刻。
-A failed preparation or update restores the previous generation.
-% 准备或更新失败会恢复上一代。
-An old program stays loaded while a stack frame, queued work or a stored callback address still refers to it, and a stack check establishes when every frame has left it.
-% 只要还有栈帧、排队的工作或已保存的回调地址引用某个旧程序，它就保持加载；栈检查确认所有栈帧何时都已离开它。
-A linked function costs one direct jump at its entry, where livepatch redirects through an ftrace handler that selects the implementation~\cite{livepatch}.
-% 被链接的函数在入口处多一次直接跳转，而 livepatch 是经由一个选择实现的 ftrace 处理函数进行重定向~\cite{livepatch}。
+Preparation resolves native entries and callable program addresses and collects direct call sites for entries that lack patch padding.
+% 准备阶段解析原生入口和程序的可调用地址，并为缺少补丁填充空间的入口收集直接调用位置。
+Verifier acceptance determines the verified tier, publisher policy selects admissible verified or trusted programs, and publication operates on already loaded programs (\S\ref{sec:safety}).
+% verifier 的接受结果决定 verified 层级，发布策略选择可准入的 verified 或 trusted 程序，发布操作则作用于已加载程序（\S\ref{sec:safety}）。
+The x86 text patcher applies the transaction as one batched update with a single visibility point, restoring the previous generation if preparation or update fails.
+% x86 代码修补器将事务作为具有单一可见时刻的批量更新执行；准备或更新失败时，恢复上一代。
+Old programs remain loaded while stack frames, queued work or stored callback addresses refer to them, with stack checks establishing when all frames have left.
+% 只要栈帧、排队工作或保存的回调地址仍引用旧程序，旧程序就保持加载状态，栈检查用于确定所有栈帧何时离开。
+A linked entry adds one direct jump, while livepatch redirects through an ftrace handler that selects an implementation~\cite{livepatch}.
+% 链接后的入口增加一次直接跳转，livepatch 则通过选择实现的 ftrace 处理器重定向~\cite{livepatch}。
 
-\paragraph{Choosing per scope.}
-% 按作用域选择。
-A loaded version starts unbound.
-% 加载后的版本起初未绑定。
-A \emph{binding rule}, itself a verified eBPF program, maps an operation's context (task, cgroup, process subtree, network namespace, object or sampling) to a version configuration, one version for each component.
-% \emph{绑定规则}本身是一个经过验证的 eBPF 程序，它把一个操作的上下文（任务、cgroup、进程子树、网络命名空间、对象或采样）映射到一个版本配置，即每个组件各取一个版本。
-Binding points are derived from BTF automatically: every function entry, every function-pointer and operations-table field, including system-call entry and deferred-work pointers.
-% 绑定点从 BTF 自动推导：每个函数入口、每个函数指针字段和操作表字段，包括系统调用入口和延迟工作的指针。
+\paragraph{Scope selection.}
+% 作用域选择。
+Loaded versions become active through a \emph{binding rule}, a verified eBPF program mapping operation context to one version per component.
+% 已加载版本通过\emph{绑定规则}生效；绑定规则是经过验证的 eBPF 程序，将操作上下文映射为每个组件的一个版本。
+The context can identify a task, cgroup, process subtree, network namespace, object or sample.
+% 上下文可以标识任务、cgroup、进程子树、网络 namespace、对象或采样结果。
+BTF automatically supplies binding points at function entries and function-pointer or operations-table fields, including system-call entry and deferred-work pointers.
+% BTF 自动从函数入口、函数指针和操作表字段导出绑定点，覆盖系统调用入口及延后工作指针。
 
-Resolution is late and happens once.
-% 解析是延迟的，并且只做一次。
-At the first use of a binding point after a rule change, a resolver runs the rule and caches the result.
-% 规则改变之后第一次用到某个绑定点时，解析器运行规则并缓存结果。
-By default the result goes in the scope's \emph{kernel view}, a kernel mapping that differs from others only in the text pages holding selected versions, and switching tasks switches the mapping.
-% 默认情况下结果放进该作用域的\emph{内核视图}：一个只在存放所选版本的代码页上与其他映射不同的内核映射；切换任务就切换映射。
-Where Linux already dispatches through a pointer, the result can also go in that pointer: an object's operations table, generated from the Linux structure's BTF, is cached in the object, so tasks sharing an inode through different \texttt{struct file} handles can run different methods.
-% 在 Linux 本来就通过指针分派的地方，结果也可以放进那个指针：对象的操作表根据 Linux 结构体的 BTF 生成并缓存在对象中，于是通过不同 \texttt{struct file} 句柄共享同一 inode 的任务可以运行不同的方法。
-Later calls go directly to the resolved code, and calls inside a view are the direct calls bound when the view was published.
-% 之后的调用直接进入解析出的代码，视图内的调用就是视图发布时绑定好的直接调用。
-Changing a rule advances its epoch, and cached choices fall back to the resolver at quiescent points.
-% 修改规则会推进它的 epoch，已缓存的选择在静止点回退到解析器。
+Resolution happens at first use after a rule change and caches the rule's choice.
+% 规则变更后的首次使用触发解析，并缓存规则的选择。
+The default cache is the scope's \emph{kernel view}, a kernel mapping whose differing text pages hold selected versions and which changes on a task switch.
+% 默认缓存为作用域的\emph{内核视图}，即通过不同代码页容纳所选版本、并随任务切换而切换的内核映射。
+For Linux pointer dispatch, the selected target can reside in an object's operations table generated from its structure's BTF and cached in the object.
+% 对于 Linux 的指针分派，选定目标还可存入根据结构体 BTF 生成、并缓存在对象中的操作表。
+Different \texttt{struct file} handles sharing an inode can thus select different methods.
+% 因此，共享同一 inode 的不同 \texttt{struct file} 句柄可以选择不同方法。
+Subsequent calls reach resolved code directly, including the direct calls bound inside a view at publication.
+% 后续调用直接到达已解析代码，包括视图发布时绑定的内部直接调用。
+A rule update advances its epoch, returning cached choices to the resolver at quiescent points.
+% 规则更新推进 epoch，使缓存选择在静止点重新进入解析器。
 
-\paragraph{One logical operation, one configuration.}
-% 一个逻辑操作，一组配置。
-Running two versions at once is safe to reason about only if each operation sees a consistent set.
-% 只有每个操作都看到一致的版本组合，同时运行两个版本才能被可靠地推理。
-A logical operation is a system call, an operations-table call on an object, or an interrupt handler, together with the work it queues.
-% 一个逻辑操作是一次系统调用、对某个对象的一次操作表调用或一个中断处理程序，加上它排队的工作。
-It resolves once, at its outermost binding point.
-% 它只在最外层绑定点解析一次。
-Inner binding points inherit that decision, and queued work (timers, work items, wait entries) carries the decision of the operation that queued it.
-% 内层绑定点沿用这个决定，排队的工作（定时器、工作项、等待项）携带排队它的那个操作的决定。
-Work that starts outside any operation is resolved from its own context.
-% 在任何操作之外开始的工作，按它自己的上下文解析。
+\paragraph{Operation consistency.}
+% 操作一致性。
+Each logical operation pins one configuration so that its calls observe a consistent set of versions.
+% 每个逻辑操作固定一个配置，使其调用观察一致的版本集合。
+A logical operation consists of a system call, an object operations-table call or an interrupt handler, together with the work it queues.
+% 逻辑操作由系统调用、对象操作表调用或中断处理器及其排队工作组成。
+The outermost binding point resolves the configuration, which inner binding points and queued timers, work items and wait entries inherit.
+% 最外层绑定点解析配置，内部绑定点及排队的定时器、工作项和等待项继承这一配置。
+Work initiated outside an operation resolves versions from its own context.
+% 在操作之外发起的工作依据自身上下文解析版本。
 
 \paragraph{Shared objects.}
 % 共享对象。
-Data stays in one memory.
-% 数据留在同一块内存中。
-A version reads and writes the same \texttt{task\_struct}, \texttt{inode} and \texttt{sock} as every other version, which is what makes the design possible and the reasoning hard.
-% 一个版本读写的 \texttt{task\_struct}、\texttt{inode} 和 \texttt{sock} 与其他所有版本相同，这正是这一设计得以成立、推理又变得困难的原因。
-Versions differ at one of three levels, each with its own condition:
-% 版本之间的差异分三个层次，各有各的条件：
+Versions directly read and write common objects, including \texttt{task\_struct}, \texttt{inode} and \texttt{sock}, in one memory.
+% 各版本在同一内存中直接读写共同的对象，包括 \texttt{task\_struct}、\texttt{inode} 和 \texttt{sock}。
+This sharing enables composition over existing Linux state and sets the conditions for three forms of version differences.
+% 这种共享使现有 Linux 状态之上的组合成为可能，也规定了三类版本差异的成立条件。
 \begin{enumerate}
 \setlength{\itemsep}{0pt}
-\item \emph{Same source, specialized.} Compiler transformations preserve semantics under recorded assumptions, so the variant can run beside other versions on shared objects; when an assumption changes, \sys{} retires the variant.
-% \emph{同一源码的特化。}编译器变换在记录下的假设下保持语义，所以该变体可以在共享对象上与其他版本并行运行；假设一旦改变，\sys{} 就回收该变体。
-\item \emph{Different implementation of objects private to a view.} Ownership and reachability analysis shows that the objects stay within the view, so the layout may differ.
-% \emph{对视图私有对象的不同实现。}所有权和可达性分析表明这些对象不会离开视图，所以布局可以不同。
-\item \emph{Shared global state}, such as run queues or the page allocator. Two implementations would interleave on the same objects, so by default such components have one implementation, switched for everyone; a per-view difference requires a proof that both keep layout, lock protocol and invariants.
-% \emph{共享的全局状态}，例如运行队列或页分配器。两种实现会在同一批对象上交错执行，因此这类组件默认只有一种实现，对所有人一起切换；若要按视图不同，需要证明两者保持相同的布局、加锁协议和不变式。
+\item \emph{Specialization of the same source.} Compiler transformations preserve semantics under recorded assumptions, allowing variants to share objects, and \sys{} retires a variant when its assumptions change.
+% \emph{相同源码的特化。}编译变换在记录的假设下保持语义，使变体能够共享对象；假设改变时，\sys{} 回收相应变体。
+\item \emph{Implementations over view-private objects.} An alternative layout requires ownership and reachability analysis establishing that objects stay within the view.
+% \emph{作用于视图私有对象的实现。}采用不同布局需要通过所有权和可达性分析，确定对象保留在视图内部。
+\item \emph{Implementations over shared global state.} Components such as run queues and the page allocator use one implementation switched for everyone by default, and per-view implementations require proof that they preserve layouts, lock protocols and invariants while interleaving on shared objects.
+% \emph{作用于共享全局状态的实现。}运行队列和页分配器等组件默认使用面向所有作用域共同切换的单一实现；按视图区分实现则需要证明，它们在共享对象上交错执行时保持布局、锁协议和不变式。
 \end{enumerate}
 
-A type's version is its BTF layout, and each shared type has one live layout.
-% 类型的版本就是它的 BTF 布局，每个共享类型只有一个生效的布局。
-A version that keeps every layout needs no object migration, and every version in our evaluation keeps every layout, with its code, dispatch and publication costs measured in \S\ref{sec:eval-perf}.
-% 保持所有布局的版本不需要迁移对象，我们评估中的每个版本都保持了所有布局，它的代码、分派和发布开销在 \S\ref{sec:eval-perf} 中测量。
-For a version that needs a layout change, the design relocates its field accesses to the live layout with CO-RE when the stored objects keep their meaning~\cite{bpfreloc}, keeps added fields in a side table keyed by the object, or runs a migration epoch that quiesces, migrates and republishes together.
-% 对需要改变布局的版本，设计上在已存对象含义不变时用 CO-RE 把它的字段访问重定位到生效的布局~\cite{bpfreloc}，或把新增字段放进以对象为键的旁表，或运行一个迁移 epoch，把静止、迁移和重新发布一起完成。
+BTF layout defines a type's version, and each shared type has one live layout.
+% BTF 布局定义类型的版本，每个共享类型具有一个当前布局。
+All evaluated versions retain these layouts and therefore use objects in place, with code, dispatch and publication costs measured in \S\ref{sec:eval-perf}.
+% 所有已评估版本保留这些布局，因此可以原地使用对象，其代码、分派和发布开销见 \S\ref{sec:eval-perf}。
+For layout changes, the design calls for relocating field accesses to the live layout with CO-RE when object meaning is preserved~\cite{bpfreloc}, storing added fields in an object-keyed side table, or quiescing, migrating and republishing in one migration epoch.
+% 对于布局变化，设计要求在保持对象含义时通过 CO-RE 将字段访问重定位至当前布局~\cite{bpfreloc}，以对象为键在旁表中存放新增字段，或在同一迁移 epoch 内完成静止、迁移和重新发布。
 
-\paragraph{What it costs.}
-% 开销在哪里。
-By construction, an ordinary direct call inside a view is the same direct call as before, operations-table dispatch is already indirect in Linux, and each operation pins one configuration from a cache that the resolver refills only when the rule's epoch advances.
-% 按构造，视图内的普通直接调用与以前是同一个直接调用，操作表分派在 Linux 中本来就是间接的，每个操作从缓存中固定一个配置，解析器只在规则的 epoch 推进后重新填充缓存。
-The costs that remain are a mapping switch between views, memory for differing text, and the code quality of eBPF-compiled bodies (\S\ref{sec:eval-perf}).
-% 剩下的开销是视图之间的映射切换、不同代码所占的内存，以及 eBPF 编译出的函数体的代码质量（\S\ref{sec:eval-perf}）。
-System calls are the one indirect step on ordinary paths, since Linux 7.1 dispatches them through a switch of direct calls and \sys{} replaces that with an indirect call through a per-task table, built on a new task's first system call.
-% 系统调用是普通路径上唯一的间接步骤，因为 Linux 7.1 通过一组直接调用的 switch 分派它们，而 \sys{} 把它换成了通过每任务表的一次间接调用，这张表在新任务第一次系统调用时建立。
-Disassembly of the final isolation image confirms direct calls on the sampled ordinary paths, with \texttt{ext4\_file\_write\_iter} containing \DisasmExtCalls{} direct calls and \texttt{tcp\_sendmsg} containing \DisasmTcpCalls{}.
-% 对最终隔离镜像的反汇编确认，抽样的普通路径上存在直接调用，\texttt{ext4\_file\_write\_iter} 含 \DisasmExtCalls{} 个直接调用，\texttt{tcp\_sendmsg} 含 \DisasmTcpCalls{} 个。
+\paragraph{Call-path costs.}
+% 调用路径开销。
+An ordinary direct call inside a view remains direct, operations-table calls retain Linux's existing indirection, and each operation pins a cached configuration refreshed after an epoch advance.
+% 视图内的普通直接调用仍然直接执行，操作表调用保留 Linux 已有的间接分派，每个操作固定一个在 epoch 推进后刷新的缓存配置。
+Composition adds mapping switches between views and memory for differing text, alongside the code-generation cost of eBPF bodies (\S\ref{sec:eval-perf}).
+% 组合引入视图之间的映射切换及不同代码页所需内存，此外还存在 eBPF 函数体的代码生成开销（\S\ref{sec:eval-perf}）。
+System calls add an indirect step because Linux 7.1 uses a switch of direct calls and \sys{} dispatches through a per-task table built on the task's first system call.
+% 系统调用增加一次间接调用，因为 Linux 7.1 使用直接调用构成的 switch，而 \sys{} 通过任务首次系统调用时建立的每任务表进行分派。
+Final isolation-image disassembly confirms direct calls on the sampled ordinary paths, with \DisasmExtCalls{} in \texttt{ext4\_file\_write\_iter} and \DisasmTcpCalls{} in \texttt{tcp\_sendmsg}.
+% 最终隔离镜像的反汇编确认了所采样普通路径上的直接调用，\texttt{ext4\_file\_write\_iter} 中有 \DisasmExtCalls{} 个，\texttt{tcp\_sendmsg} 中有 \DisasmTcpCalls{} 个。

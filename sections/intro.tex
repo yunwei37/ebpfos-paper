@@ -35,96 +35,97 @@
 % notes
 \node[anchor=north,align=center,font=\scriptsize] at (74,-35.5) {build time: Linux C $\rightarrow$ eBPF, verifier + JIT, linked into the boot image \quad $\bullet$ \quad run time: publish / roll back a version for one scope while applications run};
 \end{tikzpicture}
-\caption{The idea. In Linux today (left), the file system, driver, scheduler and system calls of the image each have one version that every application shares. In \sys{} (right), the same running kernel lets a cgroup, a process tree and a container each select their own versions of the components (colour and label mark the version; v1 is the original), while all versions work on the same shared kernel objects.}
-% 图注：思路。今天的 Linux（左）中，镜像的文件系统、驱动、调度器和系统调用各只有一个版本，所有应用共用。在 \sys{}（右）中，同一个运行中的内核让 cgroup、进程树和容器各自选择组件的版本（颜色和标签标出版本；v1 为原版本），而所有版本都在同样的共享内核对象上工作。
+\caption{Conventional Linux shares one version of the image's file system, driver, scheduler and system calls across applications (left).
+% 图注：常规 Linux 中，各应用共享镜像内文件系统、驱动、调度器和系统调用的同一版本（左）。
+In \sys{}, cgroups, process trees and containers select component versions within the same running kernel, and versions operate on common kernel objects (right).
+% 在 \sys{} 中，cgroup、进程树和容器在同一运行中内核里选择组件版本，各版本操作共同的内核对象（右）。
+Colours and labels identify versions, with v1 denoting the original.}
+% 颜色和标签标识版本，v1 表示原始版本。
 \label{fig:idea}
 \end{figure*}
 
-Software above the operating system is built from parts that are composed and replaced while it runs.
-% 操作系统之上的软件由可以在运行中组合和替换的部分构成。
-Services roll forward one at a time, language runtimes swap modules in running programs, and the WebAssembly component model composes typed components that each own their memory~\cite{wasmcm}.
-% 服务一个一个地向前升级，语言运行时在运行中的程序里替换模块，WebAssembly 组件模型把各自拥有内存的带类型组件组合在一起~\cite{wasmcm}。
-The kernel beneath them is the exception.
-% 它们下面的内核是例外。
-On a Linux machine, a database, a real-time control loop, a build farm and an untrusted container all run on one kernel, and that kernel is one program: its file systems, drivers, scheduling policies and system calls are bound into one image at build time, with one version of each for every process.
-% 在一台 Linux 机器上，数据库、实时控制环、编译集群和不受信任的容器都运行在同一个内核上，而这个内核是一个整体程序：它的文件系统、驱动、调度策略和系统调用在构建时被绑定进同一个镜像，每个进程都用同一个版本。
+Operating systems support services whose software evolves during execution.
+% 操作系统支撑着在执行期间持续演进的软件服务。
+Services roll forward independently, language runtimes replace modules in running programs, and the WebAssembly component model composes typed components with memory of their own~\cite{wasmcm}.
+% 服务独立升级，语言运行时替换运行中程序的模块，WebAssembly 组件模型则组合各自拥有内存的带类型组件~\cite{wasmcm}。
+These mechanisms let software change the implementation beneath an interface while its clients continue to run.
+% 这些机制使软件能够在客户端持续运行时，改变接口背后的实现。
 
-Kernel code changes today in three ways, and each keeps the kernel one program.
-% 今天的内核代码有三种改变方式，每一种都让内核仍然是一个整体程序。
-A new kernel needs a reboot that stops every service.
-% 换新内核需要重启，所有服务都要停下。
-A live patch replaces a function for every task once its transition completes~\cite{livepatch,ksplice}.
-% 热补丁在过渡完成后为每个任务替换一个函数~\cite{livepatch,ksplice}。
-An extension runs at a hook the kernel's developers prepared: eBPF has made the kernel a host for safe extensions, and each new interface, from struct\_ops to \texttt{sched\_ext}, opens one more decision of one subsystem, one hook at a time~\cite{tcpstructops,schedext}.
-% 扩展运行在内核开发者预先准备的钩子上：eBPF 让内核成为安全扩展的宿主，而从 struct\_ops 到 \texttt{sched\_ext}，每个新接口一次只开放一个子系统的一个决策~\cite{tcpstructops,schedext}。
-A file system, a driver or a system call outside those hooks keeps one implementation for the whole machine, and applications with different needs share it.
-% 不在这些钩子上的文件系统、驱动或系统调用，在整台机器上只有一个实现，需求不同的应用只能共用它。
+The kernel gives applications a machine-wide implementation of the services they depend on.
+% 内核向应用提供其所依赖服务的整机共用实现。
+A database, a real-time control loop, a build farm and an untrusted container share the file systems, drivers, scheduling policies and system calls bound into the Linux image.
+% 数据库、实时控制环、编译集群和不受信任的容器，共享绑定在 Linux 镜像中的文件系统、驱动、调度策略和系统调用。
+An implementation that serves one workload can impose costs on another, making kernel evolution a question of which implementation each application runs.
+% 适合一种负载的实现可能给另一种负载带来开销，因此，内核演化需要回答每个应用运行哪一种实现。
 
-We ask whether the whole operating system can become dynamically composable: every file system, driver, policy and system call a component that can be replaced while applications keep running, chosen per application, so that the kernel evolves underneath its applications into the form each of them needs.
-% 我们追问：整个操作系统能否变成动态可组合的，每个文件系统、驱动、策略和系统调用都是可以在应用持续运行时替换、按应用选择的组件，使内核在应用之下演化成每个应用需要的形态。
-Figure~\ref{fig:idea} contrasts the kernel of today with the one we build.
-% 图~\ref{fig:idea} 对比了今天的内核和我们构建的内核。
-Earlier work reaches part of this, and each part fixes in advance where change can happen or rebuilds the kernel.
-% 已有工作做到了其中一部分，而每一部分要么预先固定在哪里可以改变，要么要重建内核。
-Extensible kernels admit new code at interfaces their designers declared, microkernels and component systems replace a service as a unit behind an address-space or language boundary, and live-update systems move an instance to its next version~\cite{spin,vino,exokernel,minix3,genode,sel4,singularity,redleaf,theseus,k42,proteos,dynamos} (\S\ref{sec:related}).
-% 可扩展内核在设计者声明的接口上接纳新代码，微内核和组件系统在地址空间或语言边界之后把一个服务整体替换，热更新系统把一个实例迁到下一个版本~\cite{spin,vino,exokernel,minix3,genode,sel4,singularity,redleaf,theseus,k42,proteos,dynamos}（\S\ref{sec:related}）。
+The unit of code change determines where that choice is available.
+% 代码变更的单位决定了这种选择可以发生在哪里。
+A new kernel changes the image through a reboot, a live patch replaces a function for every task after its transition~\cite{livepatch,ksplice}, and an extension supplies code at a hook prepared by the kernel's developers.
+% 新内核通过重启更换镜像，热补丁在过渡完成后为所有任务替换函数~\cite{livepatch,ksplice}，扩展则在内核开发者预先准备的钩子处提供代码。
+For eBPF, interfaces such as struct\_ops and \texttt{sched\_ext} make individual subsystem decisions programmable~\cite{tcpstructops,schedext}.
+% 对于 eBPF，struct\_ops 和 \texttt{sched\_ext} 等接口使各个子系统的特定决策可以编程~\cite{tcpstructops,schedext}。
 
-Our observation is that Linux already carries the machinery to admit kernel code it did not ship: the eBPF verifier, a JIT, and a loader that links checked code into the running kernel and replaces it atomically.
-% 我们的观察是：Linux 已经具备接纳它自己未发布的内核代码的机制，包括 eBPF verifier、JIT，以及把检查过的代码链接进运行中的内核并原子替换的加载器。
-If the kernel's own C source is compiled to eBPF, every function of the kernel becomes code of that kind: checked by the kernel's verifier, linked like any other program, and replaceable in the running kernel for a chosen scope (a cgroup, a process tree, a container or a request).
-% 如果把内核自己的 C 源码编译成 eBPF，内核的每个函数都变成这样的代码：由内核的 verifier 检查，像其他程序一样链接，并可以在运行中的内核里为选定的作用域（cgroup、进程树、容器或请求）替换。
-The whole kernel then becomes the extension surface in one step, where a hook opens one decision of one subsystem at a time, and the existing monolith becomes the component system by compiling its own source.
-% 于是整个内核一步成为扩展面，而钩子一次只开放一个子系统的一个决策；现有的整体内核通过编译自己的源码成为组件系统。
-Carried through every component, Linux serves as the bootloader of a kernel built anew underneath the running applications (\S\ref{sec:limits}).
-% 把这一点推及每个组件，Linux 就成为启动加载器，在运行中的应用之下启动出一个重新构建的内核（\S\ref{sec:limits}）。
+Earlier systems place the boundary of change at declared extension interfaces, component services or instance updates.
+% 已有系统将变更边界设在声明的扩展接口、组件服务或实例更新处。
+Extensible kernels admit code at interfaces their designers select, microkernels and component systems replace services behind address-space or language boundaries, and live-update systems advance an instance to its next version~\cite{spin,vino,exokernel,minix3,genode,sel4,singularity,redleaf,theseus,k42,proteos,dynamos} (\S\ref{sec:related}).
+% 可扩展内核在设计者选定的接口接纳代码，微内核和组件系统在地址空间或语言边界之后替换服务，在线更新系统则将实例推进到下一版本~\cite{spin,vino,exokernel,minix3,genode,sel4,singularity,redleaf,theseus,k42,proteos,dynamos}（\S\ref{sec:related}）。
+Making the whole operating system composable calls for a boundary derived from its existing code, spanning file systems, drivers, policies and system calls.
+% 使整个操作系统可组合，需要从其现有代码中导出变更边界，覆盖文件系统、驱动、策略和系统调用。
 
-Realizing this raises three problems.
-% 实现这一点有三个问题。
-The first is \emph{automation}: Linux C was written for a C compiler, and it is full of inline assembly, per-CPU storage, indirect calls and idioms a verifier struggles to follow.
-% 第一是\emph{自动化}：Linux C 是为 C 编译器写的，充满内联汇编、per-CPU 存储、间接调用和 verifier 难以跟踪的写法。
-The second is \emph{many versions over shared objects}: different versions must operate on the same inode and the same socket at once, the setting that component models avoid by giving each component its own memory.
-% 第二是\emph{共享对象上的多个版本}：不同版本必须同时操作同一个 inode 和同一个 socket，而组件模型正是靠让每个组件拥有自己的内存来回避这种情况。
-The third is a \emph{model}: a kernel that mixes versions at run time needs a precise account of what each operation sees and when a change takes effect.
-% 第三是\emph{模型}：一个在运行中混合多个版本的内核，需要精确说明每个操作看到什么、改变何时生效。
-\sys{} answers each problem with one mechanism.
-% \sys{} 用一个机制回答一个问题。
-Generic compiler rules convert every instance of each Linux idiom, and each function lands in one of three tiers, which say how far it is checked, \tier{verified}, \tier{trusted} or \tier{native}, while the whole kernel keeps booting (\S\ref{sec:compile}).
-% 通用编译规则转换每种 Linux 写法的每个实例，每个函数落入 \tier{verified}、\tier{trusted} 或 \tier{native} 三个层级之一（层级说明它被检查到什么程度），而整个内核始终能启动（\S\ref{sec:compile}）。
-Ahead-of-time linking places the JIT output in the boot image, so ordinary calls stay direct calls (\S\ref{sec:aot}).
-% 提前链接把 JIT 输出放进启动镜像，所以普通调用仍是直接调用（\S\ref{sec:aot}）。
-A version configuration, one version per component, is resolved once at the outermost binding point of an operation such as a system call (the first place where the kernel can choose a version for it), and inner calls and deferred work inherit it (\S\ref{sec:scope}).
-% 版本配置（每个组件一个版本）在操作（例如一次系统调用）的最外层绑定点（内核第一次可以为它选择版本的地方）解析一次，内层调用和延后执行的工作继承它（\S\ref{sec:scope}）。
-A mathematical model of the running mixed-version system, mechanized in Lean, proves four guarantees, which carry to the implementation under stated component contracts (\S\ref{sec:safety}).
-% 一个关于运行中多版本系统的数学模型（在 Lean 中机械化）证明了四条保证，在声明的组件契约下它们对实现成立（\S\ref{sec:safety}）。
-Every operation, with the work it defers, runs under one version configuration, and each scope behaves as if it had its own system.
-% 每个操作及其延后的工作都在一个版本配置下运行，每个作用域的行为如同拥有自己的系统。
-A version affects other scopes only through declared shared data, and a change takes effect at one instant and rolls back to the previous code and bindings.
-% 一个版本只通过声明过的共享数据影响其他作用域；改变在一个瞬间生效，并能回滚到之前的代码和绑定。
+Our observation is that compiling the kernel's own source to eBPF makes the kernel itself the surface for composition.
+% 我们的观察是，将内核自身的源码编译为 eBPF，可以使内核本身成为组合的对象。
+Linux already has a verifier, a JIT and a loader for admitting and linking eBPF code, so its own functions can enter the same path and form replaceable components selected per application.
+% Linux 已有用于接纳和链接 eBPF 代码的 verifier、JIT 和加载器，因此其自身函数可以进入同一路径，组成按应用选择的可替换组件。
+Figure~\ref{fig:idea} illustrates how such components let the kernel evolve beneath running applications toward the form each application needs.
+% 图~\ref{fig:idea} 展示了这些组件如何使内核在应用持续运行时，向各个应用所需的形态演进。
+Extending this process across the components opens a path for Linux to become the bootloader of a kernel rebuilt from scratch beneath running applications (\S\ref{sec:limits}).
+% 将这一过程扩展到各个组件，开辟了使 Linux 成为启动加载器的路径，从而在应用持续运行时从零重建其下的内核（\S\ref{sec:limits}）。
+
+Realizing this principle requires handling Linux C, shared objects and concurrent version changes together.
+% 实现这一原则需要同时处理 Linux C、共享对象和并发版本变更。
+Linux C contains inline assembly, per-CPU storage, indirect calls and idioms that challenge the verifier, so compilation needs generic rules for these forms.
+% Linux C 包含内联汇编、per-CPU 存储、间接调用以及 verifier 难以分析的写法，因此编译需要针对这些形式的通用规则。
+Versions also operate on the same inode and socket, giving the model a different memory setting from component models in which each component owns its memory.
+% 各个版本还要操作同一个 inode 和 socket，因此模型所面对的内存环境有别于各组件独占内存的组件模型。
+The model must specify which versions an operation and its deferred work observe, how scopes interact through shared objects, and when publication takes effect.
+% 模型必须规定操作及其延后工作观察哪些版本、作用域如何通过共享对象交互，以及发布何时生效。
+
+We present \sys{}, which compiles the configured Linux kernel into eBPF components and publishes new versions per scope while applications run.
+% 我们提出 \sys{}，将配置后的 Linux 内核编译为 eBPF 组件，并在应用运行时按作用域发布新版本。
+Generic compiler rules handle each Linux idiom, and each function receives a \tier{verified}, \tier{trusted} or \tier{native} tier recording its verification and compilation outcome (\S\ref{sec:compile}).
+% 通用编译规则处理各类 Linux 写法，每个函数获得 \tier{verified}、\tier{trusted} 或 \tier{native} 层级，以记录验证与编译结果（\S\ref{sec:compile}）。
+Ahead-of-time linking places JIT output in the boot image and preserves ordinary direct calls (\S\ref{sec:aot}).
+% 提前链接将 JIT 输出放进启动镜像，并保留普通的直接调用（\S\ref{sec:aot}）。
+At run time, an operation such as a system call selects one version per component at its outermost binding point, and inner calls and deferred work inherit this version configuration (\S\ref{sec:scope}).
+% 在运行时，系统调用等操作在最外层绑定点为每个组件选择一个版本，内部调用和延后工作继承这一版本配置（\S\ref{sec:scope}）。
+A mathematical model mechanized in Lean proves four guarantees under stated component contracts (\S\ref{sec:safety}).
+% 在 Lean 中机械化的数学模型，在声明的组件契约下证明四条保证（\S\ref{sec:safety}）。
+Each operation and its deferred work use one configuration, and each scope behaves as its own system.
+% 每个操作及其延后工作使用同一配置，每个作用域表现为独立系统。
+Versions affect other scopes through declared shared data alone, and publication takes effect at one instant with rollback to the previous code and bindings.
+% 版本仅通过声明的共享数据影响其他作用域，发布在单一时刻生效并可回滚至先前代码和绑定。
 
 We evaluate \sys{} on Linux 7.1.8 in KVM with real applications.
-% 我们在 KVM 中用真实应用评估 Linux 7.1.8 上的 \sys{}。
-On the isolation configuration, \RfourRunning{} of \RfourDefinitions{} functions run as eBPF from boot and \RfourVerifiedShare{} verify, at \RealRedisGetCost{}--\RealNginxCost{} times the native build's cost (\S\ref{sec:eval-coverage}).
-% 在隔离配置上，\RfourDefinitions{} 个函数中有 \RfourRunning{} 个从启动起以 eBPF 运行，\RfourVerifiedShare{} 通过验证，开销是原生构建的 \RealRedisGetCost{}--\RealNginxCost{} 倍（\S\ref{sec:eval-coverage}）。
-Whole subsystems are replaced while applications keep running: the upstream ext4 file system and the virtio-net driver of Linux v7.2-rc1 each publish and restore in full under HTTP and Redis load (\S\ref{sec:eval-replace}).
-% 整个子系统在应用持续运行时被替换：上游 ext4 文件系统和 Linux v7.2-rc1 的 virtio-net 驱动，各自在 HTTP 和 Redis 负载下完整地发布并恢复（\S\ref{sec:eval-replace}）。
-Services on one machine run their own kernels at once.
-% 同一台机器上的服务同时运行各自的内核。
-With PostgreSQL, Redis and nginx running together, Redis SET records 4,800.8 requests per second when the upstream ext4 is published only to nginx, and less than the original when it is published to the whole machine (\S\ref{sec:eval-compose}).
-% PostgreSQL、Redis 和 nginx 一起运行时，上游 ext4 只发布给 nginx，Redis SET 记录到每秒 4,800.8 个请求；发布给整机时，则低于原版（\S\ref{sec:eval-compose}）。
-A kernel per application changes what applications get.
-% 每个应用有自己的内核，改变了应用能得到的东西。
-Fast paths scoped to one service, with every program verified, reach 14.0 times the native build's throughput for BIND, 11.6 times for Unbound and 11.0 times for Apache, and an agent that changes its own kernel shortens its LLVM build by \AgentLlvmGain{} (\S\ref{sec:eval-usecases}).
-% 只作用于一个服务、且所有程序都通过验证的快路径，让 BIND 的吞吐达到原生构建的 14.0 倍，Unbound 达到 11.6 倍，Apache 达到 11.0 倍；一个修改自己内核的 agent 使它的 LLVM 编译缩短 \AgentLlvmGain{}（\S\ref{sec:eval-usecases}）。
+% 我们在 KVM 中以真实应用评估 Linux 7.1.8 上的 \sys{}。
+On the isolation configuration, \RfourRunning{} of \RfourDefinitions{} functions run as eBPF from boot, \RfourVerifiedShare{} verify, and applications run at \RealRedisGetCost{}--\RealNginxCost{} times the native build's cost (\S\ref{sec:eval-coverage}).
+% 在隔离配置中，\RfourDefinitions{} 个函数中有 \RfourRunning{} 个从启动起以 eBPF 运行，\RfourVerifiedShare{} 通过验证，应用运行开销为原生构建的 \RealRedisGetCost{}--\RealNginxCost{} 倍（\S\ref{sec:eval-coverage}）。
+The upstream ext4 file system and Linux v7.2-rc1 virtio-net driver each publish and restore in full under HTTP and Redis load (\S\ref{sec:eval-replace}).
+% 上游 ext4 文件系统和 Linux v7.2-rc1 的 virtio-net 驱动均在 HTTP 与 Redis 负载下完成完整发布和恢复（\S\ref{sec:eval-replace}）。
+PostgreSQL, Redis and nginx also run together with versions selected per service, and Redis SET records 4,800.8 requests per second when upstream ext4 is published only to nginx, compared with less than the original when it is published machine-wide (\S\ref{sec:eval-compose}).
+% PostgreSQL、Redis 和 nginx 也可同时运行并按服务选择版本；上游 ext4 仅向 nginx 发布时，Redis SET 为每秒 4,800.8 个请求，而向整机发布时低于原版（\S\ref{sec:eval-compose}）。
+Verified fast paths scoped to one service reach 14.0 times native throughput for BIND, 11.6 times for Unbound and 11.0 times for Apache, and an agent's change to its own kernel shortens its LLVM build by \AgentLlvmGain{} (\S\ref{sec:eval-usecases}).
+% 按服务限定作用域且通过验证的快路径，使 BIND、Unbound 和 Apache 的吞吐分别达到原生的 14.0 倍、11.6 倍和 11.0 倍，agent 对自身内核的修改使其 LLVM 编译缩短 \AgentLlvmGain{}（\S\ref{sec:eval-usecases}）。
 
 \paragraph{Contributions.}
+% 贡献。
 \begin{itemize}
 \setlength{\itemsep}{0pt}
-\item A component model for a whole existing kernel, obtained by compiling its existing source (\S\ref{sec:overview}, \S\ref{sec:compile}, \S\ref{sec:aot}).
-% 一个面向现有整体内核的组件模型，通过编译其现有源码得到（\S\ref{sec:overview}、\S\ref{sec:compile}、\S\ref{sec:aot}）。
-\item Per-scope versions of operating-system components over shared kernel objects, with direct calls on ordinary paths (\S\ref{sec:scope}).
-% 共享内核对象上按作用域的操作系统组件版本，普通路径上保持直接调用（\S\ref{sec:scope}）。
-\item A mechanized mathematical model of the running mixed-version kernel and its four guarantees (\S\ref{sec:safety}).
-% 一个关于运行中多版本内核及其四条保证的机械化数学模型（\S\ref{sec:safety}）。
-\item An evaluation on real applications (\S\ref{sec:eval}).
-% 一个基于真实应用的评估（\S\ref{sec:eval}）。
+\item A component model and compiler that derive replaceable components from an existing kernel's source (\S\ref{sec:overview}, \S\ref{sec:compile}, \S\ref{sec:aot}).
+% 从现有内核源码导出可替换组件的组件模型与编译器（\S\ref{sec:overview}、\S\ref{sec:compile}、\S\ref{sec:aot}）。
+\item A mechanism for per-scope component versions over shared kernel objects that preserves ordinary direct calls (\S\ref{sec:scope}).
+% 在共享内核对象上按作用域选择组件版本，并保留普通直接调用的机制（\S\ref{sec:scope}）。
+\item A mechanized mathematical model proving four guarantees for a concurrent mixed-version kernel (\S\ref{sec:safety}).
+% 为并发多版本内核证明四条保证的机械化数学模型（\S\ref{sec:safety}）。
+\item An evaluation of kernel compilation, scoped replacement and application behavior on real applications (\S\ref{sec:eval}).
+% 基于真实应用，对内核编译、按作用域替换及应用行为开展的评估（\S\ref{sec:eval}）。
 \end{itemize}

@@ -2,60 +2,62 @@
 % 构建与启动镜像
 \label{sec:aot}
 
-Running the verifier and JIT at build time requires an environment that matches the target.
-% 在构建时运行 verifier 和 JIT，需要一个与目标一致的环境。
-We boot the native build of the same configuration in KVM and load every compiled program there through the trusted load, which runs the verifier's rewriting and fixup passes and the upstream JIT.
-% 我们在 KVM 中启动同一配置的原生编译版，并在其中通过 trusted 加载方式加载每个编译好的程序；这种加载会执行 verifier 的改写和修正，以及上游 JIT。
-Layouts, BTF and symbols are therefore the ones the final image will have.
-% 因此，布局、BTF 和符号都与最终镜像中的一致。
-Every definition reaches the image through this one path, so the image stays the same whatever the verifier decides.
-% 每个定义都经由这一条路径进入镜像，所以无论 verifier 如何判定，镜像都一样。
-Separately, verify-only loads of the same programs give each definition its tier: a definition the normal verifier load accepts is labelled verified, and every other compiled definition is labelled trusted, with the verifier's log or its incomplete outcome kept (\S\ref{sec:safety}).
-% 另外，对同样的程序做只验证不加载的检查，为每个定义确定层级：普通 verifier 加载接受的标为 verified，其余编译出的定义都标为 trusted，并保留 verifier 日志或未完成的结果（\S\ref{sec:safety}）。
+Build-time verification and JIT compilation run in the target kernel's environment.
+% 构建时的验证和 JIT 编译在目标内核环境中进行。
+The native build of the same configuration boots in KVM and loads every compiled program through the trusted path, which runs verifier rewriting and fixups followed by the upstream JIT.
+% 同一配置的原生构建在 KVM 中启动，并通过 trusted 路径加载每个编译后程序，执行 verifier 的改写和修正，再执行上游 JIT。
+This provides the layouts, BTF and symbols of the final image and gives every definition the same route into it.
+% 这一过程提供最终镜像的布局、BTF 和符号，并为每个定义提供进入镜像的同一路径。
+Separate verify-only loads assign tiers to the same programs, marking accepted definitions verified and other compiled definitions trusted while retaining verifier logs and incomplete outcomes (\S\ref{sec:safety}).
+% 独立的仅验证加载为同一批程序分配层级，将通过的定义标为 verified，其余已编译定义标为 trusted，同时保留 verifier 日志和未完成结果（\S\ref{sec:safety}）。
+Tier assignment therefore leaves the image's compiled bodies unchanged.
+% 因此，层级分配保持镜像中的编译后函数体不变。
 
-\paragraph{The JIT as a compiler back end.}
-% 把 JIT 当作编译器后端。
-The JIT normally produces code bound to addresses in the running kernel.
-% JIT 通常生成绑定到运行中内核地址的代码。
-We make it emit relocatable x86-64 ELF, with one executable section per function under the original symbol, keeping the calling convention and binding, and with RELA relocations naming native symbols.
-% 我们让它输出可重定位的 x86-64 ELF，每个函数一个可执行节，使用原来的符号名，保持调用约定和绑定，并用 RELA 重定位引用原生符号。
-Every instruction address stays relocatable until the final link, and materialized BTF IDs are resolved against the final image.
-% 每条指令的地址在最终链接之前都保持可重定位，已物化的 BTF ID 针对最终镜像解析。
-Each object also carries its patch-site and unwind records, and boot-only bodies go in \texttt{.init.text}, so Linux frees them as usual.
-% 每个对象还带有它的补丁位置和栈回溯记录；只在启动时使用的函数体放进 \texttt{.init.text}，由 Linux 照常释放。
+\paragraph{Relocatable JIT output.}
+% 可重定位的 JIT 输出。
+The JIT normally binds its output to running-kernel addresses, so we extend it to emit relocatable x86-64 ELF.
+% JIT 通常将输出绑定到运行中内核的地址，因此我们将其扩展为生成可重定位的 x86-64 ELF。
+Each function occupies an executable section under its original symbol and retains its calling convention and binding, with RELA relocations naming native symbols.
+% 每个函数以原符号占据一个可执行节，保留调用约定和绑定，并以 RELA 重定位引用原生符号。
+Instruction addresses remain relocatable until the final link, which also resolves materialized BTF IDs against the final image.
+% 指令地址在最终链接前保持可重定位，最终链接还依据镜像解析已具体化的 BTF ID。
+Objects retain patch-site and unwind records, and boot-only bodies enter \texttt{.init.text} for normal Linux reclamation.
+% 对象保留补丁位置和栈展开记录，仅启动使用的函数体进入 \texttt{.init.text}，由 Linux 正常回收。
 
-\paragraph{Replacing bodies in the normal link.}
-% 在正常链接中替换函数体。
-A small linker wrapper runs at the relocatable \texttt{vmlinux.o} step, before Kbuild's objtool pass.
-% 一个小的链接器包装在生成可重定位 \texttt{vmlinux.o} 这一步运行，位于 Kbuild 的 objtool 之前。
-It removes each native body, joins the JIT section and relocations to the native link context, and compacts native patch tables by removing records for removed instructions.
-% 它移除每个原生函数体，把 JIT 节和重定位接入原生的链接上下文，并删去已移除指令对应的记录来压缩原生补丁表。
-The normal objtool pass then regenerates ORC, return, call and static-call tables over the final code, and kallsyms and BTF proceed as usual.
-% 随后正常的 objtool 针对最终代码重新生成 ORC、return、call 和 static-call 表，kallsyms 和 BTF 照常进行。
-A grouped native section or an unresolved reference into a removed body fails the link, so every trusted label names a compiled body.
-% 成组的原生节，或者指向已移除函数体的未解析引用，都会让链接失败，所以每个 trusted 标签都对应一个编译出的函数体。
-The booted image runs the compiled code alone, with zero decoders or checks on its ordinary paths.
-% 启动后的镜像只运行编译出的代码，普通路径上没有任何解码器或检查。
+\paragraph{Integration with Kbuild.}
+% 与 Kbuild 集成。
+A linker wrapper replaces native bodies at Kbuild's relocatable \texttt{vmlinux.o} step, before objtool.
+% 链接器包装层在 Kbuild 的可重定位 \texttt{vmlinux.o} 阶段、objtool 之前替换原生函数体。
+It removes each native body, merges the JIT section and relocations into the native link context, and compacts patch tables to retain records for surviving instructions.
+% 包装层移除原生函数体，将 JIT 节和重定位合入原生链接上下文，并压缩补丁表，只保留仍然存在的指令的记录。
+The normal objtool pass regenerates ORC, return, call and static-call tables for the final code, followed by normal kallsyms and BTF processing.
+% 正常的 objtool pass 为最终代码重新生成 ORC、返回、调用和静态调用表，随后按正常流程处理 kallsyms 和 BTF。
+A grouped native section or an unresolved reference into a removed body fails linking, ensuring that every trusted label denotes a compiled body.
+% 成组的原生节或指向已移除函数体的未解析引用会使链接失败，从而确保每个 trusted 标记都对应编译后的函数体。
+The booted image executes those bodies with zero decoders or checks on ordinary paths.
+% 启动后的镜像执行这些函数体，普通路径上的解码器和检查数量均为零。
 
-\paragraph{Two checks.}
-% 两项检查。
-Each configuration passes two independent checks: all compiled programs load and export in KVM, and the image linked from exactly those programs boots and matches the native build of the same configuration on stable outputs.
-% 每个配置都通过两项独立的检查：所有编译出的程序都能在 KVM 中加载并导出；用恰好这些程序链接出的镜像能启动，并在稳定的输出上与同一配置的原生编译版一致。
-A passing boot therefore validates the image that contains every function, and which functions actually execute is measured separately (\S\ref{sec:eval-coverage}).
-% 因此一次通过的启动验证的是包含每一个函数的镜像，而哪些函数真正被执行另行测量（\S\ref{sec:eval-coverage}）。
+\paragraph{Load and boot checks.}
+% 加载与启动检查。
+Each configuration undergoes two independent checks, loading and exporting all compiled programs in KVM, then booting their linked image and comparing stable outputs with the same configuration's native build.
+% 每种配置接受两项独立检查：在 KVM 中加载并导出全部编译后程序，再启动由其链接的镜像，并将稳定输出与同一配置的原生构建比较。
+These checks cover the image containing every function, while application-time execution is measured separately (\S\ref{sec:eval-coverage}).
+% 这些检查覆盖包含全部函数的镜像，应用运行期间的函数执行则单独测量（\S\ref{sec:eval-coverage}）。
 
 \paragraph{Generic repairs.}
 % 通用修复。
-Booting finds failures that compilation and loading miss, such as wrong targets for direct self-calls, a startup descriptor-table operand with the wrong frame base, lost callback identity, duplicate BTF line offsets, and helpers resolved to address zero once extended ELF section indices appear.
-% 启动能发现编译和加载遗漏的失败，例如直接自调用的目标错误、启动阶段描述符表操作数的帧基址错误、回调身份丢失、BTF 行偏移重复，以及在出现扩展 ELF 节索引后 helper 被解析到地址零。
-Every repair applies to all instances through one generic mechanism and keeps each function's tier or raises it, so the repairs found on a smaller configuration carry forward to the larger ones.
-% 每项修复都通过一种通用机制作用于所有实例，并保持或提高每个函数的层级，所以在较小配置上找到的修复会延续到更大的配置。
+Boot execution exposes errors beyond compilation and loading, including direct self-call targets, the frame base of a startup descriptor-table operand, callback identity, duplicate BTF line offsets and helpers resolving to zero with extended ELF section indices.
+% 启动执行暴露出编译和加载之外的错误，包括直接递归调用目标、启动描述符表操作数的栈帧基址、回调身份、重复的 BTF 行偏移，以及扩展 ELF 节索引下被解析为零地址的 helper。
+A generic mechanism repairs each class across all instances while preserving or raising function tiers, carrying smaller-configuration repairs into larger configurations.
+% 每类错误通过覆盖全部实例的通用机制修复，并保持或提高函数层级，使较小配置中的修复延续到较大配置。
 
 \paragraph{Configurations.}
 % 配置。
-Each configuration composes \texttt{tinyconfig} with fragments through Kbuild's \texttt{allnoconfig}, so requested options bring only their dependencies.
-% 每个配置都通过 Kbuild 的 \texttt{allnoconfig} 把 \texttt{tinyconfig} 与若干片段组合起来，因此所请求的选项只带入它们的依赖。
-The minimal configuration runs BusyBox userspace with virtio console and block devices; the network configuration adds virtio-net, TCP and Unix sockets; the file-system configuration adds ext4 and the other file systems; and the isolation configuration is the complete image, with networking, ext4, overlayfs, cgroups, namespaces, high-resolution timers and a 1~kHz tick.
-% 最小配置运行 BusyBox 用户态，带 virtio 控制台和块设备；网络配置加入 virtio-net、TCP 和 Unix socket；文件系统配置加入 ext4 及其他文件系统；隔离配置是完整镜像，包含网络、ext4、overlayfs、cgroup、namespace、高精度定时器和 1~kHz 时钟节拍。
-Each configuration is built once from one kernel commit and measured, and its built set is kept, so every reported run can be repeated on the same bytes.
-% 每个配置各自基于一个确定的内核提交构建一次并测量，构建产物全部保留，因此每个报告的运行都能在同样的字节上重复。
+Kbuild's \texttt{allnoconfig} combines \texttt{tinyconfig} with fragments, adding each requested option and its dependencies.
+% Kbuild 的 \texttt{allnoconfig} 将 \texttt{tinyconfig} 与配置片段组合，加入所需选项及其依赖。
+The minimal configuration supports BusyBox with virtio console and block devices, the network configuration adds virtio-net, TCP and Unix sockets, and the file-system configuration adds ext4 and other file systems.
+% 最小配置支持 BusyBox、virtio 控制台和块设备，网络配置增加 virtio-net、TCP 和 Unix socket，文件系统配置增加 ext4 等文件系统。
+The isolation configuration completes the image with networking, ext4, overlayfs, cgroups, namespaces, high-resolution timers and a 1~kHz tick.
+% 隔离配置以网络、ext4、overlayfs、cgroup、namespace、高精度定时器和 1~kHz tick 构成完整镜像。
+Each configuration is built once from one kernel commit, measured and retained as a built set, allowing reported runs to use the same bytes again.
+% 每种配置从一个内核提交构建一次，完成测量后保留整套构建产物，使已报告的运行可以再次使用相同字节。

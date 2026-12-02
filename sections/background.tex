@@ -4,36 +4,33 @@
 
 \paragraph{eBPF.}
 % eBPF。
-An eBPF program is loaded into the kernel as bytecode.
-% eBPF 程序以字节码形式加载进内核。
-The verifier analyzes the program's control flow and abstract register and memory states to prove memory safety and termination, and BTF, the kernel's compact type information, types its accesses and calls~\cite{bpfverifier}.
-% verifier 分析程序的控制流以及抽象的寄存器和内存状态，证明内存安全和终止性；内核的紧凑类型信息 BTF 为它的访问和调用提供类型~\cite{bpfverifier}。
-The JIT then translates it, one instruction at a time, to machine code.
-% 随后 JIT 逐条指令把它翻译成机器码。
-Links attach programs to hooks and can be updated atomically.
-% link 把程序挂到挂钩上，并且可以原子地更新。
-All of this was designed for small programs beside the kernel, with five argument registers and a 512-byte stack, and hosting the kernel itself is new.
-% 这一切原本是为内核旁边的小程序设计的，只有五个参数寄存器和 512 字节的栈，而用它承载内核本身是新的做法。
+Linux loads eBPF bytecode through a verifier and a just-in-time compiler.
+% Linux 通过 verifier 和即时编译器加载 eBPF 字节码。
+The verifier follows control flow and abstract register and memory states to establish memory safety and termination, using the kernel's compact type information, BTF, to type accesses and calls~\cite{bpfverifier}.
+% verifier 跟踪控制流以及抽象的寄存器和内存状态，以建立内存安全性和终止性，并利用内核的紧凑类型信息 BTF 为访问和调用定型~\cite{bpfverifier}。
+The JIT translates the bytecode to machine code instruction by instruction, and links attach programs to hooks with atomic updates.
+% JIT 逐条将字节码转换为机器码，link 则将程序附着到钩子上，并支持原子更新。
+This machinery supports small programs alongside the kernel, with five argument registers and a 512-byte stack, and provides the starting point for compiling the kernel itself.
+% 这套机制支持与内核协同的小程序，提供五个参数寄存器和 512 字节的栈，也构成了编译内核自身的起点。
 
-\paragraph{What Linux already provides.}
-% Linux 已经提供了什么。
-Linux already dispatches much of its work through indirection: operations pointers such as \texttt{file->f\_op}, and static calls patched at boot; system calls in Linux 7.1 go through a switch of direct calls (\S\ref{sec:scope}).
-% Linux 的很多工作本来就经过间接分派：\texttt{file->f\_op} 这样的操作指针，以及在启动时打补丁的 static call；Linux 7.1 中的系统调用则经过一组直接调用的 switch（\S\ref{sec:scope}）。
-It records patch sites for alternatives, jump labels and exception tables, and its build produces BTF and ORC unwinding data.
-% 它为 alternatives、jump label 和异常表记录了补丁位置，构建时还会产生 BTF 和 ORC 栈回溯数据。
-Livepatch stack checks and RCU grace periods establish how to retire code once its pre-existing users have left it~\cite{livepatch,rcu}.
-% livepatch 的栈检查和 RCU 宽限期确立了在已有使用者都离开一段代码之后如何回收它~\cite{livepatch,rcu}。
-\sys{} reuses these mechanisms as they are.
-% \sys{} 原样复用这些机制。
+\paragraph{Existing Linux mechanisms.}
+% Linux 的现有机制。
+Linux dispatches work through operations pointers such as \texttt{file->f\_op} and through static calls patched at boot, while Linux 7.1 system calls use a switch of direct calls (\S\ref{sec:scope}).
+% Linux 通过 \texttt{file->f\_op} 等操作指针和启动时修补的静态调用分派工作，而 Linux 7.1 的系统调用采用直接调用组成的 switch（\S\ref{sec:scope}）。
+Its build records patch sites for alternatives, jump labels and exception tables and produces BTF and ORC unwinding data.
+% 其构建过程为 alternatives、跳转标签和异常表记录补丁位置，并生成 BTF 和 ORC 栈展开数据。
+Livepatch stack checks and RCU grace periods determine when pre-existing users have left code so that it can be retired~\cite{livepatch,rcu}.
+% Livepatch 的栈检查和 RCU 宽限期用于确定先前用户何时离开代码，从而允许回收代码~\cite{livepatch,rcu}。
+\sys{} builds on these existing mechanisms.
+% \sys{} 建立在这些现有机制之上。
 
-
-\paragraph{Goal: the whole operating system as components.}
-% 目标：把整个操作系统变成组件。
-We want the component model's property~\cite{wasmcm} for the operating system itself: file systems, drivers, policies and system calls are all components, each replaced while applications keep running and chosen per application, so that the kernel underneath each application evolves into the form that serves it.
-% 我们希望操作系统本身也具有组件模型的这个性质~\cite{wasmcm}：文件系统、驱动、策略和系统调用都是组件，每个都能在应用持续运行时替换、按应用选择，使每个应用之下的内核演化成最适合它的形态。
-Hooks such as \texttt{sched\_ext} open one decision of one subsystem at a time, and this goal covers the whole system, from file systems and drivers to policies and system calls, with a mathematical model that gives the guarantees of such replacement (\S\ref{sec:safety}).
-% \texttt{sched\_ext} 这样的钩子一次只开放一个子系统的一个决策，而这一目标覆盖整个系统，从文件系统、驱动到策略和系统调用，并用一个数学模型给出这类替换的保证（\S\ref{sec:safety}）。
-The changes that applications need lie in that code: we measured an upstream ext4 file system that raises HTTP throughput and lowers PostgreSQL's (\S\ref{sec:eval-replace}), and a change to the BPF map ID allocator that shortens an LLVM build by \AgentLlvmGain{} and lengthens an npm test run by \AgentNpmCost{} (\S\ref{sec:eval-usecases}).
-% 应用需要的改变就在这些代码里：我们测量了一个上游 ext4 文件系统，它提高了 HTTP 吞吐、降低了 PostgreSQL 的吞吐（\S\ref{sec:eval-replace}）；还测量了一个 BPF map ID 分配器的改动，它让 LLVM 编译缩短 \AgentLlvmGain{}，让 npm 测试延长 \AgentNpmCost{}（\S\ref{sec:eval-usecases}）。
-With the kernel as components, each of them is a version that the application it serves selects for itself.
-% 当内核由组件构成时，它们中的每一个都是由它所服务的应用为自己选择的一个版本。
+\paragraph{Whole-system composition.}
+% 整个系统的组合。
+Our goal is to bring the component model's composability~\cite{wasmcm} to the operating system, allowing applications to select and replace file systems, drivers, policies and system calls while they run.
+% 我们的目标是将组件模型的可组合性~\cite{wasmcm} 引入操作系统，使应用能够在运行时选择并替换文件系统、驱动、策略和系统调用。
+This goal spans the whole kernel and calls for a mathematical account of replacement guarantees (\S\ref{sec:safety}), extending the granularity of change beyond the individual decisions exposed by hooks such as \texttt{sched\_ext}.
+% 这一目标覆盖整个内核，并要求以数学方式刻画替换的保证（\S\ref{sec:safety}），将变更粒度从 \texttt{sched\_ext} 等钩子暴露的单项决策扩展到整个系统。
+The code being replaced affects workloads differently, as shown by upstream ext4 raising HTTP throughput and lowering PostgreSQL throughput (\S\ref{sec:eval-replace}), and by a BPF map ID allocator change shortening an LLVM build by \AgentLlvmGain{} and lengthening an npm test run by \AgentNpmCost{} (\S\ref{sec:eval-usecases}).
+% 被替换代码对不同负载的影响各异，例如上游 ext4 提高 HTTP 吞吐而降低 PostgreSQL 吞吐（\S\ref{sec:eval-replace}），BPF map ID 分配器的改动使 LLVM 编译缩短 \AgentLlvmGain{}，却使 npm 测试延长 \AgentNpmCost{}（\S\ref{sec:eval-usecases}）。
+Per-application selection makes each implementation a version chosen by the application it serves.
+% 按应用选择使每种实现都成为由其所服务应用选定的版本。
