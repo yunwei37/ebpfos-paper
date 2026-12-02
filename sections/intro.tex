@@ -60,8 +60,8 @@ An extension runs at a hook the kernel's developers prepared: eBPF has made the 
 A file system, a driver or a system call outside those hooks keeps one implementation for the whole machine, and applications with different needs share it.
 % 不在这些钩子上的文件系统、驱动或系统调用，在整台机器上只有一个实现，需求不同的应用只能共用它。
 
-We ask whether the whole operating system can instead become dynamically composable: every file system, driver, policy and system call a component that can be replaced while applications keep running, chosen per application, so that the kernel evolves underneath its applications into the form each of them needs.
-% 我们追问：整个操作系统能否变成动态可组合的——每个文件系统、驱动、策略和系统调用都是可以在应用持续运行时替换、按应用选择的组件，使内核在应用之下演化成每个应用需要的形态。
+We ask whether the whole operating system can become dynamically composable: every file system, driver, policy and system call a component that can be replaced while applications keep running, chosen per application, so that the kernel evolves underneath its applications into the form each of them needs.
+% 我们追问：整个操作系统能否变成动态可组合的，每个文件系统、驱动、策略和系统调用都是可以在应用持续运行时替换、按应用选择的组件，使内核在应用之下演化成每个应用需要的形态。
 Figure~\ref{fig:idea} contrasts the kernel of today with the one we build.
 % 图~\ref{fig:idea} 对比了今天的内核和我们构建的内核。
 Earlier work reaches part of this, and each part fixes in advance where change can happen or rebuilds the kernel.
@@ -70,11 +70,13 @@ Extensible kernels admit new code at interfaces their designers declared, microk
 % 可扩展内核在设计者声明的接口上接纳新代码，微内核和组件系统在地址空间或语言边界之后把一个服务整体替换，热更新系统把一个实例迁到下一个版本~\cite{spin,vino,exokernel,minix3,genode,sel4,singularity,redleaf,theseus,k42,proteos,dynamos}（\S\ref{sec:related}）。
 
 Our observation is that Linux already carries the machinery to admit kernel code it did not ship: the eBPF verifier, a JIT, and a loader that links checked code into the running kernel and replaces it atomically.
-% 我们的观察是：Linux 已经具备接纳它没有发布的内核代码的机制——eBPF verifier、JIT，以及把检查过的代码链接进运行中的内核并原子替换的加载器。
+% 我们的观察是：Linux 已经具备接纳它自己未发布的内核代码的机制，包括 eBPF verifier、JIT，以及把检查过的代码链接进运行中的内核并原子替换的加载器。
 If the kernel's own C source is compiled to eBPF, every function of the kernel becomes code of that kind: checked by the kernel's verifier, linked like any other program, and replaceable in the running kernel for a chosen scope (a cgroup, a process tree, a container or a request).
 % 如果把内核自己的 C 源码编译成 eBPF，内核的每个函数都变成这样的代码：由内核的 verifier 检查，像其他程序一样链接，并可以在运行中的内核里为选定的作用域（cgroup、进程树、容器或请求）替换。
-The whole kernel then becomes the extension surface, with no new hook per subsystem, and the monolith that exists becomes the component system, without a rewrite.
-% 于是整个内核都成为扩展面，不需要为每个子系统新增钩子；现有的整体内核本身就成为组件系统，无需重写。
+The whole kernel then becomes the extension surface in one step, where a hook opens one decision of one subsystem at a time, and the existing monolith becomes the component system by compiling its own source.
+% 于是整个内核一步成为扩展面，而钩子一次只开放一个子系统的一个决策；现有的整体内核通过编译自己的源码成为组件系统。
+Carried through every component, Linux serves as the bootloader of a kernel built anew underneath the running applications (\S\ref{sec:limits}).
+% 把这一点推及每个组件，Linux 就成为启动加载器，在运行中的应用之下启动出一个重新构建的内核（\S\ref{sec:limits}）。
 
 Realizing this raises three problems.
 % 实现这一点有三个问题。
@@ -92,8 +94,8 @@ Ahead-of-time linking places the JIT output in the boot image, so ordinary calls
 % 提前链接把 JIT 输出放进启动镜像，所以普通调用仍是直接调用（\S\ref{sec:aot}）。
 A version configuration, one version per component, is resolved once at the outermost binding point of an operation such as a system call (the first place where the kernel can choose a version for it), and inner calls and deferred work inherit it (\S\ref{sec:scope}).
 % 版本配置（每个组件一个版本）在操作（例如一次系统调用）的最外层绑定点（内核第一次可以为它选择版本的地方）解析一次，内层调用和延后执行的工作继承它（\S\ref{sec:scope}）。
-A Lean model of the running mixed-version system proves four guarantees, which carry to the implementation under stated component contracts (\S\ref{sec:safety}).
-% 一个关于运行中多版本系统的 Lean 模型证明了四条保证，在声明的组件契约下它们对实现成立（\S\ref{sec:safety}）。
+A mathematical model of the running mixed-version system, mechanized in Lean, proves four guarantees, which carry to the implementation under stated component contracts (\S\ref{sec:safety}).
+% 一个关于运行中多版本系统的数学模型（在 Lean 中机械化）证明了四条保证，在声明的组件契约下它们对实现成立（\S\ref{sec:safety}）。
 Every operation, with the work it defers, runs under one version configuration, and each scope behaves as if it had its own system.
 % 每个操作及其延后的工作都在一个版本配置下运行，每个作用域的行为如同拥有自己的系统。
 A version affects other scopes only through declared shared data, and a change takes effect at one instant and rolls back to the previous code and bindings.
@@ -117,12 +119,12 @@ Fast paths scoped to one service, with every program verified, reach 14.0 times 
 \paragraph{Contributions.}
 \begin{itemize}
 \setlength{\itemsep}{0pt}
-\item A component model for a whole existing kernel, obtained by compilation rather than a rewrite (\S\ref{sec:overview}, \S\ref{sec:compile}, \S\ref{sec:aot}).
-% 一个面向现有整体内核的组件模型，通过编译而非重写得到（\S\ref{sec:overview}、\S\ref{sec:compile}、\S\ref{sec:aot}）。
+\item A component model for a whole existing kernel, obtained by compiling its existing source (\S\ref{sec:overview}, \S\ref{sec:compile}, \S\ref{sec:aot}).
+% 一个面向现有整体内核的组件模型，通过编译其现有源码得到（\S\ref{sec:overview}、\S\ref{sec:compile}、\S\ref{sec:aot}）。
 \item Per-scope versions of operating-system components over shared kernel objects, with direct calls on ordinary paths (\S\ref{sec:scope}).
 % 共享内核对象上按作用域的操作系统组件版本，普通路径上保持直接调用（\S\ref{sec:scope}）。
-\item A mechanized model of the running mixed-version kernel and its four guarantees (\S\ref{sec:safety}).
-% 一个关于运行中多版本内核及其四条保证的机械化模型（\S\ref{sec:safety}）。
+\item A mechanized mathematical model of the running mixed-version kernel and its four guarantees (\S\ref{sec:safety}).
+% 一个关于运行中多版本内核及其四条保证的机械化数学模型（\S\ref{sec:safety}）。
 \item An evaluation on real applications (\S\ref{sec:eval}).
 % 一个基于真实应用的评估（\S\ref{sec:eval}）。
 \end{itemize}

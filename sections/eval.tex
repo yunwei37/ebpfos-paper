@@ -126,15 +126,15 @@ RQ2 measures what the linked eBPF kernel costs applications in time and in space
 
 \paragraph{Time.}
 % 时间。
-Over ten alternating pairs of the AOT image against Native, nginx, PostgreSQL, Redis GET and Redis SET run at cost ratios of \RealNginxCost{}, \RealPgCost{}, \RealRedisGetCost{} and \RealRedisSetCost{}, with zero request errors; building libbpf takes \RealBuildCost{} times as long.
-% 在 AOT 镜像与 Native 的十对交替实验中，nginx、PostgreSQL、Redis GET 和 Redis SET 的开销比分别为 \RealNginxCost{}、\RealPgCost{}、\RealRedisGetCost{} 和 \RealRedisSetCost{}，请求错误为零；编译 libbpf 的耗时是 \RealBuildCost{} 倍。
-Ordinary calls stay direct calls (\S\ref{sec:scope}); the code the eBPF toolchain generates and dispatch through the per-task system-call table are the remaining contributors, and this measurement reports them together.
-% 普通调用仍是直接调用（\S\ref{sec:scope}）；剩下的开销来源是 eBPF 工具链生成的代码，以及经由每任务系统调用表的分派，这一测量把两者合在一起报告。
+Over ten alternating pairs of the AOT image against Native, nginx, PostgreSQL, Redis GET and Redis SET run at cost ratios of \RealNginxCost{}, \RealPgCost{}, \RealRedisGetCost{} and \RealRedisSetCost{}, with zero request errors, and building libbpf takes \RealBuildCost{} times as long.
+% 在 AOT 镜像与 Native 的十对交替实验中，nginx、PostgreSQL、Redis GET 和 Redis SET 的开销比分别为 \RealNginxCost{}、\RealPgCost{}、\RealRedisGetCost{} 和 \RealRedisSetCost{}，请求错误为零，编译 libbpf 的耗时是 \RealBuildCost{} 倍。
+Ordinary calls stay direct calls (\S\ref{sec:scope}), and the code the eBPF toolchain generates and dispatch through the per-task system-call table are the remaining contributors, which this measurement reports together.
+% 普通调用仍是直接调用（\S\ref{sec:scope}），剩下的开销来源是 eBPF 工具链生成的代码，以及经由每任务系统调用表的分派，这一测量把两者合在一起报告。
 
 \paragraph{Space.}
 % 空间。
-The AOT bzImage is 1.34 times the native one (6.7 against 5.0~MB) and vmlinux 1.16 times (177 against 153~MB); the booted memory totals differ by \RealMemTotalGap{}~KiB.
-% AOT 的 bzImage 是原生的 1.34 倍（6.7 MB 对 5.0 MB），vmlinux 是 1.16 倍（177 MB 对 153 MB）；启动后的内存总量相差 \RealMemTotalGap{}~KiB。
+The AOT bzImage is 1.34 times the native one (6.7 against 5.0~MB) and vmlinux 1.16 times (177 against 153~MB), and the booted memory totals differ by \RealMemTotalGap{}~KiB.
+% AOT 的 bzImage 是原生的 1.34 倍（6.7 MB 对 5.0 MB），vmlinux 是 1.16 倍（177 MB 对 153 MB），启动后的内存总量相差 \RealMemTotalGap{}~KiB。
 Published components add their programs' memory: the 692 components of the upstream ext4 hold 24.2~MB of JIT code in 842 programs.
 % 已发布的组件会增加其程序所占的内存：上游 ext4 的 692 个组件共有 842 个程序，占 24.2~MB 的 JIT 代码。
 In answer to RQ2, the four applications run at \RealRedisGetCost{} to \RealNginxCost{} times Native cost over ten alternating pairs each, and the images and each published component add memory.
@@ -154,8 +154,8 @@ We compile the virtio-net driver of Linux v7.2-rc1, a different upstream version
 % 我们把 Linux v7.2-rc1 的 virtio-net 驱动（该驱动的另一个上游版本）编译成一次包含 101 个程序的发布，在 HTTP 和 Redis 客户端持续运行时把它发布到正在运行的 v7.1.8 驱动之上。
 All \VirtWholeEntries{} entries and all \VirtWholeOperations{} operations tables publish and restore with zero errors.
 % 全部 \VirtWholeEntries{} 个入口和全部 \VirtWholeOperations{} 张操作表都成功发布并恢复，错误为零。
-Over five pairs of Native and component windows in one boot, the v7.2-rc1 driver raises HTTP throughput by \VirtHttpRateGain{} and lowers HTTP p99 latency by \VirtHttpTailShare{}; Redis SET and GET throughput rise by 2.6\% and 3.4\%.
-% 在一次启动中的五对 Native 与组件窗口里，新版驱动把 HTTP 吞吐提高 \VirtHttpRateGain{}，把 HTTP 的 p99 延迟降低 \VirtHttpTailShare{}；Redis SET 和 GET 的吞吐分别提高 2.6\% 和 3.4\%。
+Over five pairs of Native and component windows in one boot, the v7.2-rc1 driver raises HTTP throughput by \VirtHttpRateGain{} and lowers HTTP p99 latency by \VirtHttpTailShare{}, while Redis SET and GET throughput rise by 2.6\% and 3.4\%.
+% 在一次启动中的五对 Native 与组件窗口里，新版驱动把 HTTP 吞吐提高 \VirtHttpRateGain{}，把 HTTP 的 p99 延迟降低 \VirtHttpTailShare{}，Redis SET 和 GET 的吞吐分别提高 2.6\% 和 3.4\%。
 
 \paragraph{A whole upstream file system.}
 % 整个上游文件系统。
@@ -396,8 +396,8 @@ Over 104 publications and 104 restorations, every sampled execution of a publish
 
 \paragraph{One instant, and undone.}
 % 一瞬间生效，并可撤销。
-The single visibility instant is a property of the publication transaction in the model; the observable consequences are what clients wait during a switch and whether every switch can be undone.
-% 单一可见时刻是模型中发布事务的性质；可观测的推论是客户端在切换期间要等待多久，以及每次切换是否都能撤销。
+The single visibility instant is a property of the publication transaction in the model, and the observable consequences are what clients wait during a switch and whether every switch can be undone.
+% 单一可见时刻是模型中发布事务的性质，可观测的推论是客户端在切换期间要等待多久，以及每次切换是否都能撤销。
 We switch the whole virtio-net driver every two seconds, 100 times, and measure the largest client gap within each update bracket.
 % 我们每两秒切换一次整个 virtio-net 驱动，共 100 次，并测量每个更新区间内客户端的最大间隔。
 These maxima have a median of \SwitchGapMedian{} and a maximum of \SwitchGapMax{}, and the median link update takes 0.05~ms.
@@ -405,6 +405,6 @@ These maxima have a median of \SwitchGapMedian{} and a maximum of \SwitchGapMax{
 Every restoration in RQ3 and RQ6 returned the original entries with zero errors.
 % RQ3 和 RQ6 中的每次恢复都以零错误回到了原来的入口。
 In answer to RQ6, every observed consequence held under load: every operation ran under one version, every sampled execution stayed in its scope, shared data matched and every restoration succeeded.
-% 对 RQ6 的回答：每个被观测到的推论在负载下都成立——每个操作都只在一个版本下运行，每次被采样到的执行都留在它的作用域内，共享数据一致，每次恢复都成功。
+% 对 RQ6 的回答：每个被观测到的推论在负载下都成立，即每个操作都只在一个版本下运行，每次被采样到的执行都留在它的作用域内，共享数据一致，每次恢复都成功。
 
 % ---------------------------------------------------------------------------

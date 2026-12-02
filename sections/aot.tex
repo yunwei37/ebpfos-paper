@@ -17,8 +17,8 @@ Separately, verify-only loads of the same programs give each definition its tier
 % 把 JIT 当作编译器后端。
 The JIT normally produces code bound to addresses in the running kernel.
 % JIT 通常生成绑定到运行中内核地址的代码。
-We make it emit relocatable x86-64 ELF: one executable section per function under the original symbol, keeping the calling convention and binding, with RELA relocations naming native symbols.
-% 我们让它输出可重定位的 x86-64 ELF：每个函数一个可执行节，使用原来的符号名，保持调用约定和绑定，并用 RELA 重定位引用原生符号。
+We make it emit relocatable x86-64 ELF, with one executable section per function under the original symbol, keeping the calling convention and binding, and with RELA relocations naming native symbols.
+% 我们让它输出可重定位的 x86-64 ELF，每个函数一个可执行节，使用原来的符号名，保持调用约定和绑定，并用 RELA 重定位引用原生符号。
 Every instruction address stays relocatable until the final link, and materialized BTF IDs are resolved against the final image.
 % 每条指令的地址在最终链接之前都保持可重定位，已物化的 BTF ID 针对最终镜像解析。
 Each object also carries its patch-site and unwind records, and boot-only bodies go in \texttt{.init.text}, so Linux frees them as usual.
@@ -41,13 +41,13 @@ The booted image runs the compiled code alone, with zero decoders or checks on i
 % 两项检查。
 Each configuration passes two independent checks: all compiled programs load and export in KVM, and the image linked from exactly those programs boots and matches the native build of the same configuration on stable outputs.
 % 每个配置都通过两项独立的检查：所有编译出的程序都能在 KVM 中加载并导出；用恰好这些程序链接出的镜像能启动，并在稳定的输出上与同一配置的原生编译版一致。
-A passing boot therefore validates the image that contains every function; which functions actually execute is measured separately (\S\ref{sec:eval-coverage}).
-% 因此一次通过的启动验证的是包含每一个函数的镜像；哪些函数真正被执行另行测量（\S\ref{sec:eval-coverage}）。
+A passing boot therefore validates the image that contains every function, and which functions actually execute is measured separately (\S\ref{sec:eval-coverage}).
+% 因此一次通过的启动验证的是包含每一个函数的镜像，而哪些函数真正被执行另行测量（\S\ref{sec:eval-coverage}）。
 
 \paragraph{Generic repairs.}
 % 通用修复。
-Booting finds failures that compilation and loading cannot: wrong targets for direct self-calls, a startup descriptor-table operand with the wrong frame base, lost callback identity, duplicate BTF line offsets, and helpers resolved to address zero once extended ELF section indices appear.
-% 启动能发现编译和加载发现不了的失败：直接自调用的目标错误、启动阶段描述符表操作数的帧基址错误、回调身份丢失、BTF 行偏移重复，以及在出现扩展 ELF 节索引后 helper 被解析到地址零。
+Booting finds failures that compilation and loading miss, such as wrong targets for direct self-calls, a startup descriptor-table operand with the wrong frame base, lost callback identity, duplicate BTF line offsets, and helpers resolved to address zero once extended ELF section indices appear.
+% 启动能发现编译和加载遗漏的失败，例如直接自调用的目标错误、启动阶段描述符表操作数的帧基址错误、回调身份丢失、BTF 行偏移重复，以及在出现扩展 ELF 节索引后 helper 被解析到地址零。
 Every repair applies to all instances through one generic mechanism and keeps each function's tier or raises it, so the repairs found on a smaller configuration carry forward to the larger ones.
 % 每项修复都通过一种通用机制作用于所有实例，并保持或提高每个函数的层级，所以在较小配置上找到的修复会延续到更大的配置。
 

@@ -6,10 +6,12 @@
 % 从 Linux 走向一个重新构建的内核。
 Every function of Linux is a component the running kernel can replace, and one function body stays native.
 % Linux 的每个函数都是运行中的内核可以替换的组件，只有一个函数体保持原生。
-A component can therefore also be replaced by an implementation written from scratch rather than compiled from Linux, while applications keep running.
-% 因此，一个组件也可以在应用持续运行时，被一个从零编写、而非从 Linux 编译而来的实现替换。
-Carried through every component, Linux becomes the boot path of a kernel that is built anew underneath its applications, one checked component at a time, and the guarantees of \S\ref{sec:safety} hold at every step.
-% 把这一点推及每个组件，Linux 就成为一个内核的启动路径：这个内核在应用之下被重新构建，每次一个经过检查的组件，而 \S\ref{sec:safety} 的保证在每一步都成立。
+A component can therefore also be replaced by an implementation written from scratch, while applications keep running.
+% 因此，一个组件也可以在应用持续运行时，被一个从零编写的实现替换。
+Carried through every component, Linux serves as the bootloader: after it boots, the kernel is replaced one checked component at a time by a system built from scratch, the applications keep running, and the kernel underneath each of them evolves into the form that serves it.
+% 把这一点推及每个组件，Linux 就成为启动加载器：它启动之后，内核每次一个经过检查的组件，被一个从零构建的系统替换，应用继续运行，每个应用之下的内核演化成最适合它的形态。
+The guarantees of \S\ref{sec:safety} hold at every step.
+% \S\ref{sec:safety} 的保证在每一步都成立。
 
 \paragraph{Shared state and the verified share.}
 % 共享状态与 verified 份额。
@@ -19,5 +21,5 @@ A version of a decision over shared state, such as wakeup placement on shared ru
 % 作用于共享状态的决策版本（例如共享运行队列上的唤醒放置）会作用于共享该状态的每个服务，按作用域发布可以在原地测出每个服务的变化（\S\ref{sec:eval-compose}）。
 The trusted tier holds about a third of the running functions, with pointer provenance the leading refusal (\S\ref{sec:eval-verified}); the verified fast paths show the way, with explicit bounds and pointer checks in the source and the verifier unchanged.
 % trusted 层级约占正在运行函数的三分之一，指针来源是最主要的拒绝原因（\S\ref{sec:eval-verified}）；verified 快路径指出了方向：在源码中加入显式的边界和指针检查，verifier 保持不变。
-A version that changes a shared layout must keep migrated objects meaning what they meant, readable by other scopes' versions and acceptable for rollback; proving this per version is the next step for upstream releases that change layouts.
-% 改变共享布局的版本必须让迁移后的对象保持原有含义、能被其他作用域的版本读取、并能被回滚接受；为每个版本证明这些，是面向改变布局的上游版本的下一步。
+A version that changes a shared layout must keep migrated objects meaning what they meant, readable by other scopes' versions and acceptable for rollback, and proving this per version is the next step for upstream releases that change layouts.
+% 改变共享布局的版本必须让迁移后的对象保持原有含义、能被其他作用域的版本读取、并能被回滚接受；为每个版本证明这些，则是面向改变布局的上游版本的下一步。

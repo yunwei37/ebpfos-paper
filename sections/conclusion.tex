@@ -1,9 +1,11 @@
 \section{Conclusion}
 % 结论
 \label{sec:conclusion}
-An existing monolithic kernel can become a dynamically composable operating system without a rewrite.
-% 一个现有的整体内核无需重写就能变成动态可组合的操作系统。
+An existing monolithic kernel can become a dynamically composable operating system by compiling its own source.
+% 一个现有的整体内核通过编译自己的源码，就能变成动态可组合的操作系统。
 Compiled from its own C source to eBPF, Linux boots with all of its C functions but one running as eBPF, and every file system, driver, policy and system call becomes a component that is replaced while applications keep running, for the scope that chose it.
 % 从自身的 C 源码编译成 eBPF 后，Linux 启动时除一个之外的所有 C 函数都以 eBPF 运行，每个文件系统、驱动、策略和系统调用都成为可以在应用持续运行时、为选择它的作用域替换的组件。
+A mathematical model mechanized in Lean proves four guarantees for these replacements, and Linux serves as the bootloader of a kernel built anew underneath the running applications.
+% 一个在 Lean 中机械化的数学模型证明了这些替换的四条保证，Linux 则成为启动加载器，在运行中的应用之下启动出一个重新构建的内核。
 The kernel underneath each application can now evolve into the form that serves it.
 % 每个应用之下的内核，从此可以演化成最适合它的形态。

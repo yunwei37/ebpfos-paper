@@ -36,8 +36,8 @@ The compiler splits the optimized LLVM intermediate representation (IR) into one
 
 Ordinary C is the easy part.
 % 普通的 C 代码是容易的部分。
-The rest of this section covers what kept real kernel functions from being expressible in eBPF at all, and the single generic rule we use for each.
-% 本节其余部分讨论哪些因素让真实的内核函数根本无法用 eBPF 表达，以及我们对每一类使用的单条通用规则。
+The rest of this section covers each form of Linux C that needed a generic rule to become eBPF, and the single rule we use for each.
+% 本节其余部分逐类讨论需要通用规则才能变成 eBPF 的 Linux C 写法，以及我们对每一类使用的单条通用规则。
 
 \paragraph{The calling convention.}
 % 调用约定。
@@ -49,8 +49,8 @@ We extend the BPF backend, verifier and JIT with a sixth argument register (BPF 
 % 我们给 BPF 后端、verifier 和 JIT 增加了第六个参数寄存器（BPF R12，直接映射到 x86 R9）、栈传参、最多 16 字节的整数按值记录，以及隐藏的结果缓冲区。
 Results keep the frontend's use of R0 and R3, and the original native stack layout is kept, so function entry runs exactly as before.
 % 返回值沿用前端对 R0 和 R3 的用法，原有的原生栈布局也保持不变，因此函数入口的执行与以前完全一样。
-Pointer-bearing records and SSE values are outside this rule; a function using a form beyond the backend stays native, and its callers still compile.
-% 含指针的记录和 SSE 值不在这条规则之内；使用了后端不支持形式的函数保持原生，而它的调用者仍可编译。
+Pointer-bearing records and SSE values are outside this rule, so a function using a form beyond the backend stays native, and its callers still compile.
+% 含指针的记录和 SSE 值不在这条规则之内，所以使用了后端不支持形式的函数保持原生，而它的调用者仍可编译。
 
 \paragraph{Stack frames.}
 % 栈帧。
@@ -71,17 +71,19 @@ Raw bytes are opaque to the verifier, so each supported instruction becomes a si
 % 原始字节对 verifier 来说是不透明的，所以每条受支持的指令都成为一个单指令的 \emph{KOperation}，并带有一份描述它对寄存器、标志位和内存影响的固定说明。
 The verifier matches the exact decoded bytes, operands and exception recovery against that description, and then continues as if the described eBPF sequence had run.
 % verifier 把解码后的确切字节、操作数和异常恢复与这份说明逐一匹配，然后就像执行了所描述的 eBPF 序列一样继续分析。
-A function whose inline assembly is entirely described in this way can verify; any other runs in the trusted tier.
-% 内联汇编全部以这种方式描述的函数可以通过验证；其他函数运行在 trusted 层级。
+A function whose inline assembly is entirely described in this way can verify, and any other runs in the trusted tier.
+% 内联汇编全部以这种方式描述的函数可以通过验证，其他函数运行在 trusted 层级。
 Functions written in assembly source files stay native and outside the denominator.
 % 用汇编源文件写的函数保持原生，不计入分母。
 
 \paragraph{Indirect calls.}
 % 间接调用。
-Linux dispatches through function-pointer fields on its hottest paths, so the ordinary path requires those calls to stay as they are; restricting each call to a closed target set would add a check to every dispatch.
-% Linux 在它最热的路径上通过函数指针字段分派，所以普通路径要求这些调用保持原样；把每个调用限制在封闭的目标集合内，会给每次分派增加一次检查。
-A call through a function-pointer field therefore stays an indirect call: the backend emits BPF \texttt{callx}, and the JIT emits exactly what the native kernel emits at that site.
-% 因此，通过函数指针字段进行的调用仍然是间接调用：后端生成 BPF \texttt{callx}，JIT 在该位置生成的代码与原生内核完全相同。
+Linux dispatches through function-pointer fields on its hottest paths, so the ordinary path requires those calls to stay as they are.
+% Linux 在它最热的路径上通过函数指针字段分派，所以普通路径要求这些调用保持原样。
+Restricting each call to a closed target set would add a check to every dispatch.
+% 把每个调用限制在封闭的目标集合内，会给每次分派增加一次检查。
+A call through a function-pointer field therefore stays an indirect call, with the backend emitting BPF \texttt{callx} and the JIT emitting exactly what the native kernel emits at that site.
+% 因此，通过函数指针字段进行的调用仍然是间接调用，后端生成 BPF \texttt{callx}，JIT 在该位置生成的代码与原生内核完全相同。
 At load time the verifier types the call by the BTF prototype of the field, and at run time the target can be native code, a linked version or a trusted body.
 % 加载时，verifier 按该字段的 BTF 原型为这次调用定型；运行时目标可以是原生代码、已链接的版本或 trusted 函数体。
 The price is an open target set, which the verified tier records as option C (\S\ref{sec:safety}).

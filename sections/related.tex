@@ -12,13 +12,13 @@ Each reaches the code its hook exposes, while \sys{} takes its points of change 
 % 每一种只能触及其钩子暴露的代码，而 \sys{} 的改变点来自内核本身。
 Synthesis and Synthetix specialized kernel code under invariants and quasi-invariants, Morpheus specializes eBPF and DPDK data planes at run time, proof-carrying code admits extensions statically, and KFlex combines verification with inserted checks~\cite{synthesis,synthetix,morpheus,pcc,kflex}.
 % Synthesis 和 Synthetix 在不变式和准不变式下特化内核代码，Morpheus 在运行时特化 eBPF 和 DPDK 数据平面，携带证明的代码静态准入扩展，KFlex 把验证与插入的检查结合~\cite{synthesis,synthetix,morpheus,pcc,kflex}。
-Rump kernels and Linux/Wasm reuse kernel source as a separate system\cite{rump,linuxwasm}, where \sys{} replaces functions inside the running kernel.
-% Rump kernel 和 Linux/Wasm 把内核源码作为一个独立系统来复用\cite{rump,linuxwasm}，而 \sys{} 在运行中的内核里替换函数。
+Rump kernels and Linux/Wasm reuse kernel source as a separate system~\cite{rump,linuxwasm}, where \sys{} replaces functions inside the running kernel.
+% Rump kernel 和 Linux/Wasm 把内核源码作为一个独立系统来复用~\cite{rump,linuxwasm}，而 \sys{} 在运行中的内核里替换函数。
 
 \paragraph{Component isolation and construction.}
 % 组件的隔离与构建。
-MINIX~3 restarts failed drivers, Genode composes user-level components on L4 and seL4, and OSKit packaged Linux drivers for new kernels~\cite{minix3,genode,sel4,oskit}; Singularity, RedLeaf and Theseus separate components through a safe language, with RedLeaf sharing data under ownership and Theseus evolving components live, and FlexOS picks each component's isolation when the image is built~\cite{singularity,redleaf,theseus,flexos}.
-% MINIX~3 重启出错的驱动，Genode 在 L4 和 seL4 上组合用户态组件，OSKit 把 Linux 驱动打包给新内核使用~\cite{minix3,genode,sel4,oskit}；Singularity、RedLeaf 和 Theseus 用安全语言隔离组件，其中 RedLeaf 按所有权共享数据，Theseus 支持组件在线演进，FlexOS 在构建镜像时为每个组件选择隔离方式~\cite{singularity,redleaf,theseus,flexos}。
+MINIX~3 restarts failed drivers, Genode composes user-level components on L4 and seL4, and OSKit packaged Linux drivers for new kernels~\cite{minix3,genode,sel4,oskit}. Singularity, RedLeaf and Theseus separate components through a safe language, with RedLeaf sharing data under ownership and Theseus evolving components live, and FlexOS picks each component's isolation when the image is built~\cite{singularity,redleaf,theseus,flexos}.
+% MINIX~3 重启出错的驱动，Genode 在 L4 和 seL4 上组合用户态组件，OSKit 把 Linux 驱动打包给新内核使用~\cite{minix3,genode,sel4,oskit}。Singularity、RedLeaf 和 Theseus 用安全语言隔离组件，其中 RedLeaf 按所有权共享数据，Theseus 支持组件在线演进，FlexOS 在构建镜像时为每个组件选择隔离方式~\cite{singularity,redleaf,theseus,flexos}。
 Unikraft selects micro-libraries at build time, Asterinas re-implements the Linux ABI in Rust, and the WebAssembly component model composes components that each own their memory~\cite{unikraft,asterinas,wasmcm}.
 % Unikraft 在构建时选择微库，Asterinas 用 Rust 重新实现 Linux ABI，WebAssembly 组件模型组合的是各自拥有内存的组件~\cite{unikraft,asterinas,wasmcm}。
 These systems isolate components of a kernel designed around their boundaries, while \sys{} keeps Linux's shared objects and states its guarantees under declared footprints.
@@ -33,8 +33,8 @@ MultiK maps per-application kernel text, FACE-CHANGE switches kernel views with 
 
 \paragraph{Live update and its theory.}
 % 在线更新及其理论。
-Ksplice builds native patches from source changes, livepatch provides per-task consistency, K42 hot-swaps objects and PROTEOS transfers state with hot rollback in systems built for update, and Plugsched extracts the scheduler into a module~\cite{ksplice,livepatch,k42,proteos,plugsched}; update theory covers type safety, multithreaded timing, version-consistent operations, correctness, safe unloading and revertible effects~\cite{proteus,ginseng,kitsune,stump,tvc,hayden,unloadable,cordis}.
-% Ksplice 从源码改动构建原生补丁，livepatch 提供按任务的一致性，K42 热替换对象，PROTEOS 在为更新而设计的系统中迁移状态并支持热回滚，Plugsched 把调度器抽取成模块~\cite{ksplice,livepatch,k42,proteos,plugsched}；更新理论涵盖类型安全、多线程时机、版本一致的操作、正确性、安全卸载以及可撤销的效果~\cite{proteus,ginseng,kitsune,stump,tvc,hayden,unloadable,cordis}。
+Ksplice builds native patches from source changes, livepatch provides per-task consistency, K42 hot-swaps objects and PROTEOS transfers state with hot rollback in systems built for update, and Plugsched extracts the scheduler into a module~\cite{ksplice,livepatch,k42,proteos,plugsched}. Update theory covers type safety, multithreaded timing, version-consistent operations, correctness, safe unloading and revertible effects~\cite{proteus,ginseng,kitsune,stump,tvc,hayden,unloadable,cordis}.
+% Ksplice 从源码改动构建原生补丁，livepatch 提供按任务的一致性，K42 热替换对象，PROTEOS 在为更新而设计的系统中迁移状态并支持热回滚，Plugsched 把调度器抽取成模块~\cite{ksplice,livepatch,k42,proteos,plugsched}。更新理论涵盖类型安全、多线程时机、版本一致的操作、正确性、安全卸载以及可撤销的效果~\cite{proteus,ginseng,kitsune,stump,tvc,hayden,unloadable,cordis}。
 Our quiescence and retirement follow this work, and our model extends it to persistent per-scope bindings of checked versions over unmediated shared memory and true concurrency.
 % 我们的静止点与回收机制沿用了这些工作，我们的模型把它推广到无中介共享内存和真正并发之上、经过检查的版本的持久按作用域绑定。
 

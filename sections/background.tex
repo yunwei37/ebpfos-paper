@@ -12,8 +12,8 @@ The JIT then translates it, one instruction at a time, to machine code.
 % 随后 JIT 逐条指令把它翻译成机器码。
 Links attach programs to hooks and can be updated atomically.
 % link 把程序挂到挂钩上，并且可以原子地更新。
-All of this was designed for small programs beside the kernel, with five argument registers and a 512-byte stack; hosting the kernel itself is new.
-% 这一切原本是为内核旁边的小程序设计的，只有五个参数寄存器和 512 字节的栈；用它承载内核本身是新的做法。
+All of this was designed for small programs beside the kernel, with five argument registers and a 512-byte stack, and hosting the kernel itself is new.
+% 这一切原本是为内核旁边的小程序设计的，只有五个参数寄存器和 512 字节的栈，而用它承载内核本身是新的做法。
 
 \paragraph{What Linux already provides.}
 % Linux 已经提供了什么。
@@ -31,6 +31,8 @@ Livepatch stack checks and RCU grace periods establish how to retire code once i
 % 目标：把整个操作系统变成组件。
 We want the component model's property~\cite{wasmcm} for the operating system itself: file systems, drivers, policies and system calls are all components, each replaced while applications keep running and chosen per application, so that the kernel underneath each application evolves into the form that serves it.
 % 我们希望操作系统本身也具有组件模型的这个性质~\cite{wasmcm}：文件系统、驱动、策略和系统调用都是组件，每个都能在应用持续运行时替换、按应用选择，使每个应用之下的内核演化成最适合它的形态。
+Hooks such as \texttt{sched\_ext} open one decision of one subsystem at a time, and this goal covers the whole system, from file systems and drivers to policies and system calls, with a mathematical model that gives the guarantees of such replacement (\S\ref{sec:safety}).
+% \texttt{sched\_ext} 这样的钩子一次只开放一个子系统的一个决策，而这一目标覆盖整个系统，从文件系统、驱动到策略和系统调用，并用一个数学模型给出这类替换的保证（\S\ref{sec:safety}）。
 The changes that applications need lie in that code: we measured an upstream ext4 file system that raises HTTP throughput and lowers PostgreSQL's (\S\ref{sec:eval-replace}), and a change to the BPF map ID allocator that shortens an LLVM build by \AgentLlvmGain{} and lengthens an npm test run by \AgentNpmCost{} (\S\ref{sec:eval-usecases}).
 % 应用需要的改变就在这些代码里：我们测量了一个上游 ext4 文件系统，它提高了 HTTP 吞吐、降低了 PostgreSQL 的吞吐（\S\ref{sec:eval-replace}）；还测量了一个 BPF map ID 分配器的改动，它让 LLVM 编译缩短 \AgentLlvmGain{}，让 npm 测试延长 \AgentNpmCost{}（\S\ref{sec:eval-usecases}）。
 With the kernel as components, each of them is a version that the application it serves selects for itself.
