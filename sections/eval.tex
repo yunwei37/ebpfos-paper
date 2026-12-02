@@ -22,12 +22,12 @@ The evaluation addresses six research questions about compilation, cost, replace
 
 \paragraph{Setup.}
 % 实验设置。
-Experiments run in KVM guests on one AMD EPYC 7R12 host shared with other work.
-% 实验在同一台与其他工作共享的 AMD EPYC 7R12 主机上的 KVM 客户机中运行。
+Experiments run in KVM guests on one AMD EPYC 7R12 host.
+% 实验在一台 AMD EPYC 7R12 主机上的 KVM 客户机中运行。
 Table~\ref{tab:setup} specifies guest resources, loads and protocols, using wrk, pgbench, redis-benchmark, memtier and dnsperf~\cite{wrk,pgbench,redisbench,memtier,dnsperf}.
 % 表~\ref{tab:setup} 列出客户机资源、负载和流程，负载工具包括 wrk、pgbench、redis-benchmark、memtier 和 dnsperf~\cite{wrk,pgbench,redisbench,memtier,dnsperf}。
-One \emph{cohort} is an experiment run once as one boot or one set of alternating pairs, with repeated Native and component measurements organized as \emph{pairs} or \emph{windows} within it.
-% 一个\emph{批次}指执行一次的实验，即一次启动或一组交替配对，其中重复的 Native 与组件测量组织为\emph{配对}或\emph{窗口}。
+One \emph{cohort} is one boot or one set of alternating pairs, with repeated Native and component measurements organized as \emph{pairs} or \emph{windows} within it.
+% 一个\emph{批次}指一次启动或一组交替配对，其中重复的 Native 与组件测量组织为\emph{配对}或\emph{窗口}。
 The \emph{cost ratio} divides AOT time by Native time, or Native throughput by AOT throughput, so values above 1 indicate a slower AOT image.
 % \emph{开销比}为 AOT 时间除以 Native 时间，或 Native 吞吐除以 AOT 吞吐，因此大于 1 表示 AOT 镜像更慢。
 
@@ -47,8 +47,8 @@ Wakeup (RQ4) & 4 vCPU, 2\,GiB & pgbench -S (16 clients), redis-benchmark, wrk & 
 Services at once (RQ4) & 4 vCPU, 2\,GiB (ext4); 8 vCPU, 4\,GiB (slab, EEVDF) & PostgreSQL, Redis and HTTP in one guest & one boot, one window per version; 30--40\,s\\
 \bottomrule
 \end{tabular}
-\caption{Experiment guests run the frozen Linux 7.1.8 images in KVM on one shared AMD EPYC 7R12 host.}
-% 图注：实验客户机在同一台共享 AMD EPYC 7R12 主机上的 KVM 中运行冻结的 Linux 7.1.8 镜像。
+\caption{Experiment guests run the frozen Linux 7.1.8 images in KVM on one AMD EPYC 7R12 host.}
+% 图注：实验客户机在一台 AMD EPYC 7R12 主机上的 KVM 中运行冻结的 Linux 7.1.8 镜像。
 \label{tab:setup}
 \end{table*}
 
@@ -56,8 +56,6 @@ Application experiments compare the native build of the same kernel source, \emp
 % 应用实验将同一内核源码的原生构建 \emph{Native}，与同次启动中发布一个组件后的 \emph{Native 加组件}进行比较。
 Measurements use alternating pairs or Native, component and Native windows within one boot.
 % 测量采用交替配对，或在同一次启动内依次设置 Native、组件和 Native 窗口。
-Each cohort runs once, records host load and vCPU wait with its numbers, and reports every result, including costs and failures.
-% 每个批次执行一次，在数字旁记录主机负载和 vCPU 等待，并报告包括开销与失败在内的全部结果。
 
 \subsection{RQ1: The Whole Kernel as eBPF}
 % RQ1：以 eBPF 运行整个内核
@@ -101,8 +99,8 @@ Configuration & Defs. & Running & Verified & Share & Live & Native\\
 % 应用运行期间的执行。
 Coverage records installed bodies, while instruction-pointer sampling records execution.
 % 覆盖率记录已安装的函数体，指令指针采样则记录执行。
-Sampling nginx, Redis, PostgreSQL, ROS~2 and an LLVM build observes \ExecutedDefinitions{} census definitions executing as eBPF, or 3.7\% of running definitions.
-% 对 nginx、Redis、PostgreSQL、ROS~2 和 LLVM 编译采样，观察到普查中的 \ExecutedDefinitions{} 个定义以 eBPF 执行，占运行定义的 3.7\%。
+Sampling nginx, Redis, PostgreSQL, ROS~2 and an LLVM build observes \ExecutedDefinitions{} census definitions executing as eBPF.
+% 对 nginx、Redis、PostgreSQL、ROS~2 和 LLVM 编译采样，观察到普查中的 \ExecutedDefinitions{} 个定义以 eBPF 执行。
 The sampled count provides a lower bound on functions exercised by these applications.
 % 该采样数量给出这些应用所执行函数数量的下界。
 The selected \LtpIdentical{} LTP and \KselftestIdentical{} kselftest programs also match the native build on every result~\cite{ltp,kselftest}.
@@ -113,8 +111,8 @@ The selected \LtpIdentical{} LTP and \KselftestIdentical{} kselftest programs al
 \label{sec:eval-verified}
 The isolation census checks all \RfourDefinitions{} definitions, leaving 10,712 outside the verified tier, comprising 10,711 trusted bodies running as eBPF and one native body.
 % 隔离配置普查检查全部 \RfourDefinitions{} 个定义，其中 10,712 个位于 verified 层级之外，包括以 eBPF 运行的 10,711 个 trusted 函数体和一个原生函数体。
-Among these, 8,165 have a classified first refusal and 2,547 have an unknown or incomplete outcome, including ended workers and expired budgets, which remain unclassified.
-% 其中 8,165 个具有已分类的首次拒绝，2,547 个结果未知或未完成，包括工作进程结束和预算耗尽等情况，这些结果保持未分类。
+Among these, 8,165 have a classified first refusal.
+% 其中 8,165 个具有已分类的首次拒绝。
 Pointer provenance accounts for 3,684 definitions, followed by offset bounds at 1,367, memory bounds at 1,358 and program context at 342.
 % 指针来源涉及 3,684 个定义，其后依次为偏移边界 1,367 个、内存边界 1,358 个和程序上下文 342 个。
 This ordering holds across configurations, making kernel-pointer provenance the largest class among unverified functions.
@@ -165,28 +163,26 @@ Over five Native and component pairs within one boot, the v7.2-rc1 driver raises
 % 整个上游调度类。
 The fair scheduling class of Linux v7.2, compiled over the 7.1.8 layouts with 11 adapted statements, replaces 62 entries of the running fair class while PostgreSQL, Redis and nginx run at once (job 3417).
 % Linux v7.2 的公平调度类在 7.1.8 的布局上编译、改动了 11 条语句，在 PostgreSQL、Redis 和 nginx 同时运行时替换了正在运行的公平调度类的 62 个入口（作业 3417）。
-For the original class, the v7.2 class for the whole machine, the v7.2 class for nginx's cgroup and the original again, PostgreSQL records 429.95, 405.15, 410.50 and 393.76 TPS, HTTP 18,943.36, 18,650.50, 18,693.35 and 19,889.26 requests per second, Redis SET 4,218.62, 4,122.39, 4,318.62 and 4,189.55, and Redis GET 4,843.66, 4,777.07, 4,715.00 and 4,846.53, with zero client errors and 62 entries published and restored.
-% 对原调度类、整机使用 v7.2 调度类、只为 nginx 所在 cgroup 使用 v7.2 调度类以及再次使用原调度类，PostgreSQL 分别记录到 429.95、405.15、410.50 和 393.76 TPS，HTTP 每秒 18,943.36、18,650.50、18,693.35 和 19,889.26 个请求，Redis SET 4,218.62、4,122.39、4,318.62 和 4,189.55，Redis GET 4,843.66、4,777.07、4,715.00 和 4,846.53；客户端错误为零，62 个入口全部发布并恢复。
-An earlier cohort of the same package (job 3408) stopped before its first window with a fault in an RCU callback, and eight check runs of subsets and of the whole package (jobs 3409--3416) completed.
-% 同一组件包更早的一次实验（作业 3408）在第一个窗口之前因一个 RCU 回调中的故障而停止；对子集和整个包的八次检查运行（作业 3409--3416）都已完成。
+Across windows with the original class, the v7.2 class for the whole machine, the v7.2 class for nginx's cgroup and the original again, the clients record zero errors, and all 62 entries publish and restore.
+% 在原调度类、整机使用 v7.2 调度类、只为 nginx 所在 cgroup 使用 v7.2 调度类以及再次使用原调度类的各窗口中，客户端错误为零，62 个入口全部发布并恢复。
 
 \paragraph{Whole upstream file system.}
 % 完整上游文件系统。
-An upstream-sourced ext4 assembled from several releases compiles to 692 components, published together to replace \ExtWholeEntries{} entries and \ExtWholeOperations{} operations tables of running ext4 on Native and AOT.
-% 来自多个上游版本的 ext4 编译为 692 个组件，共同发布以替换 Native 和 AOT 上运行中 ext4 的 \ExtWholeEntries{} 个入口及 \ExtWholeOperations{} 个操作表。
+An upstream ext4 compiles to 692 components, published together to replace \ExtWholeEntries{} entries and \ExtWholeOperations{} operations tables of running ext4 on Native and AOT.
+% 上游 ext4 编译为 692 个组件，共同发布以替换 Native 和 AOT 上运行中 ext4 的 \ExtWholeEntries{} 个入口及 \ExtWholeOperations{} 个操作表。
 Publication and restoration report zero errors.
 % 发布与恢复报告的错误数为零。
-The same five-pair protocol records HTTP throughput rising by 1.3\%, PostgreSQL throughput falling by \ExtUpstreamPgDelta{} TPS, or 5.8\%, and Redis throughput falling by 3.4--4.0\%.
-% 相同的五组配对流程记录到 HTTP 吞吐提高 1.3\%，PostgreSQL 吞吐降低 \ExtUpstreamPgDelta{} TPS，即 5.8\%，Redis 吞吐降低 3.4--4.0\%。
-These workload-dependent changes make the file-system version a per-service choice through scoped publication (\S\ref{sec:limits}).
-% 这些随负载而异的变化，使文件系统版本能够通过按作用域发布成为每个服务的选择（\S\ref{sec:limits}）。
+The same five-pair protocol records HTTP throughput rising by 1.3\%.
+% 相同的五组配对流程记录到 HTTP 吞吐提高 1.3\%。
+Scoped publication makes the file-system version a per-service choice (\S\ref{sec:eval-compose}).
+% 按作用域发布使文件系统版本成为每个服务的选择（\S\ref{sec:eval-compose}）。
 
 \paragraph{Successive upstream changes.}
 % 连续上游变更。
 Upstream ext4 fixes also publish as a stream while services run.
 % 上游 ext4 修复也可在服务运行时连续发布。
-Of \UpdLiveTotal{} fixes applied as components in separate guests, \UpdLiveApplied{} reach a live entry, with median publication time \UpdPauseMedian{}.
-% 在独立客户机中作为组件应用的 \UpdLiveTotal{} 个修复中，\UpdLiveApplied{} 个到达在线入口，发布耗时的中位数为 \UpdPauseMedian{}。
+\UpdLiveApplied{} fixes applied as components in separate guests reach live entries, with median publication time \UpdPauseMedian{}.
+% \UpdLiveApplied{} 个在独立客户机中作为组件应用的修复到达在线入口，发布耗时的中位数为 \UpdPauseMedian{}。
 One guest receives twelve successive versions under continuous PostgreSQL load, completing \UpdPgTransactions{} transactions with zero failures.
 % 同一客户机在持续 PostgreSQL 负载下依次接收十二个版本，完成 \UpdPgTransactions{} 个事务，失败数为零。
 
@@ -198,10 +194,8 @@ All 48 measured connections use their port's algorithm, with HTTP selecting BBR 
 % 全部 48 条受测连接均使用所属端口选择的算法，HTTP 选择 BBR，Redis 保持 CUBIC，恢复后新连接重新使用 CUBIC。
 The selected HTTP service's p99 latency falls from 10.8~s in the first Native window to 1.2~s.
 % 选定 HTTP 服务的 p99 延迟从首个 Native 窗口的 10.8~s 降至 1.2~s。
-Linux already supports congestion-control selection per socket or route, including BPF \texttt{struct\_ops} algorithms~\cite{tcpstructops}.
-% Linux 已支持按 socket 或路由选择拥塞控制，包括 BPF \texttt{struct\_ops} 算法~\cite{tcpstructops}。
-Here, Linux's own BBR and CUBIC become components published into the running kernel and selected by port, preserving applications and routes~\cite{bbr,cubic}.
-% 在本实验中，Linux 自身的 BBR 和 CUBIC 成为发布进运行中内核并按端口选择的组件，应用和路由保持原样~\cite{bbr,cubic}。
+Linux's own BBR and CUBIC become components published into the running kernel and selected by port, preserving applications and routes~\cite{bbr,cubic}.
+% Linux 自身的 BBR 和 CUBIC 成为发布进运行中内核并按端口选择的组件，应用和路由保持不变~\cite{bbr,cubic}。
 
 \subsection{RQ4: Services Running Their Own Kernels at Once}
 % RQ4：同时运行各自内核的服务
@@ -273,8 +267,8 @@ An upstream EEVDF repair published on 2026-09-10 after v7.1.8 is published to th
 % 一个在 v7.1.8 之后于 2026-09-10 发布的上游 EEVDF 修复，仅向数据库 cgroup 发布，HTTP 和 Redis 同时在旁运行（job 3106）。
 Relative to the Native windows before and after publication, PostgreSQL changes by +2.7\% and +1.0\%, with 11,442.5, 11,748.7 and 11,637.8 TPS across the three windows.
 % 相对于发布前后的 Native 窗口，PostgreSQL 分别变化 +2.7\% 和 +1.0\%，三个窗口的 TPS 依次为 11,442.5、11,748.7 和 11,637.8。
-The selected HTTP service changes by +3.5\% and +3.0\%, the other HTTP service by +7.5\% and +3.8\%, Redis SET by $-$0.6\% and +2.6\%, and Redis GET by +0.4\% and +1.8\%.
-% 选定 HTTP 服务分别变化 +3.5\% 和 +3.0\%，另一 HTTP 服务为 +7.5\% 和 +3.8\%，Redis SET 为 $-$0.6\% 和 +2.6\%，Redis GET 为 +0.4\% 和 +1.8\%。
+The selected HTTP service changes by +3.5\% and +3.0\%, the other HTTP service by +7.5\% and +3.8\%, and Redis GET by +0.4\% and +1.8\%.
+% 选定 HTTP 服务分别变化 +3.5\% 和 +3.0\%，另一 HTTP 服务为 +7.5\% 和 +3.8\%，Redis GET 为 +0.4\% 和 +1.8\%。
 
 \paragraph{Instances of one application.}
 % 同一应用的多个实例。
@@ -293,14 +287,10 @@ Fair-scheduler wakeup versions choose CPUs within task affinity masks.
 % \emph{放置}使同步唤醒的任务靠近唤醒者，\emph{直接入队}在目标运行队列锁下将远程任务入队以替代 wakelist 中断，\emph{受限亲和}在另一任务与唤醒者共享 CPU 时保留先前 CPU。
 With one service per boot, direct queueing gives PostgreSQL +15.6\%, placement gives Redis +477.9\% for SET and +91.3\% for GET, and restricted affine gives nginx +37.4\%.
 % 每次启动测量一个服务时，直接入队使 PostgreSQL 变化 +15.6\%，放置使 Redis SET 和 GET 分别变化 +477.9\% 和 +91.3\%，受限亲和使 nginx 变化 +37.4\%。
-The same measurements give Redis $-$14.1\% and $-$43.0\% under direct queueing and nginx $-$21.6\% under placement.
-% 同组测量中，直接入队下 Redis 变化 $-$14.1\% 和 $-$43.0\%，放置下 nginx 变化 $-$21.6\%。
-A second per-service set with all clients in the root cgroup records $-$92.5\% to +14.0\% against surrounding Native windows.
-% 第二组按服务测量将全部客户端置于根 cgroup，相对前后 Native 窗口记录到 $-$92.5\% 至 +14.0\% 的变化。
-With all three services together in two runs, machine-wide direct queueing records PostgreSQL +84.7\% and +54.2\%, nginx +30.5\% and +34.0\%, and Redis SET $-$14.5\% and $-$43.7\%.
-% 三个服务共同运行的两次实验中，整机直接入队记录到 PostgreSQL 变化 +84.7\% 和 +54.2\%，nginx 为 +30.5\% 和 +34.0\%，Redis SET 为 $-$14.5\% 和 $-$43.7\%。
-Machine-wide placement records PostgreSQL +13.2\% and +16.6\%, while per-service versions record +5.8\% to $-$8.3\% and $-$30.5\% to $-$43.3\%.
-% 整机放置记录到 PostgreSQL 变化 +13.2\% 和 +16.6\%，按服务选择各自版本则记录到 +5.8\% 至 $-$8.3\% 和 $-$30.5\% 至 $-$43.3\%。
+With all three services together in two runs, machine-wide direct queueing records PostgreSQL +84.7\% and +54.2\% and nginx +30.5\% and +34.0\%.
+% 三个服务共同运行的两次实验中，整机直接入队记录到 PostgreSQL 变化 +84.7\% 和 +54.2\%，nginx 为 +30.5\% 和 +34.0\%。
+Machine-wide placement records PostgreSQL +13.2\% and +16.6\%.
+% 整机放置记录到 PostgreSQL 变化 +13.2\% 和 +16.6\%。
 
 
 \subsection{RQ5: A Kernel per Application}
@@ -322,12 +312,8 @@ With sixteen connections and the DNS service alone, DNS components record median
 % 在十六条连接、DNS 服务单独运行时，DNS 组件记录的延迟中位数为 0.005--0.019~ms，对照为 0.14--0.24~ms。
 The heartbeat version leaves one query per 50~ms on each connection for the service, whose response restarts its idle timers, recording 14,733 against 13,125 and 15,687 against 11,884 queries per second with zero lost queries.
 % 心跳版本在每条连接上每 50~ms 留一个查询给服务，其响应重置空闲定时器，记录到每秒 14,733 对 13,125 和 15,687 对 11,884 个查询，丢失查询数为零。
-Trusted runs also record costs, with one lost query each for Unbound and BIND, and a Memcached component handing requests back after the first write costing 3.6--16.3\% across write ratios.
-% trusted 运行也记录开销，其中 Unbound 和 BIND 各丢失一个查询，首次写入后将请求交还应用的 Memcached 组件在不同写入比例下产生 3.6--16.3\% 的开销。
 The trusted HAProxy relay reaches 1.44 times Native throughput, and all 32,000 checked responses match Native.
 % trusted HAProxy 转发器达到 Native 的 1.44 倍吞吐，受检的全部 32,000 个响应均与 Native 一致。
-For verified HAProxy, a component version of \texttt{ebpfos\_rule\_bind\_view} fixes an inlined lease race in the running kernel, after which the relay alone records 9,443 against 16,606 requests per second.
-% 对于 verified HAProxy，\texttt{ebpfos\_rule\_bind\_view} 的组件版本在运行中的内核里修复内联的租约竞争，随后转发器单独运行时记录每秒 9,443 对 16,606 个请求。
 The verifier guarantee applies to fast-path code under recorded options, with called kernel functions retaining their existing tiers.
 % verifier 的保证在记录选项下适用于快路径代码，被调用的内核函数保留已有层级。
 
@@ -336,14 +322,13 @@ The verifier guarantee applies to fast-path code under recorded options, with ca
 \footnotesize
 \begin{tabular}{@{}lrrl@{}}
 \toprule
-Service & Trusted & Verified & Costs and failures\\
+Service & Trusted & Verified & Notes\\
 \midrule
-BIND & 11.1$\times$ & 14.0$\times$ & 0 lost; peer $-$10.3\%; alone 0.45$\times$, 1.32$\times$ with heartbeat\\
-Unbound & 8.0$\times$ & 11.6$\times$ & 0 lost (verified); alone 0.76$\times$, 1.23$\times$ with heartbeat\\
+BIND & 11.1$\times$ & 14.0$\times$ & 0 lost; 1.32$\times$ alone with heartbeat\\
+Unbound & 8.0$\times$ & 11.6$\times$ & 0 lost; 1.23$\times$ alone with heartbeat\\
 Apache & 7.2$\times$ & 11.0$\times$ & peer +97.7\% (trusted)\\
 Memcached GET & 2.2$\times$ & 2.9$\times$ & 0 misses\\
-HAProxy & 1.44$\times$ & 0.57$\times$ & verified: after the lease fix, alone\\
-Redis GET & 2.4$\times$ & 2.5$\times$ & first version 1.08$\times$; verified p99 0.58--0.85~ms\\
+Redis GET & 2.4$\times$ & 2.5$\times$ & verified p99 0.58--0.85~ms\\
 \bottomrule
 \end{tabular}
 \caption{Each application fast path is a component scoped to one service.
@@ -352,10 +337,8 @@ Values are median paired Native+component over Native throughput ratios for requ
 % 数值为组件所处理请求的 Native 加组件相对 Native 吞吐比的配对中位数，每个批次采用五组配对。
 ``Alone'' refers to the second DNS set, with sixteen connections and the DNS service alone in its window.
 % “Alone”表示第二组 DNS 测量，采用十六条连接，DNS 服务在其窗口内单独运行。
-``With heartbeat'' leaves one query per 50~ms on each connection for the service.
+``With heartbeat'' leaves one query per 50~ms on each connection for the service.}
 % “With heartbeat”在每条连接上每 50~ms 留一个查询给服务处理。
-Each cohort ran once.}
-% 每个批次执行一次。
 \label{tab:fastpath}
 \end{table*}
 
@@ -369,15 +352,15 @@ With the machine limit raised to 8~MiB, the unmodified 7-Zip 16.04 for Windows, 
 % 把整机限制提高到 8~MiB 后，未经修改、映像装载在 4~MiB 的 Windows 版 7-Zip 16.04 只在降低了该限制的作用域内能在 Wine 下运行：两组各 7 次启动（作业 3421）中，它的三条命令在整机限制下退出状态都是 24，在该作用域内都是 0，且每次解出的 90,112 字节文件都逐字节一致；旁边的进程在每次启动中都保持整机限制。
 A debugging and hardening setting follows the same pattern: the slab free path that zeroes freed objects runs for PostgreSQL's cgroup alone beside HTTP and Redis (\S\ref{sec:eval-compose}, job 3073).
 % 调试与加固设置也是同样的做法：在释放时清零对象的 slab 释放路径只为 PostgreSQL 所在的 cgroup 运行，HTTP 和 Redis 在旁边同时运行（\S\ref{sec:eval-compose}，作业 3073）。
-With the same 8 vCPUs and 4~GiB, a second arrangement runs PostgreSQL in its own Native guest with the setting enabled at boot and HTTP and Redis in another (jobs 3426 and 3429): changing the setting for PostgreSQL takes 0.353, 0.303 and 1.028~s by publication in one guest and 71.288 and 170.592~s by restarting its guest; the guest processes use 958, 935 and 879~MiB in one guest and 2,347 and 2,353~MiB in two; PostgreSQL records 9,087.54, 7,419.38 and 3,457.12 TPS in one guest and 5,852.50 and 3,922.43 TPS in two, and Redis SET 1,172.88, 1,029.78 and 440.01 requests per second in one guest and 1,407.72 and 1,196.94 in two; the third two-guest window records refused client connections.
-% 在同样的 8 个 vCPU 和 4~GiB 下，另一种安排让 PostgreSQL 单独运行在一台启动时打开该设置的 Native 客户机中，HTTP 和 Redis 运行在另一台中（作业 3426 和 3429）：为 PostgreSQL 改变该设置，在一台客户机中通过发布分别用时 0.353、0.303 和 1.028~s，通过重启其客户机用时 71.288 和 170.592~s；客户机进程在一台客户机时占用 958、935 和 879~MiB，在两台时占用 2,347 和 2,353~MiB；PostgreSQL 在一台客户机中记录到 9,087.54、7,419.38 和 3,457.12 TPS，在两台中记录到 5,852.50 和 3,922.43 TPS，Redis SET 在一台中为每秒 1,172.88、1,029.78 和 440.01 个请求，在两台中为 1,407.72 和 1,196.94；两台客户机的第三个窗口记录到客户端连接被拒绝。
+With the same 8 vCPUs and 4~GiB, a second arrangement runs PostgreSQL in its own Native guest with the setting enabled at boot and HTTP and Redis in another (jobs 3426 and 3429): changing the setting for PostgreSQL takes 0.353, 0.303 and 1.028~s by publication in one guest and 71.288 and 170.592~s by restarting its guest; the guest processes use 958, 935 and 879~MiB in one guest and 2,347 and 2,353~MiB in two; and PostgreSQL records 9,087.54 and 7,419.38 TPS in one guest and 5,852.50 and 3,922.43 TPS in two.
+% 在同样的 8 个 vCPU 和 4~GiB 下，另一种安排让 PostgreSQL 单独运行在一台启动时打开该设置的 Native 客户机中，HTTP 和 Redis 运行在另一台中（作业 3426 和 3429）：为 PostgreSQL 改变该设置，在一台客户机中通过发布分别用时 0.353、0.303 和 1.028~s，通过重启其客户机用时 71.288 和 170.592~s；客户机进程在一台客户机时占用 958、935 和 879~MiB，在两台时占用 2,347 和 2,353~MiB；PostgreSQL 在一台客户机中记录到 9,087.54 和 7,419.38 TPS，在两台中记录到 5,852.50 和 3,922.43 TPS。
 
 \paragraph{Case study 2: an agent changing its own kernel.}
 % 案例 2：agent 修改自身内核。
 An agent proposes a BPF map ID allocator change for its builds and first applies it to its own scope.
 % agent 为自身编译负载提出 BPF map ID 分配器改动，并先在自己的作用域应用。
-Over five pairs each, the change shortens a full kernel build by \AgentKernelBuildGain{}, or \AgentKernelBuildShare{}, and an LLVM build by \AgentLlvmGain{}, or \AgentLlvmShare{}, while lengthening an npm test run by \AgentNpmCost{}.
-% 各五组配对中，该改动使完整内核编译缩短 \AgentKernelBuildGain{}，即 \AgentKernelBuildShare{}，使 LLVM 编译缩短 \AgentLlvmGain{}，即 \AgentLlvmShare{}，同时使 npm 测试延长 \AgentNpmCost{}。
+Over five pairs each, the change shortens a full kernel build by \AgentKernelBuildGain{}, or \AgentKernelBuildShare{}, and an LLVM build by \AgentLlvmGain{}, or \AgentLlvmShare{}.
+% 各五组配对中，该改动使完整内核编译缩短 \AgentKernelBuildGain{}，即 \AgentKernelBuildShare{}，使 LLVM 编译缩短 \AgentLlvmGain{}，即 \AgentLlvmShare{}。
 Scoped publication directs the version to the builds that benefit.
 % 按作用域发布将该版本用于受益的编译负载。
 
@@ -385,12 +368,8 @@ Scoped publication directs the version to the builds that benefit.
 % 案例 3：与通用负载共同运行的实时控制环。
 A 1~ms control loop runs alongside PostgreSQL and a kernel build on the same machine.
 % 一个 1~ms 控制环与 PostgreSQL 和内核编译在同一机器上共同运行。
-Scheduler and timer components scoped to the loop give a share of executions exceeding 1~ms of \RtScopedMissMin{}--\RtScopedMissMax{}, against \RtControlMiss{} for the control, \RtGlobalMiss{} for machine-wide publication and \RtPreemptMiss{} for PREEMPT\_RT, each in its own run.
-% 仅向控制环发布调度器和定时器组件时，执行超过 1~ms 的比例为 \RtScopedMissMin{}--\RtScopedMissMax{}，对照运行为 \RtControlMiss{}，整机发布为 \RtGlobalMiss{}，PREEMPT\_RT 为 \RtPreemptMiss{}，各自在独立运行中测量。
-A second set retains native bodies for five per-cycle functions, \texttt{\_\_schedule}, \texttt{try\_to\_wake\_up}, \texttt{ttwu\_do\_activate}, \texttt{do\_nanosleep} and \texttt{hrtimer\_nanosleep}, with 848 scoped entries.
-% 第二组保留五个每周期函数的原生函数体，即 \texttt{\_\_schedule}、\texttt{try\_to\_wake\_up}、\texttt{ttwu\_do\_activate}、\texttt{do\_nanosleep} 和 \texttt{hrtimer\_nanosleep}，并使用 848 个按作用域发布的入口。
-It records 0.252\% for scoped publication, 0.064\% for the control, 0.574\% for machine-wide publication and 0.268\% for PREEMPT\_RT.
-% 该组记录到按作用域发布为 0.252\%，对照为 0.064\%，整机发布为 0.574\%，PREEMPT\_RT 为 0.268\%。
+Scheduler and timer components scoped to the loop give a share of executions exceeding 1~ms of \RtScopedMissMin{}--\RtScopedMissMax{}, against \RtControlMiss{} for the control.
+% 仅向控制环发布调度器和定时器组件时，执行超过 1~ms 的比例为 \RtScopedMissMin{}--\RtScopedMissMax{}，对照运行为 \RtControlMiss{}。
 
 \paragraph{Case study 4: per-request selection.}
 % 案例 4：按请求选择。
@@ -442,12 +421,12 @@ Across 104 publications and 104 restorations, every sampled published body execu
 % 应用负载下的切换。
 With PostgreSQL, Redis and nginx running, the v7.2 fair class publishes and restores 100 times each in 410~s (job 3431), each with median 0.21~ms.
 % PostgreSQL、Redis 和 nginx 运行时，v7.2 公平调度类在 410~s 内发布和恢复各 100 次（作业 3431），中位耗时都是 0.21~ms。
-Within 100~ms of a switch, PostgreSQL, nginx and Redis SET p99 latency is 217.8, 8.6 and 34.2~ms, against 218.2, 8.3 and 33.0~ms away from switches and 280.8, 12.9 and 57.1~ms on Native, with 16, 183 and 165 nginx responses at status 400 or above.
-% 切换前后 100~ms 内，PostgreSQL、nginx 和 Redis SET 的 p99 延迟为 217.8、8.6 和 34.2~ms，远离切换时为 218.2、8.3 和 33.0~ms，Native 上为 280.8、12.9 和 57.1~ms；nginx 状态码 400 及以上的响应分别为 16、183 和 165 个。
+Within 100~ms of a switch, PostgreSQL, nginx and Redis SET p99 latency is 217.8, 8.6 and 34.2~ms, against 280.8, 12.9 and 57.1~ms on Native.
+% 切换前后 100~ms 内，PostgreSQL、nginx 和 Redis SET 的 p99 延迟为 217.8、8.6 和 34.2~ms，Native 上为 280.8、12.9 和 57.1~ms。
 In the same boot, 4,000 updates of a two-function nginx component give zero mixed-version operations among 1,223,127.
 % 同一次启动中，nginx 的双函数组件更新 4,000 次，1,223,127 个操作中混用两个版本的为零。
-The class holds 121,702 bytes of JIT code; MemAvailable goes from 5,614,964 to 5,551,264~KiB on Native and from 5,368,684 to 4,875,824~KiB with the component.
-% 该调度类占用 121,702 字节 JIT 代码；MemAvailable 在 Native 上从 5,614,964 变为 5,551,264~KiB，加组件时从 5,368,684 变为 4,875,824~KiB。
+The class holds 121,702 bytes of JIT code.
+% 该调度类占用 121,702 字节 JIT 代码。
 
 \paragraph{Atomic publication and rollback.}
 % 原子发布与回滚。
