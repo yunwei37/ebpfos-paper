@@ -40,8 +40,8 @@ Every image definition uses the trusted load path, while separate verifier outco
 % 镜像中的每个定义均使用 trusted 加载路径，独立的 verifier 结果为其分配层级，并决定其能否进入要求 verified 代码的作用域。
 Verification checks memory and type safety, while tests establish a functional fix's behavior.
 % 验证检查内存和类型安全，测试则确定功能修复的行为。
-Among \FixDecided{} real upstream fixes with verdicts for both versions, \FixBothRefused{} receive refusals before and after, \FixBothAccepted{} receive acceptance before and after, and \FixFlipped{} changes verdict at a site outside the edited lines.
-% 在修复前后均获得判定的 \FixDecided{} 个真实上游修复中，\FixBothRefused{} 个前后均被拒绝，\FixBothAccepted{} 个前后均被接受，\FixFlipped{} 个在修改行之外的位置改变判定。
+Of \FixPairs{} real upstream fix pairs replayed, \FixDecided{} receive verdicts for both versions: \FixBothRefused{} receive refusals before and after, \FixBothAccepted{} acceptance before and after, and \FixFlipped{} changes verdict at a site outside the edited lines, while two return $-22$ before instruction checking; the other 18 stop before a verdict, 12 at type correspondence and 3 at guest memory.
+% 重放的 \FixPairs{} 对真实上游修复中，\FixDecided{} 对在修复前后都得到判定：\FixBothRefused{} 对前后均被拒绝，\FixBothAccepted{} 对前后均被接受，\FixFlipped{} 对在修改行之外的位置改变判定，其中两对在指令检查前返回 $-22$；其余 18 对在得到判定前停止，其中 12 对停在类型对应，3 对停在客户机内存。
 
 \paragraph{Changed versions.}
 % 变更版本。

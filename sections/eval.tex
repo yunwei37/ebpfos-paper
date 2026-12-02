@@ -202,8 +202,6 @@ Linux already supports congestion-control selection per socket or route, includi
 % Linux 已支持按 socket 或路由选择拥塞控制，包括 BPF \texttt{struct\_ops} 算法~\cite{tcpstructops}。
 Here, Linux's own BBR and CUBIC become components published into the running kernel and selected by port, preserving applications and routes~\cite{bbr,cubic}.
 % 在本实验中，Linux 自身的 BBR 和 CUBIC 成为发布进运行中内核并按端口选择的组件，应用和路由保持原样~\cite{bbr,cubic}。
-RQ3 shows replacement under load for an upstream driver version, an upstream-sourced file system, successive fixes and congestion control, with gains for some applications and costs for others.
-% RQ3 展示了上游驱动版本、上游来源文件系统、连续修复和拥塞控制在负载下的替换，其中部分应用获益，另一些应用承担开销。
 
 \subsection{RQ4: Services Running Their Own Kernels at Once}
 % RQ4：同时运行各自内核的服务
