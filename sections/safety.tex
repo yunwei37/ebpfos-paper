@@ -29,8 +29,8 @@ The recorded assumptions delimit the meaning of the verified tier through six op
 \item[(F)] Write authority extends from written fields to the fields of written types.
 % 写权限从源码写入的字段扩展到源码写入类型的字段。
 \end{list}
-An every-tenth sample of the isolation census logs 2,089 verified functions verbosely, naming A for 306 functions, B for 829, C and D for 1,529 each and E for 247, with 370 naming none of A--E and F left unannotated.
-% 隔离配置普查每十个函数抽取一个，记录了 2,089 个 verified 函数的详细日志，其中 306 个记录 A、829 个记录 B、C 和 D 各为 1,529 个、E 为 247 个，370 个未记录 A--E，F 保持无注记。
+An every-tenth sample of the isolation and file-system censuses (jobs 1971 and 3435) logs 2,089 and 1,985 verified functions verbosely, naming A for 306 and 322, B for 829 and 767, C and D for 1,529 and 1,444 each and E for 247 and 215, with 370 in each naming none of A--E and F left unannotated.
+% 隔离配置和文件系统配置普查每十个函数抽取一个（作业 1971 和 3435），分别记录了 2,089 和 1,985 个 verified 函数的详细日志，其中记录 A 的为 306 和 322 个，B 为 829 和 767 个，C 和 D 各为 1,529 和 1,444 个，E 为 247 和 215 个，两者各有 370 个未记录 A--E，F 保持无注记。
 The verifier checks lifetimes where modeled, and other lifetimes rely on the source's locking and reference-count discipline, preserved by compilation and assumed by the proofs.
 % verifier 在已建模位置检查生命周期，其余生命周期依赖源码的加锁与引用计数规则，这些规则由编译保持并由证明作为假设。
 
