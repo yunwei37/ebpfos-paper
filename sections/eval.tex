@@ -373,6 +373,8 @@ A scoped \texttt{mmap\_min\_addr} component lets a selected process obtain low m
 % 按作用域发布的 \texttt{mmap\_min\_addr} 组件使选定进程获得低地址映射，其他进程保留整机限制。
 The selected process maps page zero in 7 of 7 boots per image, and its peer in 0 of 7.
 % 每个镜像的 7 次启动中，选定进程有 7 次映射零页，对照进程为 7 次中的 0 次。
+With the machine limit raised to 8~MiB, the unmodified 7-Zip 16.04 for Windows, whose image loads at 4~MiB, runs under Wine only in the scope that lowers the limit: across 7 boots per arm (job 3421), all three of its commands exit with status 24 under the machine limit and with status 0 in the scope, where every extracted file of 90,112 bytes matches byte for byte, and a peer process keeps the machine limit in every boot.
+% 把整机限制提高到 8~MiB 后，未经修改、映像装载在 4~MiB 的 Windows 版 7-Zip 16.04 只在降低了该限制的作用域内能在 Wine 下运行：两组各 7 次启动（作业 3421）中，它的三条命令在整机限制下退出状态都是 24，在该作用域内都是 0，且每次解出的 90,112 字节文件都逐字节一致；旁边的进程在每次启动中都保持整机限制。
 
 \paragraph{Case study 2: an agent changing its own kernel.}
 % 案例 2：agent 修改自身内核。
