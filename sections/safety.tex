@@ -6,10 +6,6 @@
 % verifier 给出的结论。
 \sys{} extends the upstream verifier and JIT: a sixth argument register, stack-passed and by-value arguments, larger frame budgets and relocatable output (\S\ref{sec:compile}, \S\ref{sec:aot}), the semantics of single-instruction kernel operations, and the relaxations A--F below, which each verified function's log records.
 % \sys{} 扩展了上游的 verifier 和 JIT：第六个参数寄存器、栈传参和按值参数、更大的栈帧预算、可重定位输出（\S\ref{sec:compile}、\S\ref{sec:aot}），单指令内核操作的语义，以及下面的放宽项 A--F；每个通过验证的函数的日志都记录了它用到哪些。
-Every verifier change relaxes a stock rule for an idiom of compiled kernel code, and the relaxed rule states the assumption it rests on.
-% 每一处 verifier 改动都是针对编译后内核代码中的某种惯用写法放宽一条标准规则，被放宽的规则写明了它依赖的假设。
-The verifier, the loader and the compiler carry no refusals of their own beyond the stock ones.
-% 除标准拒绝之外，verifier、加载器和编译器都没有额外的拒绝规则。
 The new semantic element is the single-instruction kernel operation (\S\ref{sec:compile}): for each supported native instruction, the verifier matches the exact decoded bytes, operands and exception recovery against a fixed description of its effect.
 % 新增的语义要素是单指令内核操作（\S\ref{sec:compile}）：对每条受支持的原生指令，verifier 把解码后的确切字节、操作数和异常恢复与一份固定的效果描述相匹配。
 A verified definition therefore carries the upstream verifier's memory-safety and termination guarantees under the assumptions its log records, and admission comes from static proof alone, leaving the code exactly as compiled.
@@ -19,45 +15,10 @@ A verified definition therefore carries the upstream verifier's memory-safety an
 % \emph{Verified} 比无条件的内存安全要弱。
 The verifier log names, for each verified function, which of six options it relies on:
 % verifier 日志为每个通过验证的函数写明它依赖以下六个选项中的哪些：
-\begin{itemize}
-\setlength{\itemsep}{0pt}
-\item[A.] Reads through kernel-typed pointers stay plain loads, as in the native build, so whether a read hits a live object follows the source.
-% A. 通过内核类型指针的读取仍是普通的 load，和原生编译版一样，所以读到的对象是否有效取决于源码。
-\item[B.] A pointer that the source dereferences directly is treated as valid and trusted, under the source's own invariant.
-% B. 源码直接解引用的指针被视为有效且可信，依据的是源码自身的不变式。
-\item[C.] Indirect calls whose target set stays open keep the original call, and their targets stay outside the proof.
-% C. 目标集合开放的间接调用保留原来的调用，其目标不在证明范围内。
-\item[D.] Per-CPU accesses are typed, while the current CPU and preemption state follow the source's discipline.
-% D. per-CPU 访问带类型，而当前 CPU 和抢占状态遵循源码的规约。
-\item[E.] Loops bounded by a kernel protocol (lock retry, sequence retry, list walk) are accepted on the strength of their protocol; such a loop terminates whenever the native one does.
-% E. 由内核协议约束的循环（锁重试、序列重试、链表遍历）凭其协议被接受；只要原生循环终止，这样的循环就终止。
-\item[F.] Write authority widens from the fields the function's source writes to the fields of the types it writes.
-% F. 写权限从函数源码实际写的字段，放宽到它所写类型的全部字段。
-\end{itemize}
-On the every-tenth sample of the 04-isolation census (2,089 of 20,980 verified entries, logged at verbose level), Table~\ref{tab:options} counts the functions whose log names each option; the verifier writes no use note for F, and the 20,539 and 22,099 verified entries of the other two censuses carry statistics-level logs without option notes.
-% 在 04-isolation 普查中每隔十个取一个的样本上（20,980 个通过验证的入口中的 2,089 个，按详细级别记录日志），表~\ref{tab:options} 统计了日志中写明每个选项的函数数量；verifier 不为 F 写使用记录，另外两个普查中通过验证的 20,539 个和 22,099 个入口的日志是统计级别，不含选项记录。
-\begin{table}[t]
-\centering
-\footnotesize
-\begin{tabular}{@{}lrrrrrrr@{}}
-\toprule
-Option & A & B & C & D & E & F & none of A--E\\
-\midrule
-Functions & 306 & 829 & 1,529 & 1,529 & 247 & --- & 370\\
-\bottomrule
-\end{tabular}
-\par\vspace{4pt}
-\begin{tabular}{@{}lrrrrrr@{}}
-\toprule
-Options per function (A--E) & 0 & 1 & 2 & 3 & 4 & 5\\
-\midrule
-Functions & 370 & 144 & 814 & 451 & 235 & 75\\
-\bottomrule
-\end{tabular}
-\caption{Verified functions by option named in the verifier log, 04-isolation census 1802, every-tenth sample of 2,089 verified entries (job 1971); a function counts for an option when the log of its loaded program names it.}
-% 表注：按 verifier 日志写明的选项统计的通过验证的函数，04-isolation 普查 1802，每隔十个取一个的 2,089 个通过验证的入口（作业 1971）；函数的已加载程序的日志写明某选项时计入该选项。
-\label{tab:options}
-\end{table}
+(A)~reads through kernel-typed pointers stay plain loads, as in the native build; (B)~a pointer the source dereferences directly is trusted under the source's invariant; (C)~indirect calls with an open target set keep the original call, outside the proof; (D)~per-CPU accesses are typed while the current CPU and preemption state follow the source; (E)~loops bounded by a kernel protocol (lock retry, sequence retry, list walk) are accepted on that protocol; and (F)~write authority widens from the fields the source writes to the fields of the types it writes.
+% (A)~通过内核类型指针的读取保持为普通加载，与原生构建相同；(B)~源码直接解引用的指针在源码自身的不变量下被视为可信；(C)~目标集合不封闭的间接调用保留原调用，不在证明之内；(D)~per-CPU 访问带类型，而当前 CPU 和抢占状态遵循源码；(E)~由内核协议（锁重试、序列重试、链表遍历）限定的循环依据该协议被接受；(F)~写权限从源码写入的字段放宽到它写入的类型的字段。
+On an every-tenth sample of the isolation census (2,089 verified functions logged verbosely), the logs name option A for 306 functions, B for 829, C and D for 1,529 each and E for 247, and 370 name none of A--E; the verifier writes no note for F.
+% 在隔离配置普查每十个取一个的样本上（2,089 个以详细日志记录的 verified 函数），日志中写明选项 A 的有 306 个函数，B 有 829 个，C 和 D 各 1,529 个，E 有 247 个，370 个函数没有写明 A--E 中的任何一个；verifier 不为 F 写说明。
 Object lifetime is checked where the verifier models it, and elsewhere it follows the source's locking and reference-count discipline, which compilation preserves and the proofs take as an assumption.
 % 对象生命周期在 verifier 建模到的地方受检查，其他地方遵循源码的加锁和引用计数规约；编译保持了这些规约，证明把它们当作假设。
 Functional correctness is checked by testing: compiled code is compared against the native build of the same configuration.
@@ -65,12 +26,8 @@ Functional correctness is checked by testing: compiled code is compared against 
 
 \paragraph{What the tiers mean at load time.}
 % 层级在加载时意味着什么。
-A verdict is a label.
-% 判定是一个标签。
 The image loads every definition, verified or trusted, through the trusted path, and the verifier's result decides which tier a definition is counted in and which versions qualify for a scope that asks for verified code.
 % 镜像通过 trusted 路径加载每个定义，无论它是 verified 还是 trusted；verifier 的结果决定一个定义计入哪个层级，以及哪些版本有资格进入要求 verified 代码的作用域。
-The safety claim covers what the verifier proved about a definition's code, and who may load code is a policy of the publisher.
-% 安全性结论覆盖的是 verifier 对定义代码所证明的内容；谁可以加载代码则是发布者的策略。
 The verifier checks memory and type safety, and a functional fix is checked by its tests: of \FixDecided{} real upstream fixes whose versions before and after the fix both received a verdict, \FixBothRefused{} are refused both times, \FixBothAccepted{} are accepted both times, and \FixFlipped{} changes verdict at a site outside its changed lines.
 % verifier 检查的是内存和类型安全，功能修复要靠测试检查：在 \FixDecided{} 个修复前后两个版本都得到判定的真实上游修复中，\FixBothRefused{} 个两次都被拒绝，\FixBothAccepted{} 个两次都被接受，\FixFlipped{} 个的判定改变，位置在其改动行之外。
 
@@ -89,8 +46,6 @@ Across the four cohorts of real versions, including the whole upstream ext4 and 
 % 切换的机械化模型。
 Shared memory and true concurrency remove the usual sources of separation between versions: versions share one address space and one runtime, and every access goes directly to memory, so every guarantee must come from reasoning before the code runs.
 % 共享内存和真正的并发去掉了版本之间通常的隔离来源：各版本共享同一个地址空间和同一个运行时，每次访问都直接访问内存，所以每条保证都必须来自代码运行之前的推理。
-Code admission by the verifier is separate from these guarantees: the four theorems apply to an execution when their stated premises hold, including the obligations the checker reports as open.
-% verifier 的代码准入与这些保证是分开的：只有当四个定理所陈述的前提成立时（包括检查器报告为待定的义务），它们才适用于一次执行。
 We model this in Lean~4~\cite{lean4}: components, versions, binding rules and link transactions with inverses; logical operations with the deferred work they queue; and threads that interleave and migrate between CPUs, with direct loads and stores on an x86-TSO memory with per-CPU store buffers~\cite{x86tso}.
 % 我们在 Lean~4 中对此建模~\cite{lean4}：组件、版本、绑定规则和带逆操作的 link 事务；逻辑操作及其排队的延迟工作；以及在 CPU 之间交错和迁移的线程，它们在带每 CPU 存储缓冲的 x86-TSO 内存上直接读写~\cite{x86tso}。
 The development has 164 files and about 30K lines, with 1,704 theorems and lemmas, free of \texttt{sorry} and of project axioms, and it builds on Lean's core library alone.
@@ -128,5 +83,3 @@ The second is each version's footprint, the private and declared shared memory i
 % 第二类是每个版本的足迹，即它可能访问的私有内存和已声明的共享内存：镜像自身定义沿用源码的足迹，trusted 和原生组件以契约声明自己的足迹，改动后版本的足迹由义务检查器报告。
 The third concerns rollback, which restores code and bindings while history stays: I/O that has happened remains, and current data must remain acceptable to the old version.
 % 第三类与回滚有关：回滚恢复代码和绑定，而历史保留不变——已经发生的 I/O 依然存在，当前数据必须仍能被旧版本接受。
-On the evaluated images, the binding protocol and the publication transaction implement the model's rules, and ordinary calls stay direct calls with zero run-time checks.
-% 在评估的镜像上，绑定协议和发布事务实现了模型的规则，普通调用仍是直接调用，运行时检查为零。

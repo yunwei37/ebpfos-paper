@@ -8,8 +8,8 @@ SPIN links type-safe extensions to kernel events, VINO grafts methods onto kerne
 % SPIN 把类型安全的扩展挂到内核事件上，VINO 在事务中给内核对象嫁接方法，exokernel 把抽象留给库操作系统~\cite{spin,vino,exokernel}。
 In Linux, XDP processes packets before the stack, BMC answers small Memcached GETs over UDP from an in-kernel cache, \texttt{sched\_ext} delegates scheduling policy, and BPF LSM adds checks at security hooks~\cite{xdp,bmc,schedext,bpflsm}.
 % 在 Linux 中，XDP 在协议栈之前处理数据包，BMC 用内核缓存回答基于 UDP 的小型 Memcached GET，\texttt{sched\_ext} 委托调度策略，BPF LSM 在安全挂钩处增加检查~\cite{xdp,bmc,schedext,bpflsm}。
-Each reaches the code its hook exposes; \sys{} takes its points of change from the existing kernel, so a fast path replaces the kernel's own TCP receive path for one service and a scheduler version replaces one decision inside the wakeup path.
-% 每一种都只能触及它的挂钩所暴露的代码；\sys{} 的改动点取自现有内核本身，所以快路径可以为一个服务替换内核自己的 TCP 接收路径，调度版本可以替换唤醒路径中的某一个决策。
+Each reaches the code its hook exposes, while \sys{} takes its points of change from the kernel itself.
+% 每一种只能触及其钩子暴露的代码，而 \sys{} 的改变点来自内核本身。
 Synthesis and Synthetix specialized kernel code under invariants and quasi-invariants, Morpheus specializes eBPF and DPDK data planes at run time, proof-carrying code admits extensions statically, KFlex combines verification with inserted checks, BeePL compiles a safe extension language with a verified compiler, Jitterbug verifies the BPF JITs, agent-directed policies target \texttt{sched\_ext}, and KSplit automates driver isolation interfaces~\cite{synthesis,synthetix,morpheus,pcc,kflex,beepl,jitterbug,schedcp,ksplit}.
 % Synthesis 和 Synthetix 在不变式和准不变式下特化内核代码，Morpheus 在运行时特化 eBPF 和 DPDK 数据平面，携带证明的代码静态准入扩展，KFlex 把验证与插入的检查结合，BeePL 用经过验证的编译器编译安全的扩展语言，Jitterbug 验证 BPF JIT，由 agent 指导的策略面向 \texttt{sched\_ext}，KSplit 自动生成驱动隔离接口~\cite{synthesis,synthetix,morpheus,pcc,kflex,beepl,jitterbug,schedcp,ksplit}。
 Rump kernels host unchanged NetBSD subsystems and Linux/Wasm ports Linux to a bytecode target~\cite{rump,linuxwasm}; both reuse kernel source as a separate system, where \sys{} replaces functions inside the running kernel.
@@ -21,8 +21,8 @@ MINIX~3 restarts failed drivers, Genode composes user-level components on L4 and
 % MINIX~3 重启出错的驱动，Genode 在 L4 和 seL4 上组合用户态组件，OSKit 把 Linux 驱动打包给新内核使用~\cite{minix3,genode,sel4,oskit}；Singularity、RedLeaf 和 Theseus 用安全语言隔离组件，其中 RedLeaf 按所有权共享数据，Theseus 支持组件在线演进，FlexOS 在构建镜像时为每个组件选择隔离方式~\cite{singularity,redleaf,theseus,flexos}。
 Unikraft selects micro-libraries at build time, Asterinas re-implements the Linux ABI in Rust, and the WebAssembly component model composes components that each own their memory~\cite{unikraft,asterinas,wasmcm}.
 % Unikraft 在构建时选择微库，Asterinas 用 Rust 重新实现 Linux ABI，WebAssembly 组件模型组合的是各自拥有内存的组件~\cite{unikraft,asterinas,wasmcm}。
-These systems give strong isolation to a kernel designed around their boundaries; \sys{} keeps Linux's shared mutable objects, and its guarantees concern version selection and interference under declared footprint contracts.
-% 这些系统为围绕其边界设计的内核提供强隔离；\sys{} 保留 Linux 共享的可变对象，它的保证针对的是在声明的足迹契约下的版本选择与相互影响。
+These systems isolate components of a kernel designed around their boundaries, while \sys{} keeps Linux's shared objects and states its guarantees under declared footprints.
+% 这些系统隔离的是围绕其边界设计的内核中的组件，而 \sys{} 保留 Linux 的共享对象，并在声明的访问范围下给出保证。
 
 \paragraph{Code versions over shared data.}
 % 共享数据上的代码版本。
@@ -40,5 +40,5 @@ Our quiescence and retirement follow this work, and our model extends it to pers
 
 \paragraph{Whole-machine alternatives.}
 % 整机层面的替代方案。
-PREEMPT\_RT and co-kernels such as Xenomai serve real-time loads, gVisor and Firecracker isolate containers behind an interposer or a second kernel, and BPF tokens delegate program types to unprivileged users~\cite{preemptrt,xenomai,gvisor,firecracker,bpftoken}; \sys{} changes kernel code inside one Linux per process, per request or per container.
-% PREEMPT\_RT 和 Xenomai 之类的协同内核服务实时负载，gVisor 和 Firecracker 用拦截器或第二个内核隔离容器，BPF token 把程序类型委托给非特权用户~\cite{preemptrt,xenomai,gvisor,firecracker,bpftoken}；\sys{} 在同一个 Linux 内按进程、按请求或按容器改变内核代码。
+PREEMPT\_RT, Xenomai, gVisor, Firecracker and BPF tokens change real-time service, isolation or delegation for the whole machine~\cite{preemptrt,xenomai,gvisor,firecracker,bpftoken}, while \sys{} changes kernel code per process, per request or per container.
+% PREEMPT\_RT、Xenomai、gVisor、Firecracker 和 BPF token 为整台机器改变实时服务、隔离或委托方式~\cite{preemptrt,xenomai,gvisor,firecracker,bpftoken}，而 \sys{} 按进程、按请求或按容器改变内核代码。

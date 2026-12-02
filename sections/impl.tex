@@ -4,35 +4,9 @@
 
 \sys{} targets Linux 7.1.8 on x86-64 with Clang, LLVM and LLD 18.1.3.
 % \sys{} 面向 x86-64 上的 Linux 7.1.8，使用 Clang、LLVM 和 LLD 18.1.3。
-
-\paragraph{The kernel.}
-% 内核。
-Over the v7.1.8 release tag, the kernel tree changes 250 files, 128 of them new.
-% 相对 v7.1.8 发布标签，内核树改动了 250 个文件，其中 128 个是新文件。
-Most of it is new code: 94 files under \texttt{kernel/ebpfos} hold the entry-replacement link, binding rules and kernel views, the quiescent text transaction and the KOperation semantics; 23 files in \texttt{kernel/bpf} extend the verifier, the JIT and the system-call interface for the calling convention, frame budgets and relocatable output; 17 files in \texttt{arch/x86} cover the JIT and text patching; and 33 files in \texttt{tools} adapt libbpf, \texttt{resolve\_btfids} and objtool to the compiled image.
-% 其中大部分是新代码：\texttt{kernel/ebpfos} 下的 94 个文件实现入口替换 link、绑定规则和内核视图、静止点代码事务以及 KOperation 语义；\texttt{kernel/bpf} 中的 23 个文件为调用约定、栈帧预算和可重定位输出扩展 verifier、JIT 和系统调用接口；\texttt{arch/x86} 中的 17 个文件涉及 JIT 和代码补丁；\texttt{tools} 中的 33 个文件让 libbpf、\texttt{resolve\_btfids} 和 objtool 适配编译后的镜像。
-The other 122 files modify existing Linux code.
-% 其余 122 个文件修改了已有的 Linux 代码。
-Most of these modifications are in the BPF subsystem and x86 code, including the verifier, the JIT, text patching and system-call entry; the rest concern object creation and release, task creation and entry points.
-% 其中大部分修改位于 BPF 子系统和 x86 代码中，包括 verifier、JIT、代码补丁和系统调用入口；其余涉及对象的创建与释放、任务创建和各入口点。
-
-\paragraph{The toolchain.}
-% 工具链。
-The compiler is a set of LLVM passes and drivers (153K lines of C++ and Python) that split the full-LTO IR per function, lower kernel idioms and package units for the BPF backend.
-% 编译器是一组 LLVM pass 和驱动程序（15.3 万行 C++ 和 Python），负责按函数拆分 full-LTO IR、降级内核惯用写法，并为 BPF 后端打包各单元。
-The image builder (18K lines) drives one persistent build tree per configuration through a single make entry: it builds the native kernel, compiles and packages every unit, loads and exports the corpus in KVM guests, links the image and boots it.
-% 镜像构建器（1.8 万行）通过单一的 make 入口驱动每个配置的一棵持久构建树：构建原生内核、编译并打包每个单元、在 KVM 客体中加载并导出语料、链接镜像并启动它。
-The runtime (53K lines) holds the loader, the binding and publication tools, the \texttt{ebpfos} command and the guest-side workloads.
-% 运行时（5.3 万行）包含加载器、绑定与发布工具、\texttt{ebpfos} 命令以及客体侧的负载。
-The measurement code (25K lines) produces the six numbers of every configuration from one command.
-% 测量代码（2.5 万行）用一条命令产生每个配置的六个数。
-A standalone verifier prototype (23K lines) and the Lean development (\S\ref{sec:safety}) live beside the pipeline as separate tools.
-% 一个独立的 verifier 原型（2.3 万行）和 Lean 形式化开发（\S\ref{sec:safety}）作为单独的工具与流水线并列。
-
-\paragraph{Whole-kernel scale.}
-% 全内核规模。
-Building a configuration takes about an hour, checking every function with the verifier about two hours, and measuring live replacement across the whole image several hours, so every long step runs as a queued job on one shared persistent tree and uses all cores.
-% 构建一个配置约需一小时，用 verifier 检查每个函数约需两小时，在整个镜像上测量在线替换需要数小时，所以每个长步骤都作为排队任务运行在同一棵共享持久树上，并用满所有核。
-Each configuration's built set, its census and its live run are kept, so every number in this paper traces to the run that produced it and the image that run read.
-% 每个配置的构建产物、普查结果和在线运行记录都被保留，所以本文的每个数字都能追溯到产生它的那次运行，以及那次运行读取的镜像。
-
+Over the v7.1.8 tag, the kernel tree changes 250 files: 128 new files hold the entry-replacement link, binding rules and kernel views, the text transaction, and the verifier, JIT and tool changes for the calling convention, frame budgets and relocatable output; the 122 modified files are mostly in the BPF subsystem and in x86 entry and text patching.
+% 相对 v7.1.8 标签，内核树改动了 250 个文件：128 个新文件包含入口替换链接、绑定规则和内核视图、文本事务，以及 verifier、JIT 和工具为调用约定、栈帧预算和可重定位输出所做的修改；122 个被修改的文件主要在 BPF 子系统和 x86 入口与文本补丁代码中。
+The compiler is a set of LLVM passes and drivers (153K lines of C++ and Python); the image builder (18K lines), the runtime with the loader and the \texttt{ebpfos} command (53K), the measurement code (25K) and a standalone verifier prototype (23K) complete the system, beside the Lean development (\S\ref{sec:safety}).
+% 编译器是一组 LLVM pass 和驱动（15.3 万行 C++ 和 Python）；镜像构建器（1.8 万行）、包含加载器和 \texttt{ebpfos} 命令的运行时（5.3 万行）、测量代码（2.5 万行）和一个独立的 verifier 原型（2.3 万行）构成了整个系统，Lean 开发与之并列（\S\ref{sec:safety}）。
+Building a configuration takes about an hour, checking every function with the verifier about two hours and measuring live replacement across the image several hours, each as a queued job on one persistent tree, and every number in this paper traces to the run that produced it.
+% 构建一个配置约需一小时，用 verifier 检查每个函数约需两小时，测量整个镜像的运行中替换需要数小时，每一步都作为排队作业在同一棵持久构建树上运行；本文的每个数字都能追溯到产生它的那次运行。

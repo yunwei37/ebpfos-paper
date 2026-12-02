@@ -5,7 +5,5 @@ An existing monolithic kernel can become a dynamically composable operating syst
 % 一个现有的整体内核无需重写就能变成动态可组合的操作系统。
 Compiled from its own C source to eBPF, Linux boots with all of its C functions but one running as eBPF, and every file system, driver, policy and system call becomes a component that is replaced while applications keep running, for the scope that chose it.
 % 从自身的 C 源码编译成 eBPF 后，Linux 启动时除一个之外的所有 C 函数都以 eBPF 运行，每个文件系统、驱动、策略和系统调用都成为可以在应用持续运行时、为选择它的作用域替换的组件。
-On the isolation configuration, \RfourVerifiedShare{} of \RfourDefinitions{} functions verify and \RfourLiveShare{} can each be replaced and restored in the running kernel at \RealRedisGetCost{}--\RealNginxCost{} times the native build's cost; whole upstream subsystems replace their running counterparts under live applications, and services on one machine run their own kernels at once.
-% 在隔离配置上，\RfourDefinitions{} 个函数中 \RfourVerifiedShare{} 通过验证，\RfourLiveShare{} 能在运行中的内核里逐个替换并恢复，开销是原生构建的 \RealRedisGetCost{}--\RealNginxCost{} 倍；整个上游子系统在应用运行时替换了正在运行的实现，同一台机器上的多个服务同时运行各自的内核。
 The kernel underneath each application can now evolve into the form that serves it.
 % 每个应用之下的内核，从此可以演化成最适合它的形态。

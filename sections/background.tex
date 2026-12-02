@@ -10,8 +10,6 @@ The verifier analyzes the program's control flow and abstract register and memor
 % verifier 分析程序的控制流以及抽象的寄存器和内存状态，证明内存安全和终止性；内核的紧凑类型信息 BTF 为它的访问和调用提供类型~\cite{bpfverifier}。
 The JIT then translates it, one instruction at a time, to machine code.
 % 随后 JIT 逐条指令把它翻译成机器码。
-Programs reach kernel functions through kfuncs, whose argument contracts the verifier checks, and they call each other through typed subprograms.
-% 程序通过 kfunc 调用内核函数，verifier 检查 kfunc 的参数契约；程序之间通过带类型的子程序互相调用。
 Links attach programs to hooks and can be updated atomically.
 % link 把程序挂到挂钩上，并且可以原子地更新。
 All of this was designed for small programs beside the kernel, with five argument registers and a 512-byte stack; hosting the kernel itself is new.

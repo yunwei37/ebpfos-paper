@@ -31,8 +31,6 @@ Microkernels and component systems replace a service as a unit behind an address
 % 微内核和组件系统在地址空间或语言边界之后把一个服务整体替换，Singularity、RedLeaf 和 Theseus 用安全语言重新构建内核~\cite{minix3,genode,sel4,singularity,redleaf,theseus}。
 Live-update systems move an instance to its next version: K42 hot-swaps objects through the factories it was built around, PROTEOS transfers state with hot rollback, and DynAMOS runs hand-prepared editions of a kernel function side by side~\cite{k42,proteos,dynamos}.
 % 热更新系统把一个实例迁到下一个版本：K42 通过它围绕构建的工厂热替换对象，PROTEOS 迁移状态并支持热回滚，DynAMOS 让人工准备的内核函数版本并存运行~\cite{k42,proteos,dynamos}。
-Unikraft composes micro-libraries at build time, and Asterinas re-implements the Linux ABI in Rust~\cite{unikraft,asterinas}.
-% Unikraft 在构建时组合微库，Asterinas 用 Rust 重新实现 Linux ABI~\cite{unikraft,asterinas}。
 
 Our observation is that Linux already carries the machinery to admit kernel code it did not ship: the eBPF verifier, a JIT, and a loader that links checked code into the running kernel and replaces it atomically.
 % 我们的观察是：Linux 已经具备接纳它没有发布的内核代码的机制——eBPF verifier、JIT，以及把检查过的代码链接进运行中的内核并原子替换的加载器。
@@ -68,8 +66,6 @@ Services on one machine run their own kernels at once: with PostgreSQL, Redis an
 % 同一台机器上的服务同时运行各自的内核：PostgreSQL、Redis 和 nginx 一起运行时，只发布给 nginx 的上游 ext4 记录到 Redis SET 每秒 4,800.8 个请求，整机使用上游 ext4 时为 3,705.8，使用原 ext4 时为 4,369.6（\S\ref{sec:eval-compose}）。
 A kernel per application changes what applications get: fast paths scoped to one service, with every program verified, reach 14.0 times Native throughput for BIND, 11.6 times for Unbound and 11.0 times for Apache; inside a verified view, an upstream mount test passes 6 of 6 assertions, against 1 of 6 outside it; and an agent changes its own kernel, shortening its LLVM build by \AgentLlvmGain{} (\S\ref{sec:eval-usecases}).
 % 每个应用有自己的内核，改变了应用能得到的东西：只作用于一个服务、且所有程序都通过验证的快路径，让 BIND 的吞吐达到 Native 的 14.0 倍，Unbound 达到 11.6 倍，Apache 达到 11.0 倍；在 verified 视图内，一个上游挂载测试通过 6 个断言中的 6 个，视图外为 6 个中的 1 个；一个 agent 修改自己的内核，使它的 LLVM 编译缩短 \AgentLlvmGain{}（\S\ref{sec:eval-usecases}）。
-Across \SwitchCount{} switches per image of a two-function component under load, every operation ran under one version (\S\ref{sec:eval-scope}).
-% 在负载下对一个双函数组件每个镜像切换 \SwitchCount{} 次，每个操作都只在一个版本下运行（\S\ref{sec:eval-scope}）。
 
 \paragraph{Contributions.}
 \begin{itemize}

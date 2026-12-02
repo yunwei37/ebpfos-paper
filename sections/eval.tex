@@ -10,8 +10,8 @@ We evaluate \sys{} with six research questions.
 % RQ1：Linux 有多少以 eBPF 组件运行、多少通过验证、其余被什么挡住（\S\ref{sec:eval-coverage}）？
 \item[\textbf{RQ2}] What does running Linux as linked eBPF cost applications (\S\ref{sec:eval-perf})?
 % RQ2：把 Linux 作为链接后的 eBPF 运行，给应用带来多少开销（\S\ref{sec:eval-perf}）？
-\item[\textbf{RQ3}] Can whole subsystems, such as a file system or a driver from another upstream release, replace the running ones while applications keep running, and what do they change (\S\ref{sec:eval-replace})?
-% RQ3：整个子系统（例如来自另一个上游版本的文件系统或驱动）能否在应用持续运行时替换正在运行的实现，它们带来什么变化（\S\ref{sec:eval-replace}）？
+\item[\textbf{RQ3}] Can whole subsystems from another upstream release replace the running ones while applications keep running (\S\ref{sec:eval-replace})?
+% RQ3：来自另一个上游版本的整个子系统能否在应用持续运行时替换正在运行的实现（\S\ref{sec:eval-replace}）？
 \item[\textbf{RQ4}] Can services on one machine run their own kernels at once (\S\ref{sec:eval-compose})?
 % RQ4：同一台机器上的多个服务能否同时运行各自的内核（\S\ref{sec:eval-compose}）？
 \item[\textbf{RQ5}] What does a kernel per application give real applications (\S\ref{sec:eval-usecases})?
@@ -43,7 +43,6 @@ Whole components (RQ3) & 4 vCPU, 2\,GiB & HTTP, Redis, pgbench (scale 1, 16 clie
 BBR by port (RQ3) & 4 vCPU, 4\,GiB & nginx on the selected port, Redis on another & one boot, Native/component/restored, 3$\times$30\,s\\
 Switching (RQ6) & 4 vCPU, 2\,GiB & two-function operations in worker threads & 4,000 switches per image\\
 Fast paths (RQ5) & 4 vCPU & memtier, dnsperf or wrk on the service; wrk (4 threads, 32 connections) on an nginx neighbour & 5 alternating pairs of 30\,s\\
-Case studies (RQ5) & 4 vCPU, 2\,GiB unless stated & as each study states & one cohort each\\
 Wakeup (RQ4) & 4 vCPU, 2\,GiB & pgbench -S (16 clients), redis-benchmark, wrk & one boot, Native and component windows; 5\,s warm-up, 30\,s\\
 Services at once (RQ4) & 4 vCPU, 2\,GiB (ext4); 8 vCPU, 4\,GiB (slab, EEVDF) & PostgreSQL, Redis and HTTP in one guest & one boot, one window per version; 30--40\,s\\
 \bottomrule
@@ -196,8 +195,8 @@ In answer to RQ3, a different upstream driver version, an upstream-sourced file 
 % RQ4：多个服务同时运行各自的内核
 \label{sec:eval-compose}
 
-RQ4 runs several services in one guest at the same time, publishes a version of a component for one of them, and records every service under the original component, under the version published for the whole machine, and under the version published for one scope.
-% RQ4 让多个服务在同一个客体中同时运行，为其中一个发布某个组件的版本，并记录每个服务在原组件、整机发布的版本、只为一个作用域发布的版本下的结果。
+RQ4 runs several services in one guest at once and records each under the original component, the version for the whole machine and the version for one scope.
+% RQ4 让多个服务在同一个客体中同时运行，并记录每个服务在原组件、整机版本和只给一个作用域的版本下的结果。
 
 \paragraph{A file system per service.}
 % 每个服务一个文件系统。
@@ -234,59 +233,12 @@ In 91-second runs with the component published at 30\,s and withdrawn at 60\,s w
 
 \paragraph{Versions of one scheduler decision.}
 % 同一个调度决策的多个版本。
-Profiling PostgreSQL point reads shows cross-CPU wakeups as a main kernel cost.
-% 对 PostgreSQL 点查询进行性能剖析发现，跨 CPU 唤醒是其内核时间中的主要开销。
-The IPI send path takes 10.0\% of all samples.
-% IPI 发送路径占全部样本的 10.0\%。
-Every version here chooses a CPU within the task's affinity mask and uses an existing queueing path.
-% 这里的每个版本都在任务的亲和掩码内选择 CPU，并使用已有的入队路径。
-Queueing uses either the wakelist interrupt or the direct enqueue under the target run queue's lock, which the original kernel uses when it skips the wakelist.
-% 入队要么使用 wakelist 中断，要么在持有目标运行队列锁的情况下直接入队；原内核在跳过 wakelist 时就使用后者。
-Each version therefore keeps the run queue's layout and reuses its existing locked enqueue paths, which is how these versions approach the condition \S\ref{sec:scope} sets for versions over shared global state.
-% 因此每个版本都保持运行队列的布局，并复用已有的加锁入队路径；这些版本正是以此去满足 \S\ref{sec:scope} 对共享全局状态上的版本提出的条件。
-\emph{Placement} keeps a synchronously woken task near the task that woke it, \emph{direct queueing} adds a woken task to a remote run queue directly instead of through the wakelist interrupt, and three versions aimed at nginx keep an idle previous CPU, choose the waking task's CPU only when it is otherwise empty (\emph{restricted affine}), or search for an idle CPU after the original choice.
-% \emph{放置}让同步唤醒的任务留在唤醒它的任务附近，\emph{直接入队}把被唤醒的任务直接放进远程运行队列，而不经由 wakelist 中断；另有三个针对 nginx 的版本：保留空闲的原 CPU、只在唤醒者所在 CPU 没有其他任务时才选它，以及在原选择之后再搜索空闲 CPU。
-
-Measured one service at a time, with selection following the cgroup of the waking task, the versions recorded +15.6\% for PostgreSQL under direct queueing with 70.1\% fewer function-call (CAL) and rescheduling (RES) inter-processor interrupts per transaction, +477.9\% for Redis SET under placement and +37.4\% for nginx under restricted affine (Table~\ref{tab:wakeup}, middle).
-% 一次测量一个服务、并按发起唤醒的任务所在 cgroup 选择版本时，各版本记录到：直接入队下 PostgreSQL +15.6\%，每个事务的函数调用（CAL）与重新调度（RES）处理器间中断减少 70.1\%；放置策略下 Redis SET +477.9\%；受限亲和唤醒下 nginx +37.4\%（表~\ref{tab:wakeup} 中间部分）。
-A second set of per-service runs keeps every client in the root cgroup and adds a Native window after the component window (Table~\ref{tab:wakeup}, top).
-% 第二组按服务的实验让所有客户端留在根 cgroup，并在组件窗口之后再加一个 Native 窗口（表~\ref{tab:wakeup} 上半部分）。
-
-Run together in one guest, the three services share the run queues the decision acts on (Table~\ref{tab:wakeup}, bottom).
-% 三个服务在同一个客体中同时运行时，它们共享这一决策所作用的运行队列（表~\ref{tab:wakeup} 下半部分）。
-In both runs, direct queueing for the whole machine raises PostgreSQL by 84.7\% and 54.2\% and nginx by 30.5\% and 34.0\%, lowers Redis SET by 14.5\% and 43.7\%, and cuts CAL and RES interrupts per request from 0.33 to below 0.003.
-% 两次运行中，整机采用直接入队都让 PostgreSQL 提高 84.7\% 和 54.2\%、nginx 提高 30.5\% 和 34.0\%，让 Redis SET 下降 14.5\% 和 43.7\%，并把每个请求的 CAL 与 RES 中断从 0.33 降到 0.003 以下。
-With each service running its own version, the first run records +5.8\% to $-$8.3\% and the second $-$30.5\% to $-$43.3\%, a window that waited 36.0~s for vCPUs against 10.5~s in its Native window.
-% 每个服务各自运行自己的版本时，第一次运行记录到 +5.8\% 到 $-$8.3\%，第二次为 $-$30.5\% 到 $-$43.3\%，而这个窗口的 vCPU 等待为 36.0~s，Native 窗口为 10.5~s。
-
-\begin{table}[t]
-\centering
-\scriptsize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lrrrr@{}}
-\toprule
-Version (\%) & PostgreSQL & Redis SET & Redis GET & nginx\\
-\midrule
-\multicolumn{5}{@{}l}{One service per boot, client in root cgroup (vs.\ Native before / after)}\\
-Placement & $-$16.1/+5.0 & $-$57.1/+14.0 & $-$42.6/$-$46.3 & +0.9/$-$7.7\\
-Direct queueing & $-$31.7/+1.2 & $-$39.1/$-$63.4 & $-$3.6/$-$92.5 & +7.3/$-$10.2\\
-Restricted affine & & & & $-$1.9/+8.6\\
-\midrule
-\multicolumn{5}{@{}l}{One service per boot, client in the service's cgroup}\\
-Placement & $-$0.01 & +477.9 & +91.3 & $-$21.6\\
-Direct queueing & +15.6 & $-$14.1 & $-$43.0 & $-$15.5\\
-Restricted affine & & & & +37.4\\
-\midrule
-\multicolumn{5}{@{}l}{All three at once in one boot, two runs (vs.\ the all-Native window)}\\
-Own version each & +5.8/$-$30.8 & $-$8.3/$-$31.4 & +1.3/$-$43.3 & $-$2.6/$-$30.5\\
-Direct q., machine & +84.7/+54.2 & $-$14.5/$-$43.7 & +7.2/$-$33.4 & +30.5/+34.0\\
-Placement, machine & +13.2/+16.6 & $-$8.4/$-$13.5 & $-$2.7/+20.8 & $-$1.2/+4.5\\
-\bottomrule
-\end{tabular}
-\caption{Throughput change of versions of the wakeup decision, one run per cell. Top: Native, component and Native windows in one boot. Bottom: two runs; in the second, vCPU wait was 10.5~s in the all-Native window and 36.0~s with own versions.}
-% 表注：唤醒决策各版本带来的吞吐变化，每格一次运行。上半部分：一次启动中依次为 Native、组件、Native 三个窗口。下半部分：两次运行；第二次运行中，全 Native 窗口的 vCPU 等待为 10.5~s，各用各的版本时为 36.0~s。
-\label{tab:wakeup}
-\end{table}
+Versions of the fair scheduler's wakeup decision choose a CPU within the task's affinity mask and reuse the kernel's existing queueing paths: \emph{placement} keeps a synchronously woken task near its waker, \emph{direct queueing} enqueues a woken task on a remote run queue under its lock instead of through the wakelist interrupt, and \emph{restricted affine} keeps the previous CPU when another task shares the waker's.
+% 公平调度器唤醒决策的各个版本都在任务的亲和掩码内选择 CPU，并复用内核已有的入队路径：\emph{放置}让同步唤醒的任务留在唤醒者附近，\emph{直接入队}在远程运行队列的锁下直接入队而不经由 wakelist 中断，\emph{受限亲和}在唤醒者所在 CPU 上还有其他任务时保留原 CPU。
+Measured one service per boot, the versions record +15.6\% for PostgreSQL under direct queueing, +477.9\% (SET) and +91.3\% (GET) for Redis under placement and +37.4\% for nginx under restricted affine, while direct queueing records $-$14.1\% and $-$43.0\% for Redis and placement $-$21.6\% for nginx; a second per-service set with every client in the root cgroup records $-$92.5\% to +14.0\% against the Native windows before and after.
+% 一次启动只测一个服务时，各版本记录到：直接入队下 PostgreSQL +15.6\%，放置下 Redis +477.9\%（SET）和 +91.3\%（GET），受限亲和下 nginx +37.4\%；而直接入队下 Redis 为 $-$14.1\% 和 $-$43.0\%，放置下 nginx 为 $-$21.6\%；第二组按服务的实验让所有客户端留在根 cgroup，相对前后两个 Native 窗口记录到 $-$92.5\% 到 +14.0\%。
+With the three services in one guest in two runs, direct queueing for the whole machine records PostgreSQL +84.7\% and +54.2\%, nginx +30.5\% and +34.0\% and Redis SET $-$14.5\% and $-$43.7\%, placement for the whole machine records PostgreSQL +13.2\% and +16.6\%, and each service on its own version records +5.8\% to $-$8.3\% and $-$30.5\% to $-$43.3\%.
+% 三个服务在同一个客体中运行两次：整机直接入队记录到 PostgreSQL +84.7\% 和 +54.2\%、nginx +30.5\% 和 +34.0\%、Redis SET $-$14.5\% 和 $-$43.7\%；整机放置记录到 PostgreSQL +13.2\% 和 +16.6\%；每个服务各用自己的版本时记录到 +5.8\% 到 $-$8.3\% 以及 $-$30.5\% 到 $-$43.3\%。
 
 In answer to RQ4, services on one machine run their own versions of a file system, an allocator, a slab path, a scheduler repair and an application component at the same time, and each run records every service under each version.
 % 对 RQ4 的回答：同一台机器上的多个服务同时运行各自版本的文件系统、分配器、slab 路径、调度器修复和应用组件，每次运行都记录了每个服务在每个版本下的结果。
@@ -298,33 +250,18 @@ In answer to RQ4, services on one machine run their own versions of a file syste
 
 \paragraph{Application fast paths.}
 % 应用快路径。
-A component scoped to one service can answer a named subset of that service's requests inside the kernel, such as Memcached GET or DNS queries over TCP, and pass every other request to the application.
-% 一个只作用于某个服务的组件，可以在内核里回答该服务的一类指定请求（例如 Memcached 的 GET 或基于 TCP 的 DNS 查询），并把其他所有请求交给应用。
-Table~\ref{tab:fastpath} lists the services measured this way, each over five pairs.
-% 表~\ref{tab:fastpath} 列出了这样测量的服务，每个都做了五对实验。
-On the requests the component serves, throughput reaches 1.44 to 14.0 times Native.
-% 在组件所服务的请求上，吞吐达到 Native 的 1.44 到 14.0 倍。
-A second set of DNS runs, with sixteen client connections and the DNS service alone in its window, measures Native at 10--26 thousand queries per second and the components at 0.76 times that for Unbound and 0.45 times for BIND, with median latency of 0.005--0.019~ms against 0.14--0.24~ms, p99 of 0.1--1.5~ms against 0.6--5~ms, and the guest 70--85\% idle in the component windows.
-A version that leaves one query per 50~ms on each connection to the service, which answers it and restarts its idle timers, runs at 1.23 times Native for Unbound and 1.32 times for BIND under the same protocol (14,733 against 13,125 and 15,687 against 11,884 queries per second), with all sixteen connections open and zero lost queries in all twenty windows.
-% 另一个版本在每条连接上每 50~ms 留一个查询给服务本身，由服务回答并重置自己的空闲计时器；在同样的协议下，它的吞吐是 Native 的 1.23 倍（Unbound）和 1.32 倍（BIND）（每秒 14,733 对 13,125、15,687 对 11,884 个查询），二十个窗口中十六条连接全部保持，丢失查询为零。
-% 第二组 DNS 实验用十六条客户端连接、窗口中只运行 DNS 服务，测得 Native 每秒 1 万到 2.6 万个查询，组件为其 0.76 倍（Unbound）和 0.45 倍（BIND），中位延迟为 0.005--0.019~ms 对 0.14--0.24~ms，p99 为 0.1--1.5~ms 对 0.6--5~ms，组件窗口中客体有 70--85\% 的时间空闲。
-The rows also carry their costs: in the trusted runs Unbound and BIND each lose one query and the service beside BIND runs 10.3\% slower, and a Memcached component that passes requests to the application after the first write costs 3.6--16.3\% across write ratios.
-% 这些行也列出了代价：在 trusted 运行中，Unbound 和 BIND 各丢失一个查询，BIND 旁边的服务慢了 10.3\%；Memcached 组件在第一次写入后把请求交给应用处理，在不同写比例下代价为 3.6--16.3\%。
-After a fix to its handling of zero-length control packets, the trusted HAProxy component reaches 1.44 times Native throughput and halves p99 latency, and all 32,000 checked responses match the native build byte for byte; before the fix, the cohort recorded 607 read errors.
-% 修复了对零长度控制包的处理之后，trusted 的 HAProxy 组件让吞吐达到 Native 的 1.44 倍、p99 延迟减半，被检查的 32,000 个响应全部与原生编译版逐字节一致；修复之前，这组实验记录到 607 次读错误。
-
-\paragraph{Fast paths in the verified tier.}
-% verified 层级中的快路径。
-The components first loaded with one or more trusted programs each; adding explicit bounds and pointer checks to their source, with the verifier unchanged, brings all their programs into the verified tier.
-% 这些组件起初各有一个或多个 trusted 程序；在源码中加入显式的边界和指针检查后（verifier 保持不变），它们的所有程序都进入了 verified 层级。
-With verified components and the neighbour, throughput reaches 11.0 times Native for Apache, 2.9 times for Memcached and 2.5 times for Redis GET, whose p99 latency falls from 2.6--2.9~ms to 0.58--0.85~ms (Table~\ref{tab:fastpath}); without the neighbour, the Apache example reaches 13.45 times (18,538.73 to 249,368.77 requests per second).
-% 在有邻居的情况下，使用 verified 组件时 Apache 的吞吐达到 Native 的 11.0 倍，Memcached 达到 2.9 倍，Redis GET 达到 2.5 倍，其 p99 延迟从 2.6--2.9~ms 降到 0.58--0.85~ms（表~\ref{tab:fastpath}）；没有邻居时，Apache 示例达到 13.45 倍（每秒 18,538.73 到 249,368.77 个请求）。
-The verified HAProxy relay first faulted in one of five guests: concurrent first binds of HAProxy's threads released one lease three times, freeing a rule decision still in use, in a lease swap the image had inlined into \texttt{ebpfos\_rule\_bind\_view}.
-% verified 的 HAProxy 转发组件起初在五个客体中有一个发生故障：HAProxy 各线程同时进行首次绑定，同一个租约被释放了三次，把仍在使用的规则决策释放掉了；出问题的租约交换已被镜像内联进 \texttt{ebpfos\_rule\_bind\_view}。
-A component version of that function with the swap under the memory-map write lock removed the fault, and a fault in the runtime itself was thus fixed in the running kernel; with Native saturated alone, the relay runs at 0.57 times Native (9,443 against 16,606 requests per second), as each redirected message wakes the peer socket's backlog worker.
-% 用该函数的一个组件版本、在内存映射写锁下完成交换，消除了这一故障，也就是说运行时本身的一个故障在运行中的内核里被修复了；在 Native 单独饱和的条件下，该转发组件为 Native 的 0.57 倍（每秒 9,443 对 16,606 个请求），因为每条被重定向的消息都要唤醒对端 socket 的 backlog 工作线程。
-The fast path's own code thus carries the verifier's guarantee under the options its log records, while the kernel functions it calls keep the tier they already had.
-% 因此，快路径自身的代码在其日志记录的选项下具有 verifier 的保证，而它调用的内核函数保持它们原有的层级。
+A component scoped to one service answers a named subset of that service's requests inside the kernel, such as DNS queries over TCP or Memcached GET, and passes every other request to the application (Table~\ref{tab:fastpath}, five pairs each).
+% 只作用于一个服务的组件在内核里回答该服务请求中一个指定的子集，例如基于 TCP 的 DNS 查询或 Memcached GET，其余请求都交给应用（表~\ref{tab:fastpath}，各五对）。
+Explicit bounds and pointer checks in the components' source, with the verifier unchanged, bring all their programs into the verified tier: beside an nginx neighbour, throughput reaches 14.0 times Native for BIND, 11.6 times for Unbound, 11.0 times for Apache, 2.9 times for Memcached and 2.5 times for Redis GET, whose p99 latency falls from 2.6--2.9~ms to 0.58--0.85~ms; alone, Apache reaches 13.45 times (18,538.73 to 249,368.77 requests per second).
+% 在组件源码中加入显式的边界和指针检查、verifier 保持不变，就让它们的所有程序进入 verified 层级：在旁边有 nginx 时，BIND 的吞吐达到 Native 的 14.0 倍，Unbound 11.6 倍，Apache 11.0 倍，Memcached 2.9 倍，Redis GET 2.5 倍，其 p99 延迟从 2.6--2.9~ms 降到 0.58--0.85~ms；单独运行时，Apache 达到 13.45 倍（每秒 18,538.73 到 249,368.77 个请求）。
+With sixteen connections and the DNS service alone, the components run at 0.76 times Native for Unbound and 0.45 times for BIND, with median latency of 0.005--0.019~ms against 0.14--0.24~ms; a version that leaves one query per 50~ms on each connection to the service, which answers it and restarts its idle timers, runs at 1.23 and 1.32 times Native (14,733 against 13,125 and 15,687 against 11,884 queries per second) with zero lost queries.
+% 在十六条连接、DNS 服务单独运行时，组件为 Native 的 0.76 倍（Unbound）和 0.45 倍（BIND），中位延迟为 0.005--0.019~ms 对 0.14--0.24~ms；另一个版本在每条连接上每 50~ms 留一个查询给服务本身，由服务回答并重置空闲计时器，它的吞吐为 Native 的 1.23 和 1.32 倍（每秒 14,733 对 13,125、15,687 对 11,884 个查询），丢失查询为零。
+The trusted runs record their costs too: Unbound and BIND each lose one query, the service beside BIND runs 10.3\% slower, and a Memcached component that passes requests to the application after the first write costs 3.6--16.3\% across write ratios.
+% trusted 运行也记录了代价：Unbound 和 BIND 各丢失一个查询，BIND 旁边的服务慢 10.3\%，在第一次写入后把请求交给应用的 Memcached 组件在不同写比例下代价为 3.6--16.3\%。
+The HAProxy relay reaches 1.44 times Native in the trusted tier, with all 32,000 checked responses matching the native build; in the verified tier, after a lease race inlined into \texttt{ebpfos\_rule\_bind\_view} was fixed by a component version of that function in the running kernel, it runs at 0.57 times Native alone (9,443 against 16,606 requests per second).
+% HAProxy 转发组件在 trusted 层级达到 Native 的 1.44 倍，32,000 个被检查的响应都与原生构建一致；在 verified 层级，内联进 \texttt{ebpfos\_rule\_bind\_view} 的租约竞争由该函数的组件版本在运行中的内核里修复后，它单独运行时为 Native 的 0.57 倍（每秒 9,443 对 16,606 个请求）。
+Each fast path's own code carries the verifier's guarantee under the options its log records, while the kernel functions it calls keep the tier they already had.
+% 每个快路径自身的代码在其日志记录的选项下具有 verifier 的保证，而它调用的内核函数保持原有的层级。
 
 \begin{table}[t]
 \centering
@@ -426,8 +363,6 @@ These maxima have a median of \SwitchGapMedian{} and a maximum of \SwitchGapMax{
 % 这些最大间隔的中位数为 \SwitchGapMedian{}，最大值为 \SwitchGapMax{}；link 更新耗时的中位数为 0.05~ms。
 Every restoration in RQ3 and RQ6 returned the original entries with zero errors.
 % RQ3 和 RQ6 中的每次恢复都以零错误回到了原来的入口。
-These measurements check necessary consequences of the guarantees under load; the guarantees themselves rest on the model, on the correspondence of its rules to the code in Table~\ref{tab:formal}, and on the premises each component's obligation report lists, with unresolved premises remaining assumptions.
-% 这些测量检查的是四条保证在负载下的必要推论；保证本身依赖于模型、模型规则与表~\ref{tab:formal} 中代码的对应关系，以及每个组件义务报告中列出的前提，尚未确认的前提仍是假设。
 In answer to RQ6, every observed consequence held under load: every operation ran under one version, every sampled execution stayed in its scope, shared data matched and every restoration succeeded.
 % 对 RQ6 的回答：每个被观测到的推论在负载下都成立——每个操作都只在一个版本下运行，每次被采样到的执行都留在它的作用域内，共享数据一致，每次恢复都成功。
 
