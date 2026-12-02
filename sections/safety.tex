@@ -34,6 +34,30 @@ The verifier log names, for each verified function, which of six options it reli
 \item[F.] Write authority widens from the fields the function's source writes to the fields of the types it writes.
 % F. 写权限从函数源码实际写的字段，放宽到它所写类型的全部字段。
 \end{itemize}
+On the every-tenth sample of the 04-isolation census (2,089 of 20,980 verified entries, logged at verbose level), Table~\ref{tab:options} counts the functions whose log names each option; the verifier writes no use note for F, and the 20,539 and 22,099 verified entries of the other two censuses carry statistics-level logs without option notes.
+% 在 04-isolation 普查中每隔十个取一个的样本上（20,980 个通过验证的入口中的 2,089 个，按详细级别记录日志），表~\ref{tab:options} 统计了日志中写明每个选项的函数数量；verifier 不为 F 写使用记录，另外两个普查中通过验证的 20,539 个和 22,099 个入口的日志是统计级别，不含选项记录。
+\begin{table}[t]
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Option & A & B & C & D & E & F & none of A--E\\
+\midrule
+Functions & 306 & 829 & 1,529 & 1,529 & 247 & --- & 370\\
+\bottomrule
+\end{tabular}
+\par\vspace{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Options per function (A--E) & 0 & 1 & 2 & 3 & 4 & 5\\
+\midrule
+Functions & 370 & 144 & 814 & 451 & 235 & 75\\
+\bottomrule
+\end{tabular}
+\caption{Verified functions by option named in the verifier log, 04-isolation census 1802, every-tenth sample of 2,089 verified entries (job 1971); a function counts for an option when the log of its loaded program names it.}
+% 表注：按 verifier 日志写明的选项统计的通过验证的函数，04-isolation 普查 1802，每隔十个取一个的 2,089 个通过验证的入口（作业 1971）；函数的已加载程序的日志写明某选项时计入该选项。
+\label{tab:options}
+\end{table}
 Object lifetime is checked where the verifier models it, and elsewhere it follows the source's locking and reference-count discipline, which compilation preserves and the proofs take as an assumption.
 % 对象生命周期在 verifier 建模到的地方受检查，其他地方遵循源码的加锁和引用计数规约；编译保持了这些规约，证明把它们当作假设。
 Functional correctness is checked by testing: compiled code is compared against the native build of the same configuration.
