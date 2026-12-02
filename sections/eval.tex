@@ -146,8 +146,6 @@ Booted memory totals differ by \RealMemTotalGap{}~KiB.
 % 启动后的内存总量相差 \RealMemTotalGap{}~KiB。
 Publication adds program memory, with upstream ext4's 692 components holding 24.2~MB of JIT code across 842 programs.
 % 发布增加程序内存，上游 ext4 的 692 个组件包含 842 个程序，共占用 24.2~MB 的 JIT 代码。
-RQ2 records \RealRedisGetCost{} to \RealNginxCost{} times Native cost for the four applications over ten pairs each, together with memory added by the image and published components.
-% RQ2 在四个应用各十组配对中记录到 Native 的 \RealRedisGetCost{} 至 \RealNginxCost{} 倍开销，以及镜像和已发布组件增加的内存。
 
 \subsection{RQ3: Replacing Whole Subsystems}
 % RQ3：完整子系统替换
@@ -308,8 +306,6 @@ With all three services together in two runs, machine-wide direct queueing recor
 Machine-wide placement records PostgreSQL +13.2\% and +16.6\%, while per-service versions record +5.8\% to $-$8.3\% and $-$30.5\% to $-$43.3\%.
 % 整机放置记录到 PostgreSQL 变化 +13.2\% 和 +16.6\%，按服务选择各自版本则记录到 +5.8\% 至 $-$8.3\% 和 $-$30.5\% 至 $-$43.3\%。
 
-RQ4 demonstrates services sharing a machine while concurrently running their own versions of file-system, allocator, slab, scheduler-repair and application components.
-% RQ4 展示了服务在共享同一机器的同时，并发运行各自的文件系统、分配器、slab、调度器修复和应用组件版本。
 
 \subsection{RQ5: A Kernel per Application}
 % RQ5：每个应用的内核
@@ -418,12 +414,6 @@ Two further view configurations carry fixed versions, including a verified \text
 A fixed BTF name check loads two trusted programs alongside the verified set and passes 3 of 3 upstream BTF tests inside against 2 of 3 outside.
 % 修复后的 BTF 名称检查在 verified 程序集旁加载两个 trusted 程序，在视图内通过上游 BTF 测试的 3 项中的 3 项，视图外为 3 项中的 2 项。
 
-RQ5 records service-scoped fast paths at 1.44 to 14.0 times Native throughput beside an nginx neighbour under wrk load, with five services retaining gains in the verified tier.
-% RQ5 记录到，在 wrk 负载下与 nginx 邻居共同运行时，按服务限定作用域的快路径吞吐达到 Native 的 1.44 至 14.0 倍，五种服务在 verified 层级中保留收益。
-DNS components and the HAProxy relay alone record the ratios in Table~\ref{tab:fastpath}.
-% DNS 组件和 HAProxy 转发器单独运行时，记录到表~\ref{tab:fastpath} 所列比值。
-The case studies select code per process, request and container and measure each scoped change in the running system, including its effect on neighbouring services.
-% 这些案例按进程、请求和容器选择代码，并在运行中的系统里测量各项作用域变更，包括对相邻服务的影响。
 
 \subsection{RQ6: Guarantees under Load}
 % RQ6：负载下的保证
@@ -451,6 +441,17 @@ Two long-running applications in separate cgroups use their own versions of four
 % 两个长期运行的应用位于不同 cgroup，分别使用文件、网络、进程和块路径上的四个组件版本，并共享其余内核。
 Across 104 publications and 104 restorations, every sampled published body executes in its selected scope, and 16 continuous client streams check 8,000 shared keys with zero mismatches.
 % 在 104 次发布和 104 次恢复中，每个采样的已发布函数体均在选定作用域内执行，16 条持续客户端流检查 8,000 个共享键，不匹配数为零。
+
+\paragraph{Switching under application load.}
+% 应用负载下的切换。
+With PostgreSQL, Redis and nginx running, the v7.2 fair class publishes and restores 100 times each in 410~s (job 3431), each with median 0.21~ms.
+% PostgreSQL、Redis 和 nginx 运行时，v7.2 公平调度类在 410~s 内发布和恢复各 100 次（作业 3431），中位耗时都是 0.21~ms。
+Within 100~ms of a switch, PostgreSQL, nginx and Redis SET p99 latency is 217.8, 8.6 and 34.2~ms, against 218.2, 8.3 and 33.0~ms away from switches and 280.8, 12.9 and 57.1~ms on Native, with 16, 183 and 165 nginx responses at status 400 or above.
+% 切换前后 100~ms 内，PostgreSQL、nginx 和 Redis SET 的 p99 延迟为 217.8、8.6 和 34.2~ms，远离切换时为 218.2、8.3 和 33.0~ms，Native 上为 280.8、12.9 和 57.1~ms；nginx 状态码 400 及以上的响应分别为 16、183 和 165 个。
+In the same boot, 4,000 updates of a two-function nginx component give zero mixed-version operations among 1,223,127.
+% 同一次启动中，nginx 的双函数组件更新 4,000 次，1,223,127 个操作中混用两个版本的为零。
+The class holds 121,702 bytes of JIT code; MemAvailable goes from 5,614,964 to 5,551,264~KiB on Native and from 5,368,684 to 4,875,824~KiB with the component.
+% 该调度类占用 121,702 字节 JIT 代码；MemAvailable 在 Native 上从 5,614,964 变为 5,551,264~KiB，加组件时从 5,368,684 变为 4,875,824~KiB。
 
 \paragraph{Atomic publication and rollback.}
 % 原子发布与回滚。
