@@ -12,15 +12,15 @@ The passes handle the Linux C forms below, with a generic rule for each form acr
 \begin{figure}[t]
 \centering
 \footnotesize
-\begin{tikzpicture}[node distance=1.6mm and 3mm,
-  box/.style={draw,rounded corners=1pt,align=center,inner sep=1.5pt,minimum height=5.5mm,text width=19mm},
+\begin{tikzpicture}[node distance=2.6mm and 3mm,
+  box/.style={draw,rounded corners=1pt,align=center,inner sep=1.5pt,minimum height=7mm,text width=20mm},
   arr/.style={-{Latex[length=1.6mm]}}]
 \node[box] (src) {Linux C, Kconfig\\full LTO build};
 \node[box,right=of src] (ext) {per-function IR\\+ LLVM passes};
-\node[box,right=of ext] (be) {BPF backend\\ABI and native bytes};
-\node[box,below=of be] (ver) {verifier + JIT in\\matching KVM guest};
-\node[box,left=of ver] (obj) {relocatable ELF\\+ tier per function};
-\node[box,left=of obj] (lnk) {Kbuild link replaces\\native bodies};
+\node[box,right=of ext] (be) {BPF backend\\native ABI};
+\node[box,below=of be] (ver) {verifier + JIT\\in KVM guest};
+\node[box,left=of ver] (obj) {relocatable ELF\\tier per function};
+\node[box,left=of obj] (lnk) {Kbuild link\\replaces bodies};
 \node[box,below=of lnk] (nat) {native reference\\build};
 \node[box,right=of nat] (aot) {AOT image};
 \node[box,right=of aot] (cmp) {KVM output\\comparison};

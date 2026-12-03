@@ -32,7 +32,7 @@ The \emph{execution ratio} divides AOT time by Native time, or Native throughput
 \begin{table*}[t]
 \centering
 \scriptsize
-\begin{tabular}{@{}p{24mm}p{28mm}p{58mm}p{52mm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{24mm}>{\raggedright\arraybackslash}p{28mm}>{\raggedright\arraybackslash}p{58mm}>{\raggedright\arraybackslash}p{52mm}@{}}
 \toprule
 Experiment & Guest & Load & Protocol\\
 \midrule
@@ -186,8 +186,8 @@ Upstream ext4 fixes also publish as a stream while services run.
 % 上游 ext4 修复也可在服务运行时连续发布。
 Each fix publishes as the upstream function compiled as a component, so the upstream source itself is the published version.
 % 每个修复都以编译为组件的上游函数发布，发布的版本就是上游源码本身。
-\UpdLiveApplied{} fixes applied as components in separate guests reach live entries, with median publication time \UpdPauseMedian{}.
-% \UpdLiveApplied{} 个在独立客户机中作为组件应用的修复到达在线入口，发布耗时的中位数为 \UpdPauseMedian{}。
+Applied as components in separate guests, \UpdLiveApplied{} fixes reach live entries, with median publication time \UpdPauseMedian{}.
+% 在独立客户机中作为组件应用的 \UpdLiveApplied{} 个修复到达在线入口，发布耗时的中位数为 \UpdPauseMedian{}。
 One guest receives twelve successive versions under continuous PostgreSQL load, completing \UpdPgTransactions{} transactions with zero failures.
 % 同一客户机在持续 PostgreSQL 负载下依次接收十二个版本，完成 \UpdPgTransactions{} 个事务，失败数为零。
 
@@ -285,12 +285,15 @@ An upstream EEVDF repair published on 2026-09-10 after v7.1.8 is published to th
 % 一个在 v7.1.8 之后于 2026-09-10 发布的上游 EEVDF 修复向数据库 cgroup 发布，HTTP 和 Redis 同时在旁运行。
 A stock kernel receives this repair as a new kernel for every service.
 % 原版内核以为所有服务更换内核的方式获得这一修复。
-An upstream ext4 fix to \texttt{ext4\_block\_write\_begin}, published only to the cgroup of a libMicro write workload, completes 9,942 measured invocations in its window, against 9,075 and 9,680 in the windows before and after.
-% 上游对 \texttt{ext4\_block\_write\_begin} 的修复只发布给 libMicro 写负载所在的 cgroup，其窗口内完成 9,942 次计入的调用，前后两个窗口分别为 9,075 和 9,680 次。
 Relative to the Native windows before and after publication, PostgreSQL changes by +2.7\% and +1.0\%, with 11,443, 11,749 and 11,638 TPS across the three windows.
 % 相对于发布前后的 Native 窗口，PostgreSQL 分别变化 +2.7\% 和 +1.0\%，三个窗口的 TPS 依次为 11,443、11,749 和 11,638。
 The selected HTTP service changes by +3.5\% and +3.0\%, the other HTTP service by +7.5\% and +3.8\%, and Redis GET by +0.4\% and +1.8\%.
 % 选定 HTTP 服务分别变化 +3.5\% 和 +3.0\%，另一 HTTP 服务为 +7.5\% 和 +3.8\%，Redis GET 为 +0.4\% 和 +1.8\%。
+
+\paragraph{Upstream file-system fix for one workload.}
+% 只给一个负载的上游文件系统修复。
+An upstream ext4 fix to \texttt{ext4\_block\_write\_begin}, published only to the cgroup of a libMicro write workload, completes 9,942 measured invocations in its window, against 9,075 and 9,680 in the windows before and after.
+% 上游对 \texttt{ext4\_block\_write\_begin} 的修复只发布给 libMicro 写负载所在的 cgroup，其窗口内完成 9,942 次计入的调用，前后两个窗口分别为 9,075 和 9,680 次。
 
 \paragraph{Instances of one application.}
 % 同一应用的多个实例。

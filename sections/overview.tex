@@ -46,16 +46,16 @@ Versions share the kernel's objects in one memory, and closing the link restores
 \centering
 \footnotesize
 \begin{tikzpicture}[node distance=1.6mm and 2.6mm,
-  box/.style={draw,rounded corners=1pt,align=center,inner sep=1.5pt,minimum height=5.5mm,text width=21mm},
+  box/.style={draw,rounded corners=1pt,align=center,inner sep=1.5pt,minimum height=7mm,text width=22mm},
   wide/.style={draw,rounded corners=1pt,align=center,inner sep=2pt,minimum height=5.5mm,text width=72mm},
   arr/.style={-{Latex[length=1.5mm]}}]
 \node[box] (pub) {component\\publisher};
-\node[box,right=of pub] (ver) {new eBPF version\\verifier + JIT};
-\node[box,right=of ver] (lnk) {entry-replacement link\\publication and rollback};
-\node[box,below=of pub] (op) {system call, ops call\\or interrupt operation};
-\node[box,right=of op] (res) {resolver runs the\\binding rule once};
+\node[box,right=of pub] (ver) {new version\\verifier + JIT};
+\node[box,right=of ver] (lnk) {replacement link\\publish, roll back};
+\node[box,below=of pub] (op) {system call, ops\\call or interrupt};
+\node[box,right=of op] (res) {resolver runs\\the binding rule};
 \node[box,right=of res] (view) {kernel view or\\operations table};
-\node[wide,below=2.5mm of res] (obj) {shared inode, socket and task objects in one memory\\deferred work inherits the operation's versions};
+\node[wide,below=3mm of res] (obj) {shared inode, socket and task objects in one memory\\deferred work inherits the operation's versions};
 \draw[arr] (pub)--(ver); \draw[arr] (ver)--(lnk); \draw[arr] (lnk)--(view);
 \draw[arr] (op)--(res); \draw[arr] (res)--(view);
 \draw[arr] (view.south) -- (view.south |- obj.north);
