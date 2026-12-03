@@ -26,13 +26,13 @@ VERIFIED = [15540, 18794, 20539, 20980]
 TRUSTED = [6676, 8072, 10198, 10711]
 LIVE = [20117, 24327, 28132, 29094]
 SHARE = ["69.9%", "70.0%", "66.8%", "66.2%"]
-fig, ax = plt.subplots(figsize=(3.33, 1.55))
+fig, ax = plt.subplots(figsize=(3.33, 1.42))
 ys = list(range(len(CONF)))[::-1]
 ax.barh(ys, [v / 1000 for v in VERIFIED], color=BLUE, height=0.6, label="verified", zorder=2)
 ax.barh(ys, [t / 1000 for t in TRUSTED], left=[v / 1000 for v in VERIFIED], color=GREEN, height=0.6,
         label="trusted, running as eBPF", zorder=2)
 ax.scatter([l / 1000 for l in LIVE], ys, marker="|", s=140, color="black", linewidths=1.2,
-           label="live replaceable", zorder=3)
+           label="replaceable while running", zorder=3)
 for y, v, s in zip(ys, VERIFIED, SHARE):
     ax.text(v / 2000, y, s, ha="center", va="center", color="white", fontsize=7, zorder=4)
 ax.set_yticks(ys, CONF)
@@ -48,7 +48,7 @@ fig.savefig(HERE / "coverage.pdf")
 SVC = ["BIND", "Unbound", "Apache", "Memcached\nGET", "Redis\nGET"]
 TR = [11.1, 8.0, 7.2, 2.2, 2.4]
 VE = [14.0, 11.6, 11.0, 2.9, 2.5]
-fig, ax = plt.subplots(figsize=(3.33, 1.6))
+fig, ax = plt.subplots(figsize=(3.33, 1.45))
 xs = range(len(SVC))
 w = 0.38
 ax.bar([x - w / 2 for x in xs], TR, width=w, color=GREEN, label="trusted", zorder=2)
@@ -68,7 +68,7 @@ fig.savefig(HERE / "fastpath.pdf")
 APP = ["PostgreSQL", "nginx", "Redis SET"]
 NEAR = [218, 8.6, 34.2]
 NAT = [281, 12.9, 57.1]
-fig, axes = plt.subplots(1, 3, figsize=(3.33, 1.35))
+fig, axes = plt.subplots(1, 3, figsize=(3.33, 1.28))
 for ax, a, n, s in zip(axes, APP, NAT, NEAR):
     ax.bar([0], [n], width=0.6, color=GRAY, label="Native run", zorder=2)
     ax.bar([1], [s], width=0.6, color=BLUE, label="within 100 ms of a switch", zorder=2)
@@ -83,22 +83,22 @@ fig.tight_layout(rect=(0, 0.1, 1, 1), w_pad=0.6)
 fig.savefig(HERE / "switching.pdf")
 
 # Use cases: wakeup versions for one service, and agent workspaces against OverlayFS
-fig, (a1, a2) = plt.subplots(1, 2, figsize=(3.33, 1.8), gridspec_kw={"width_ratios": [1.6, 1]})
-WK = ["Postgre-\nSQL", "Redis\nSET", "Redis\nGET", "nginx"]
+fig, (a1, a2) = plt.subplots(1, 2, figsize=(3.33, 1.68), gridspec_kw={"width_ratios": [1.75, 1]})
+WK = ["PostgreSQL", "Redis\nSET", "Redis\nGET", "nginx"]
 GAIN = [15.6, 478, 91.3, 37.4]
 a1.bar(range(4), GAIN, color=[BLUE, ORANGE, ORANGE, GREEN], width=0.6, zorder=2)
 for x, g in enumerate(GAIN):
     a1.text(x, g * 1.15, f"+{g:g}%", ha="center", va="bottom", fontsize=7)
 a1.set_yscale("log")
 a1.set_ylim(5, 2000)
-a1.set_xticks(range(4), WK)
+a1.set_xticks(range(4), WK, fontsize=6.5)
 a1.set_ylabel("gain (%)")
-a1.set_title("(a) wakeup versions", fontsize=8, loc="left", pad=2)
+a1.set_title("(a) versions of wakeup code", fontsize=8, loc="left", pad=2)
 tidy(a1)
 a2.bar([0, 1], [25.940, 46.165], color=[GRAY, BLUE], width=0.6, zorder=2)
-a2.set_xticks([0, 1], ["Overlay-\nFS", "scoped\nversion"])
-a2.set_ylabel("thousand per second")
-a2.set_title("(b) agent workspaces", fontsize=8, loc="left", pad=2)
+a2.set_xticks([0, 1], ["OverlayFS", "agent's\nversion"], fontsize=6.5)
+a2.set_ylabel("thousand workspaces\nper second")
+a2.set_title("(b) workspaces", fontsize=8, loc="left", pad=2)
 tidy(a2)
 fig.tight_layout(w_pad=1.2)
 fig.savefig(HERE / "usecases.pdf")

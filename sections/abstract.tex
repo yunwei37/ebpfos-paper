@@ -1,20 +1,20 @@
 \begin{abstract}
 Software services evolve through components that can be composed and replaced during execution.
 % 软件服务通过可在执行期间组合与替换的组件持续演进。
-Their kernel binds file systems, drivers, policies and system calls into a machine-wide implementation, updated through live patches or extended at declared hooks.
-% 支撑这些服务的内核将文件系统、驱动、策略和系统调用绑定为整机共用的实现，通过热补丁更新，或在声明的钩子处扩展。
-We observe that compiling the kernel's own source to eBPF makes the kernel itself the surface for composition, with versions selected for applications over shared kernel objects.
-% 我们观察到，将内核自身的源码编译为 eBPF，可以使内核本身成为组合的对象，并在共享内核对象上为应用选择版本。
-Realizing this principle requires a compiler for Linux C and a model of concurrent operations across versions.
-% 实现这一原则需要能够处理 Linux C 的编译器，以及描述跨版本并发操作的模型。
+Their kernel builds file systems, drivers, policies and system calls into one implementation for the whole machine, updated through live patches or extended at predefined hooks.
+% 支撑这些服务的内核将文件系统、驱动、策略和系统调用构建为整机共用的一份实现，通过热补丁更新，或在预先定义的钩子处扩展。
+We observe that compiling the kernel's own source to eBPF makes the kernel itself composable and replaceable, with each application choosing its versions over the same kernel objects.
+% 我们观察到，将内核自身的源码编译为 eBPF，可以使内核本身可组合、可替换，每个应用都能在同一批内核对象上选择自己的版本。
+Building a system on this observation requires a compiler for the kernel's C code and a model of the code that concurrent operations run while versions change.
+% 在这一观察之上构建系统，需要能编译内核 C 代码的编译器，以及描述版本变化期间并发操作运行哪些代码的模型。
 We present \sys{}, which compiles Linux 7.1.8 into eBPF components, processes their programs with the kernel's verifier and JIT at build time, and links the output into the boot image.
 % 我们提出 \sys{}，将 Linux 7.1.8 编译为 eBPF 组件，在构建时通过内核的 verifier 和 JIT 处理组件程序，并将输出链接进启动镜像。
-At run time, it publishes component versions for a machine, process tree, cgroup or object, and a Lean model proves four guarantees under stated component contracts.
-% 在运行时，系统为整机、进程树、cgroup 或对象发布组件版本，并由 Lean 模型在声明的组件契约下证明四条保证。
-In KVM, all C functions but one run as eBPF and \RfourVerifiedShare{} verify.
+At run time, it publishes component versions for a machine, process tree, cgroup or object, and a Lean model proves four guarantees under contracts that each component states.
+% 在运行时，系统为整机、进程树、cgroup 或对象发布组件版本，并由 Lean 模型在每个组件声明的契约下证明四条保证。
+In KVM, all C functions but one run as eBPF and \RfourVerifiedShare{} pass the verifier.
 % 在 KVM 中，除一个之外的全部 C 函数都以 eBPF 运行，\RfourVerifiedShare{} 通过验证。
-Whole upstream file systems, drivers and a scheduler class replace running implementations under load, and verified service components reach 14.0 times native throughput for BIND and 11.0 times for Apache.
-% 完整的上游文件系统、驱动和一个调度类在负载下替换运行中的实现，经过验证的服务组件使 BIND 和 Apache 的吞吐分别达到原生的 14.0 倍和 11.0 倍。
+Whole upstream file systems, drivers and a scheduler class replace running implementations under load, and service components that pass the verifier reach 14.0 times native throughput for BIND and 11.0 times for Apache.
+% 完整的上游文件系统、驱动和一个调度类在负载下替换运行中的实现，通过 verifier 的服务组件使 BIND 和 Apache 的吞吐分别达到原生的 14.0 倍和 11.0 倍。
 This design opens a path for Linux to become the bootloader of a kernel rebuilt from scratch, component by component, beneath running applications.
 % 这一设计开辟了一条路径，使 Linux 有望成为启动加载器，在应用持续运行期间，逐个组件地从零重建其下的内核。
 \end{abstract}

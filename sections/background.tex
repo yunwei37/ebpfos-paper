@@ -6,24 +6,20 @@
 % eBPF 的加载与验证
 Linux loads eBPF bytecode through a verifier and a just-in-time (JIT) compiler.
 % Linux 通过 verifier 和即时（JIT）编译器加载 eBPF 字节码。
-The verifier follows control flow and abstract register and memory states to establish memory safety and termination, and it types accesses and calls with the BPF Type Format (BTF), the kernel's compact type information~\cite{bpfverifier}.
-% verifier 跟踪控制流以及抽象的寄存器和内存状态，以建立内存安全性和终止性，并利用内核的紧凑类型信息 BPF 类型格式（BTF）为访问和调用定型~\cite{bpfverifier}。
+The verifier follows control flow and abstract register and memory states to establish memory safety and termination, and it checks the types of memory accesses and calls against the BPF Type Format (BTF), the kernel's compact type information~\cite{bpfverifier}.
+% verifier 跟踪控制流以及抽象的寄存器和内存状态，以建立内存安全性和终止性，并依据内核的紧凑类型信息 BPF 类型格式（BTF）检查内存访问和调用的类型~\cite{bpfverifier}。
 The JIT translates the bytecode to machine code instruction by instruction, and BPF link objects attach programs to hooks and replace them atomically.
 % JIT 逐条将字节码转换为机器码，BPF link 对象则将程序附着到钩子上，并原子地替换程序。
 The machinery targets small programs that run alongside the kernel, with five argument registers and a stack of 512 bytes.
 % 这套机制面向与内核协同运行的小程序，提供五个参数寄存器和 512 字节的栈。
-\sys{} takes this machinery as the starting point for compiling the kernel itself (\S\ref{sec:compile}).
-% \sys{} 以这套机制为起点编译内核自身（\S\ref{sec:compile}）。
 
-\subsection{Linux Dispatch, Patching and Retirement}
-% Linux 的分派、修补与回收
-Linux dispatches, patches and retires its own code through three existing mechanisms.
-% Linux 通过三类现有机制分派、修补和回收自身代码。
-For dispatch, Linux calls through operations tables such as \texttt{file->f\_op} and through static calls patched at boot, and Linux 7.1.8 system calls use a switch of direct calls (\S\ref{sec:scope}).
-% 在分派方面，Linux 通过 \texttt{file->f\_op} 等操作表和启动时修补的静态调用进行调用，Linux 7.1.8 的系统调用则采用由直接调用组成的 switch（\S\ref{sec:scope}）。
-For patching, the Linux build records patch sites for alternatives, which replace instructions at boot, for jump labels and for exception tables, and it produces BTF and ORC unwinding data.
-% 在修补方面，Linux 构建过程为在启动时替换指令的 alternatives、跳转标签和异常表记录补丁位置，并生成 BTF 和 ORC 栈展开数据。
-For retirement, livepatch stack checks and RCU grace periods determine when earlier users have left code, so that the kernel can retire it~\cite{livepatch,rcu}.
-% 在回收方面，livepatch 的栈检查和 RCU 宽限期确定先前用户何时离开代码，使内核可以回收该代码~\cite{livepatch,rcu}。
-\sys{} builds its dispatch, patching and retirement on these mechanisms.
-% \sys{} 的分派、修补与回收建立在这些机制之上。
+\subsection{How Linux Chooses, Patches and Frees Its Own Code}
+% Linux 如何选择、修补和释放自身代码
+Linux chooses, patches and frees its own code through three existing mechanisms.
+% Linux 通过三类现有机制选择、修补和释放自身代码。
+To choose code, Linux calls through operations tables such as \texttt{file->f\_op} and through static calls patched at boot, and Linux 7.1.8 system calls use a switch statement whose cases call each handler directly (\S\ref{sec:scope}).
+% 在选择代码方面，Linux 通过 \texttt{file->f\_op} 等操作表和启动时修补的静态调用进行调用，Linux 7.1.8 的系统调用则采用由各分支直接调用处理函数的 switch 语句（\S\ref{sec:scope}）。
+For patching, the Linux build records the instruction locations that alternatives, jump labels and exception tables patch or cover, and it produces BTF and ORC unwinding data.
+% 在修补方面，Linux 构建过程记录 alternatives、跳转标签和异常表所修补或覆盖的指令位置，并生成 BTF 和 ORC 栈展开数据。
+To free code, livepatch stack checks and RCU grace periods determine when earlier users have left it, so that the kernel can free it~\cite{livepatch,rcu}.
+% 在释放代码方面，livepatch 的栈检查和 RCU 宽限期确定先前的使用者何时离开代码，使内核可以释放它~\cite{livepatch,rcu}。
