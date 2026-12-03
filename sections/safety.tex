@@ -4,31 +4,31 @@
 
 Versions run in the kernel's address space and share its objects, so \sys{} states its guarantees at two levels.
 % 各版本在内核地址空间中运行并共享其对象，因此 \sys{} 在两个层面上给出保证。
-The verifier establishes memory safety and termination for each verified program, and a mechanized model establishes four guarantees for concurrent operations across versions.
+The verifier establishes memory safety and termination for each verified program, and a model mechanized in Lean establishes four guarantees for concurrent operations across versions.
 % verifier 为每个 verified 程序确立内存安全与终止性，机械化模型为跨版本的并发操作确立四条保证。
 
 \paragraph{Verifier guarantees.}
 % verifier 保证。
-A function that passes the verifier carries the upstream verifier's guarantees of memory safety and termination under the assumptions recorded in its verifier log.
-% 通过 verifier 的函数在其 verifier 日志记录的假设下获得上游 verifier 的内存安全与终止性保证。
-Six assumptions state what the verified tier means, and each function's verifier log records the assumptions that its proof uses.
-% 六项假设说明 verified 层级的含义，每个函数的 verifier 日志记录其证明所用的假设。
+A function that passes the verifier carries the upstream verifier's guarantees of memory safety and termination under the properties recorded in its verifier log.
+% 通过 verifier 的函数在其 verifier 日志记录的性质下获得上游 verifier 的内存安全与终止性保证。
+The verified tier relies on six properties of the native source, as the native kernel does, and each function's verifier log records the properties that its proof uses.
+% verified 层级与原生内核一样依赖原生源码的六项性质，每个函数的 verifier 日志记录其证明所用的性质。
 \begin{itemize}
 \setlength{\itemsep}{0pt}
 \item \emph{Reads through kernel pointers.} Reads through pointers with kernel types use plain loads as in the native build.
 % \emph{经内核指针的读取。}通过具有内核类型的指针进行的读取使用与原生构建相同的普通加载。
-\item \emph{Pointers that the source dereferences.} The verifier assumes, as the source does, that a pointer the source dereferences directly is valid.
-% \emph{源码解引用的指针。}verifier 与源码一样，假定源码直接解引用的指针有效。
-\item \emph{Targets of indirect calls.} The verifier assumes that every function an indirect call may reach is correct.
-% \emph{间接调用的目标。}verifier 假定间接调用可能到达的每个函数都正确。
-\item \emph{Per-CPU accesses.} Each per-CPU access has a type, and the verifier assumes, as the source does, which CPU the code runs on and whether preemption is disabled.
-% \emph{per-CPU 访问。}每个 per-CPU 访问都有类型，verifier 与源码一样假定代码运行在哪个 CPU 上以及抢占是否关闭。
+\item \emph{Pointers that the source dereferences.} Each pointer that the source dereferences directly is valid, as in the native kernel.
+% \emph{源码解引用的指针。}与原生内核一样，源码直接解引用的每个指针都有效。
+\item \emph{Targets of indirect calls.} Every function that an indirect call may reach behaves correctly, as in the native kernel.
+% \emph{间接调用的目标。}与原生内核一样，间接调用可能到达的每个函数都行为正确。
+\item \emph{Per-CPU accesses.} Each per-CPU access has a type, and the CPU that the code runs on and the preemption state follow the source.
+% \emph{per-CPU 访问。}每个 per-CPU 访问都有类型，代码所在的 CPU 和抢占状态遵循源码。
 \item \emph{Loops that a kernel protocol ends.} Loops such as lock retries, sequence lock retries and list walks take their bound from the protocol that ends them.
 % \emph{由内核协议结束的循环。}锁重试、顺序锁重试和链表遍历等循环从结束它们的协议获得界限。
 \item \emph{Writes to whole structures.} A function that writes some fields of a type may write every field of that type.
 % \emph{对整个结构体的写。}写入某类型部分字段的函数可以写该类型的所有字段。
 \end{itemize}
-Object lifetimes follow the source's locking and reference counting discipline, which compilation preserves and the verifier's proofs assume.
+Object lifetimes follow the source's locking and reference counting discipline, which compilation preserves and the verifier's proofs use.
 % 对象生命周期遵循源码的加锁和引用计数规则，编译保持这些规则，verifier 的证明以其为前提。
 
 \paragraph{New versions.}
@@ -42,12 +42,14 @@ The conditions cover dependencies, shared data and its invariants, type layouts,
 
 \paragraph{A model of version switches under concurrency.}
 % 并发下版本切换的模型。
-Versions share one address space and access memory directly, so the guarantees for concurrent execution are stated in terms of what each operation reads, writes and calls.
-% 各版本共享同一地址空间并直接访问内存，因此并发执行下的保证以每个操作读、写和调用的内容来表述。
+Versions share one address space and access memory directly, so the guarantees for concurrent execution describe what each operation reads, writes and calls.
+% 各版本共享同一地址空间并直接访问内存，因此并发执行下的保证描述每个操作读、写和调用的内容。
 Our Lean~4 model~\cite{lean4} represents components, versions, selection rules, transactions that redirect function entries and can be undone, operations, deferred work, and threads whose steps interleave and that migrate between CPUs.
 % 我们的 Lean~4 模型~\cite{lean4} 表示组件、版本、选择规则、重定向函数入口且可撤销的事务、操作、延后工作，以及步骤交错执行并在 CPU 之间迁移的线程。
 Loads and stores follow x86-TSO memory with a store buffer for each CPU~\cite{x86tso}.
 % 加载和存储遵循每个 CPU 具有存储缓冲区的 x86-TSO 内存模型~\cite{x86tso}。
+The theorems hold for the code with the verifier, JIT, compiler and x86-TSO hardware as the trusted computing base, with native components that follow the context switch, locking and RCU contracts, and with a footprint for each version that comes from the source, from contracts that components state or from the checking tool.
+% 定理在以下条件下适用于代码：verifier、JIT、编译器和 x86-TSO 硬件构成可信计算基，原生组件遵守上下文切换、加锁和 RCU 契约，每个版本的访问范围取自源码、组件声明的契约或检查工具。
 Four theorems on this model state the guarantees of \S\ref{sec:intro}, each provided by one mechanism.
 % 该模型上的四条定理表述 \S\ref{sec:intro} 的四条保证，每条由一种机制提供。
 \begin{itemize}
@@ -56,17 +58,15 @@ Four theorems on this model state the guarantees of \S\ref{sec:intro}, each prov
 % \emph{每个操作对每个组件使用同一版本。}版本在每个操作中选定一次，并由其调用和排队的工作沿用。
 \item \emph{Code for a scope behaves as if the scope ran alone.} Selection rules choose versions over kernel memory that versions access directly.
 % \emph{为某作用域选择的代码如同该作用域独自运行。}选择规则在各版本直接访问的内核内存之上选择版本。
-\item \emph{Versions affect other scopes only through declared shared data.} Rule changes and direct loads and stores stay within each version's footprint.
+\item \emph{Versions affect other scopes only through data that they declare as shared.} Rule changes and direct loads and stores stay within each version's footprint.
 % \emph{版本仅通过声明的共享数据影响其他作用域。}规则变更以及直接的加载和存储都限于每个版本的访问范围。
-\item \emph{Atomic publication and rollback.} Transactions keep separate undo logs, the transaction that undoes each one and the programs for each entry.
-% \emph{原子发布与回滚。}事务保留各自的撤销日志、撤销每个事务的事务以及每个入口的程序。
+\item \emph{Atomic publication and rollback.} Each transaction keeps its own undo log, the transaction that reverses it and the program for each entry that it redirects.
+% \emph{原子发布与回滚。}每个事务保留自己的撤销日志、撤销它的事务以及它重定向的每个入口的程序。
 \end{itemize}
-Every theorem takes a well-formed initial state, a selection rule whose cached choices match the versions that calls reach, and the concurrent history as premises.
-% 每条定理以良构初始状态、其缓存选择与调用实际到达的版本一致的选择规则以及并发历史为前提。
+Every theorem takes as premises an initial state that satisfies the model's invariants, a selection rule whose cache matches the versions that calls reach, and the concurrent history.
+% 每条定理以满足模型不变式的初始状态、缓存与调用实际到达的版本一致的选择规则以及并发历史为前提。
 The guarantees about scopes also take each version's \emph{footprint}, which is its private memory together with the shared memory that it declares.
 % 关于作用域的保证还以每个版本的\emph{访问范围}为前提，即其私有内存以及它声明的共享内存。
+Together, the four theorems let versions of every component run side by side over the kernel objects that all versions share.
+% 四条定理共同使每个组件的多个版本能够在所有版本共享的内核对象上并行运行。
 
-\paragraph{Model premises.}
-% 模型前提。
-The theorems apply to the code under two premises, a trusted computing base of a correct verifier, JIT, compiler and x86-TSO hardware with native components that follow the context switch, locking and RCU contracts, and a footprint for each version that comes from the source, from stated contracts or from the checking tool.
-% 定理在两类前提下适用于代码：一是可信计算基，包括正确的 verifier、JIT、编译器和 x86-TSO 硬件，以及遵守上下文切换、加锁和 RCU 契约的原生组件；二是每个版本的访问范围，取自源码、声明的契约或检查工具。

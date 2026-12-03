@@ -1,10 +1,10 @@
-\subsection{Building the Boot Image Ahead of Time}
-% 提前构建启动镜像
+\subsection{Boot Image and Its Link Step}
+% 启动镜像及其链接步骤
 \label{sec:aot}
 
 The verifier and JIT need the structure layouts, type information and symbols of the kernel that runs their output, so \sys{} verifies and compiles every program ahead of time (AOT) inside the target kernel.
 % verifier 和 JIT 需要运行其输出的内核的结构体布局、类型信息和符号，因此 \sys{} 在目标内核中提前（AOT）验证并编译每个程序。
-The native build of the same configuration loads every program that the compiler emits through the load path for trusted programs, which applies the verifier's instruction rewriting and then the kernel's JIT.
+The native build of the same configuration loads every program that the compiler emits through the load path that applies the verifier's instruction rewriting and then the kernel's JIT.
 % 同一配置的原生构建通过 trusted 程序的加载路径加载编译器生成的每个程序，该路径先执行 verifier 的指令改写，再执行内核的 JIT。
 A second load of each program through the verifier alone decides its tier, so programs that the verifier accepts become verified and all others become trusted, and the verifier logs are kept (\S\ref{sec:safety}).
 % 另行仅经 verifier 加载每个程序以决定其层级，verifier 接受的程序成为 verified，其余成为 trusted，verifier 日志一并保留（\S\ref{sec:safety}）。
@@ -17,8 +17,8 @@ The JIT writes the addresses of the running kernel into its output, so \sys{} ex
 % JIT 会把运行中内核的地址写入输出，因此 \sys{} 将其扩展为生成可重定位的机器码。
 Each function keeps its original symbol and calling convention, and its instruction addresses stay relocatable until the final link resolves them against the final image.
 % 每个函数保留原符号和调用约定，其指令地址保持可重定位，直到最终链接依据最终镜像解析它们。
-The records of where the kernel patches each function and its stack unwinding records stay with its code, and code used only during boot joins the boot code that Linux frees after startup.
-% 每个函数的补丁位置记录和栈展开记录随代码一同保留，仅在启动期间使用的代码进入 Linux 在启动后释放的启动代码。
+Each function keeps its patch location records and stack unwinding records with its code, and code that runs only during boot joins the boot code that Linux frees after startup.
+% 每个函数的补丁位置记录和栈展开记录随代码一同保留，仅在启动期间运行的代码进入 Linux 在启动后释放的启动代码。
 
 \paragraph{Linking the boot image.}
 % 链接启动镜像。

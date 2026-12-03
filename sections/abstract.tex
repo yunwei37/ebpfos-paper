@@ -1,20 +1,20 @@
 \begin{abstract}
 Software services evolve through components that can be composed and replaced during execution.
 % 软件服务通过可在执行期间组合与替换的组件持续演进。
-Their kernel builds file systems, drivers, policies and system calls into one implementation for the whole machine, updated through live patches or extended at predefined hooks.
-% 支撑这些服务的内核将文件系统、驱动、策略和系统调用构建为整机共用的一份实现，通过热补丁更新，或在预先定义的钩子处扩展。
+Their kernel builds file systems, drivers, policies and system calls into one implementation for the whole machine.
+% 支撑这些服务的内核将文件系统、驱动、策略和系统调用构建为整机共用的一份实现。
+Live patches and extensions at hooks that kernel developers define change this implementation for every application at once.
+% 热补丁以及在内核开发者定义的钩子处接入的扩展会同时为所有应用改变这份实现。
+Earlier systems replace code at interfaces and boundaries that their designers fix in advance.
+% 已有系统在其设计者预先确定的接口和边界处替换代码。
 We observe that compiling the kernel's own source to eBPF makes the kernel itself composable and replaceable, with each application choosing its versions over the same kernel objects.
 % 我们观察到，将内核自身的源码编译为 eBPF，可以使内核本身可组合、可替换，每个应用都能在同一批内核对象上选择自己的版本。
 Building a system on this observation requires a compiler for the kernel's C code and a model of the code that concurrent operations run while versions change.
 % 在这一观察之上构建系统，需要能编译内核 C 代码的编译器，以及描述版本变化期间并发操作运行哪些代码的模型。
-We present \sys{}, which compiles Linux 7.1.8 into eBPF components, processes their programs with the kernel's verifier and JIT at build time, and links the output into the boot image.
-% 我们提出 \sys{}，将 Linux 7.1.8 编译为 eBPF 组件，在构建时通过内核的 verifier 和 JIT 处理组件程序，并将输出链接进启动镜像。
-At run time, it publishes component versions for a machine, process tree, cgroup or object, and a Lean model proves four guarantees under contracts that each component states.
-% 在运行时，系统为整机、进程树、cgroup 或对象发布组件版本，并由 Lean 模型在每个组件声明的契约下证明四条保证。
-In KVM, all C functions but one run as eBPF and \RfourVerifiedShare{} pass the verifier.
-% 在 KVM 中，除一个之外的全部 C 函数都以 eBPF 运行，\RfourVerifiedShare{} 通过验证。
-Whole upstream file systems, drivers and a scheduler class replace running implementations under load, and service components that pass the verifier reach 14.0 times native throughput for BIND and 11.0 times for Apache.
-% 完整的上游文件系统、驱动和一个调度类在负载下替换运行中的实现，通过 verifier 的服务组件使 BIND 和 Apache 的吞吐分别达到原生的 14.0 倍和 11.0 倍。
-This design opens a path for Linux to become the bootloader of a kernel rebuilt from scratch, component by component, beneath running applications.
-% 这一设计开辟了一条路径，使 Linux 有望成为启动加载器，在应用持续运行期间，逐个组件地从零重建其下的内核。
+We present \sys{}, which compiles Linux 7.1.8 into eBPF components that pass through the kernel's verifier and JIT at build time, publishes their versions for one cgroup, process tree or container while applications run, and comes with a Lean model that proves four guarantees under contracts that each component states.
+% 我们提出 \sys{}，它将 Linux 7.1.8 编译为在构建时经过内核 verifier 和 JIT 的 eBPF 组件，在应用运行时为单个 cgroup、进程树或容器发布组件版本，并以 Lean 模型在每个组件声明的契约下证明四条保证。
+In KVM, \RfourRunning{} of the \RfourDefinitions{} C functions run as eBPF from boot and \RfourVerifiedShare{} pass the verifier.
+% 在 KVM 中，\RfourDefinitions{} 个 C 函数中有 \RfourRunning{} 个从启动起以 eBPF 运行，\RfourVerifiedShare{} 通过 verifier。
+The upstream ext4 file system, the v7.2-rc1 virtio-net driver and the v7.2 fair scheduling class each take over from the version in use under load, and fast paths that pass the verifier reach 14.0 times native throughput for BIND and 11.0 times for Apache.
+% 上游 ext4 文件系统、v7.2-rc1 的 virtio-net 驱动和 v7.2 公平调度类在负载下分别接替正在使用的版本，通过 verifier 的快路径使 BIND 和 Apache 的吞吐分别达到原生的 14.0 倍和 11.0 倍。
 \end{abstract}

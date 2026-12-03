@@ -8,14 +8,14 @@
 % \sys{} 将 WebAssembly 组件模型的可组合性~\cite{wasmcm} 带到整个操作系统，\S\ref{sec:motivation} 的观察将这一目标细化为四个设计目标，并由评估逐一检验。
 \begin{itemize}
 \setlength{\itemsep}{0pt}
-\item \textbf{Every function becomes a component.} The compiler should turn every C function of the kernel configuration into a component and handle each kernel coding pattern with one rule for the whole kernel, because Linux applies each change to the whole machine (RQ1).
-% \textbf{每个函数都成为组件。}由于 Linux 将每次变更施加于整机，编译器应将内核配置中的每个 C 函数转化为组件，并用一条适用于整个内核的规则处理每种内核写法（RQ1）。
-\item \textbf{Versions change while applications run.} The running kernel should publish and roll back component versions while applications run, because a kernel for one workload currently takes a guest restart or a new kernel (RQ2, RQ5).
-% \textbf{版本在应用运行时更换。}由于目前为单个负载提供内核需要重启客户机或更换内核，运行中的内核应在应用运行时发布和回滚组件版本（RQ2、RQ5）。
-\item \textbf{Direct calls stay direct.} Once versions are chosen, an ordinary call should remain the direct call that the compiler emitted, because the chosen code runs on request paths (RQ1).
-% \textbf{直接调用保持直接。}由于所选代码运行在请求路径上，版本选定后，普通调用应保持为编译器生成的直接调用（RQ1）。
-\item \textbf{Each application chooses versions over the same kernel objects.} Versions should read and write the same objects with the same layouts and pass the kernel's own verifier, because applications gain from different code over the same inodes, sockets and tasks (RQ3 to RQ5).
-% \textbf{每个应用在同一批内核对象上选择版本。}由于应用在相同的 inode、socket 和任务上受益于不同的代码，各版本应以相同布局读写同一批对象，并通过内核自身的 verifier（RQ3 至 RQ5）。
+\item \textbf{Every function joins a component.} Because Linux applies each change to the whole machine, the compiler should place every C function in a component, with one rule for each kernel coding pattern (RQ1).
+% \textbf{每个函数都归入组件。}由于 Linux 将每次变更施加于整机，编译器应将每个 C 函数归入组件，并为每种内核写法使用一条规则（RQ1）。
+\item \textbf{Versions change while applications run.} Because a kernel for one workload currently takes a guest restart or a new kernel, the kernel should publish and roll back versions while applications run (RQ2, RQ5).
+% \textbf{版本在应用运行时更换。}由于目前为单个负载提供内核需要重启客户机或更换内核，内核应在应用运行时发布和回滚版本（RQ2、RQ5）。
+\item \textbf{Direct calls stay direct.} Because the code that each application selects runs on its request paths, an ordinary call should remain the direct call that the compiler emitted (RQ1).
+% \textbf{直接调用保持直接。}由于每个应用选择的代码运行在其请求路径上，普通调用应保持为编译器生成的直接调用（RQ1）。
+\item \textbf{Each application chooses versions over the same kernel objects.} Because applications gain from different code over the same inodes, sockets and tasks, versions should use these objects in place and pass the kernel's own verifier (RQ3 to RQ5).
+% \textbf{每个应用在同一批内核对象上选择版本。}由于应用在相同的 inode、socket 和任务上受益于不同的代码，各版本应原地使用这些对象，并通过内核自身的 verifier（RQ3 至 RQ5）。
 \end{itemize}
 
 \paragraph{Overview.}
@@ -32,8 +32,8 @@ An operation such as a system call chooses one version of each component at the 
 % 系统调用等操作在其路径上第一个可选择版本的函数入口或操作表字段处，为每个组件选定一个版本。
 There, a \emph{selection rule}, a verified eBPF program, uses context such as the cgroup to choose the versions, and the functions that the operation calls and the work that it queues use the same versions.
 % 在该位置，\emph{选择规则}（一个经过验证的 eBPF 程序）依据 cgroup 等上下文选择版本，操作调用的函数及其排队的工作沿用这些版本。
-The kernel caches this choice until the rule changes, in the scope's \emph{kernel view}, a set of kernel page mappings that holds the code chosen for the scope, or in the object's operations table.
-% 内核把这一选择缓存在作用域的\emph{内核视图}（即容纳为该作用域所选代码的一组内核页映射）或对象的操作表中，直到规则改变。
+The kernel caches this choice until the rule changes, either in the scope's \emph{kernel view}, a set of kernel page mappings that holds the code chosen for the scope, or in the object's operations table.
+% 内核缓存这一选择，直到规则改变，缓存位置是作用域的\emph{内核视图}（容纳为该作用域所选代码的一组内核页映射），或对象的操作表。
 Versions share the kernel's objects in one memory, and rollback restores each function's previous machine code (\S\ref{sec:safety}).
 % 各版本在同一内存中共享内核对象，回滚恢复每个函数先前的机器码（\S\ref{sec:safety}）。
 
@@ -41,7 +41,7 @@ Versions share the kernel's objects in one memory, and rollback restores each fu
 \centering
 \footnotesize
 \begin{tikzpicture}[node distance=2.6mm and 4mm,
-  box/.style={draw,rounded corners=1pt,align=center,inner sep=1.5pt,minimum height=7mm,text width=20mm},
+  box/.style={draw,rounded corners=1pt,align=center,inner sep=1.5pt,minimum height=6mm,text width=20mm},
   arr/.style={-{Latex[length=1.6mm]}}]
 \node[box] (src) {kernel C source of\\one configuration};
 \node[box,right=of src] (cc) {compiler, one rule\\per pattern};
@@ -52,9 +52,9 @@ Versions share the kernel's objects in one memory, and rollback restores each fu
 \draw[arr] (src)--(cc); \draw[arr] (cc)--(ver); \draw[arr] (ver)--(jit);
 \draw[arr] (jit)--(lnk); \draw[arr] (lnk)--(img);
 \end{tikzpicture}
-\\[0.6mm] {\small (a) build time}\\[1.6mm]
+\\[0.4mm] {\small (a) build time}\\[1mm]
 \begin{tikzpicture}[node distance=1.6mm and 2.6mm,
-  box/.style={draw,rounded corners=1pt,align=center,inner sep=1.5pt,minimum height=7mm,text width=22mm},
+  box/.style={draw,rounded corners=1pt,align=center,inner sep=1.5pt,minimum height=6mm,text width=22mm},
   wide/.style={draw,rounded corners=1pt,align=center,inner sep=2pt,minimum height=5.5mm,text width=72mm},
   arr/.style={-{Latex[length=1.5mm]}}]
 \node[box] (pub) {loader\\in user space};
@@ -81,16 +81,16 @@ Versions share the kernel's objects in one memory, and rollback restores each fu
 % 层级。
 Scopes can require verified code, so the image records a \emph{tier} for each function according to whether it compiles to eBPF and whether the verifier accepts it.
 % 作用域可以要求 verified 代码，因此镜像根据函数能否编译为 eBPF、是否被 verifier 接受，为每个函数记录\emph{层级}。
-\tier{Verified} programs pass the verifier under the six assumptions of \S\ref{sec:safety}, which state what the verifier's check proves.
-% \tier{Verified} 程序在 \S\ref{sec:safety} 的六项假设下通过 verifier，这些假设说明 verifier 的检查证明了什么。
-\tier{Trusted} programs compile to eBPF and run after the verifier's instruction rewriting, and the administrator trusts their source, compiler and stack sizes as for a native kernel module.
-% \tier{Trusted} 程序编译为 eBPF，并在 verifier 的指令改写之后运行，管理员像对待原生内核模块一样信任其源码、编译器和栈大小。
-\tier{Native} functions keep their original machine code, with the reason recorded for each function.
-% \tier{Native} 函数保留原始机器码，并为每个函数记录原因。
+\tier{Verified} programs pass the verifier under the six properties of \S\ref{sec:safety}, which the native kernel relies on as well.
+% \tier{Verified} 程序在 \S\ref{sec:safety} 的六项性质下通过 verifier，原生内核同样依赖这些性质。
+\tier{Trusted} programs compile to eBPF and run after the verifier's instruction rewriting, and the administrator admits them as for a native kernel module.
+% \tier{Trusted} 程序编译为 eBPF，并在 verifier 的指令改写之后运行，管理员按原生内核模块的方式准入它们。
+\tier{Native} functions run the machine code of the native build, and the image records the reason for each one.
+% \tier{Native} 函数运行原生构建中的机器码，镜像为每个函数记录原因。
 
 \paragraph{Threat model.}
 % 威胁模型。
-The threat model covers bugs from a privileged, cooperative component author.
-% 威胁模型针对具有特权、愿意配合的组件作者所引入的缺陷。
+\sys{} guards scopes against bugs in the components that privileged, cooperative authors publish.
+% \sys{} 防护各作用域，使其免受具有特权、愿意配合的作者所发布组件中缺陷的影响。
 Against such bugs, the verifier establishes memory safety for verified programs, and the guarantees of \S\ref{sec:safety} separate scopes from one another.
 % 针对这类缺陷，verifier 为 verified 程序确立内存安全，\S\ref{sec:safety} 的保证使各作用域彼此隔离。

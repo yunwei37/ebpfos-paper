@@ -12,9 +12,11 @@ The JIT translates the bytecode to machine code instruction by instruction, and 
 % JIT 逐条将字节码转换为机器码，BPF link 对象则将程序附着到钩子上，并原子地替换程序。
 The machinery targets small programs that run alongside the kernel, with five argument registers and a stack of 512 bytes.
 % 这套机制面向与内核协同运行的小程序，提供五个参数寄存器和 512 字节的栈。
+\sys{} extends the registers and the stack of this machinery so that the kernel's own functions pass through the same verifier and JIT (\S\ref{sec:compile}).
+% \sys{} 扩展这套机制的寄存器与栈，使内核自身的函数经过同一 verifier 和 JIT（\S\ref{sec:compile}）。
 
-\subsection{How Linux Chooses, Patches and Frees Its Own Code}
-% Linux 如何选择、修补和释放自身代码
+\subsection{Operations Tables, Code Patching and Grace Periods in Linux}
+% Linux 中的操作表、代码修补与宽限期
 Linux chooses, patches and frees its own code through three existing mechanisms.
 % Linux 通过三类现有机制选择、修补和释放自身代码。
 To choose code, Linux calls through operations tables such as \texttt{file->f\_op} and through static calls patched at boot, and Linux 7.1.8 system calls use a switch statement whose cases call each handler directly (\S\ref{sec:scope}).
@@ -23,3 +25,5 @@ For patching, the Linux build records the instruction locations that alternative
 % 在修补方面，Linux 构建过程记录 alternatives、跳转标签和异常表所修补或覆盖的指令位置，并生成 BTF 和 ORC 栈展开数据。
 To free code, livepatch stack checks and RCU grace periods determine when earlier users have left it, so that the kernel can free it~\cite{livepatch,rcu}.
 % 在释放代码方面，livepatch 的栈检查和 RCU 宽限期确定先前的使用者何时离开代码，使内核可以释放它~\cite{livepatch,rcu}。
+\sys{} chooses versions at these operations tables, keeps these patch locations with each function and frees old versions with these checks (\S\ref{sec:aot}, \S\ref{sec:scope}).
+% \sys{} 在这些操作表处选择版本，随每个函数保留这些补丁位置，并借助这些检查释放旧版本（\S\ref{sec:aot}、\S\ref{sec:scope}）。

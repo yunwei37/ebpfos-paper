@@ -2,19 +2,17 @@
 % 实现
 \label{sec:impl}
 
-\sys{} maps the design of \S\ref{sec:overview} onto three mechanisms: (1) LLVM passes and an extended BPF backend that compile the kernel's C code, (2) a link step inside Kbuild that places JIT output in the kernel image, and (3) BPF program, link and text patching interfaces that publish versions and choose among them at run time.
+\sys{} maps the design of \S\ref{sec:overview} onto three mechanisms: (1) LLVM passes and a BPF backend, extended by \sys{}, that compile the kernel's C code, (2) a link step inside Kbuild that places JIT output in the kernel image, and (3) BPF program, link and text patching interfaces that publish versions and choose among them at run time.
 % \sys{} 将 \S\ref{sec:overview} 的设计映射到三类机制上：(1) 编译内核 C 代码的 LLVM pass 与扩展的 BPF 后端，(2) 在 Kbuild 中将 JIT 输出放入内核镜像的链接步骤，(3) 在运行时发布版本并在版本间选择的 BPF 程序、link 和代码修补接口。
 
 \paragraph{Compiler.}
 % 编译器。
 The compiler starts from the upstream Clang build of the kernel configuration under full link time optimization (LTO).
 % 编译器以该内核配置启用完整链接时优化（LTO）的上游 Clang 构建为起点。
-It partitions the optimized LLVM intermediate representation (IR) by function, keeps the source's debug type information, applies LLVM passes and emits eBPF through the LLVM BPF backend.
+After optimization, it partitions the LLVM intermediate representation (IR) by function, keeps the source's debug type information, applies LLVM passes and emits eBPF through the LLVM BPF backend.
 % 编译器按函数划分优化后的 LLVM 中间表示（IR），保留源码的调试类型信息，执行 LLVM pass，并通过 LLVM BPF 后端生成 eBPF。
 For the calling convention, the backend, verifier and JIT add BPF R12 as the sixth argument register, mapped to x86 R9, and support integer structures of up to 16 bytes passed by value.
 % 为支持调用约定，后端、verifier 和 JIT 增加 BPF R12 作为第六个参数寄存器并映射到 x86 R9，并支持按值传递的最多 16 字节整数结构体。
-Return values stay in R0 and R3, as the Clang frontend assigns them.
-% 返回值按 Clang 前端的分配保留在 R0 和 R3 中。
 LLVM's frame limit extends eBPF frames from 512 bytes up to 32\,KiB, and a kernel option sets the verifier and JIT limits for each frame and for the whole chain of frames, 8\,KiB by default.
 % LLVM 的栈帧上限将 eBPF 栈帧从 512 字节扩展到 32\,KiB，内核选项为单个栈帧和整条调用链设置 verifier 与 JIT 的大小上限，默认 8\,KiB。
 For indirect calls, the backend emits \texttt{callx} and the JIT emits the native kernel's call sequence at that site.
@@ -24,11 +22,11 @@ The JIT inlines the eBPF helper for per-CPU addresses as the same address comput
 
 \paragraph{Linking the kernel image.}
 % 链接内核镜像。
-The build boots the native kernel of the same configuration in KVM and loads every program that the compiler emits through the load path for trusted programs, which runs the verifier's instruction rewriting followed by the upstream JIT.
-% 构建过程在 KVM 中启动同一配置的原生内核，并通过 trusted 程序的加载路径加载编译器生成的每个程序，先执行 verifier 的指令改写，再执行上游 JIT。
-The extended JIT emits relocatable x86-64 ELF, placing each function in an executable section under its original symbol and ELF symbol binding, with RELA relocations that name native symbols.
+The build boots the native kernel of the same configuration in KVM to load the programs (\S\ref{sec:aot}).
+% 构建过程在 KVM 中启动同一配置的原生内核来加载这些程序（\S\ref{sec:aot}）。
+The JIT, extended by \sys{}, emits relocatable x86-64 ELF, placing each function in an executable section under its original symbol and ELF symbol binding, with RELA relocations that name native symbols.
 % 扩展后的 JIT 生成可重定位的 x86-64 ELF，将每个函数放入保留原符号和 ELF 符号绑定的可执行节，并以 RELA 重定位引用原生符号。
-The final link resolves instruction addresses and embedded BTF IDs, and code used only at boot enters \texttt{.init.text}.
+The final link resolves instruction addresses and the BTF IDs inside the code, and code used only at boot enters \texttt{.init.text}.
 % 最终链接解析指令地址和嵌入的 BTF ID，仅在启动时使用的代码进入 \texttt{.init.text}。
 The link step wraps the Kbuild link and replaces the functions' native code at the relocatable \texttt{vmlinux.o} step, before objtool.
 % 该链接步骤包装 Kbuild 链接，在可重定位的 \texttt{vmlinux.o} 阶段、objtool 之前替换函数的原生代码。
@@ -37,8 +35,8 @@ The link step wraps the Kbuild link and replaces the functions' native code at t
 % 发布版本与内核视图。
 \texttt{BPF\_PROG\_LOAD} loads each function version through the running image's verifier and JIT, \texttt{BPF\_LINK\_CREATE} creates a BPF link that names target functions by BTF ID, and \texttt{BPF\_LINK\_UPDATE} swaps its targets atomically.
 % \texttt{BPF\_PROG\_LOAD} 通过运行中镜像的 verifier 和 JIT 加载每个函数版本，\texttt{BPF\_LINK\_CREATE} 创建按 BTF ID 指定目标函数的 BPF link，\texttt{BPF\_LINK\_UPDATE} 原子交换其目标。
-Before publishing, \sys{} collects every direct call to each function whose entry has no padding bytes for patching.
-% 发布前，\sys{} 收集对每个入口处没有补丁填充字节的函数的全部直接调用。
+Before publishing, \sys{} collects every direct call to the functions whose entries carry zero padding bytes for patching.
+% 发布前，\sys{} 收集对入口处补丁填充字节数为零的函数的全部直接调用。
 The x86 text patcher applies each transaction as one batch of changes to kernel code, and livepatch stack checks establish when all frames have left the programs of the previous version~\cite{livepatch}.
 % x86 代码修补器将每个事务作为一批对内核代码的修改执行，livepatch 栈检查确定所有栈帧何时离开先前版本的程序~\cite{livepatch}。
 Kernel views switch mappings on task switches and hold only the code pages that differ from the shared kernel.
@@ -52,8 +50,8 @@ Relative to v7.1.8, the kernel changes span 250 files.
 % 相对 v7.1.8，内核改动涉及 250 个文件。
 The 128 new files implement the redirection of function entries, selection rules, kernel views, transactions that publish versions, and the verifier, JIT and tool support for the calling convention, stack size limits and relocatable output.
 % 其中 128 个新增文件实现函数入口重定向、选择规则、内核视图、发布版本的事务，以及支持调用约定、栈大小上限和可重定位输出的 verifier、JIT 与工具。
-The 122 modified files mainly concern BPF, x86 entry and text patching.
-% 其余 122 个修改文件主要涉及 BPF、x86 入口和代码修补。
+The other 122 files belong mainly to BPF, x86 entry and text patching.
+% 其余 122 个文件主要属于 BPF、x86 入口和代码修补。
 The compiler passes and drivers comprise 153K lines of C++ and Python.
 % 编译 pass 和驱动程序由 153K 行 C++ 与 Python 构成。
 The tool that builds the image adds 18K lines, the loader library and command line tool 53K, the measurement code 25K and a verifier that runs in user space 23K.

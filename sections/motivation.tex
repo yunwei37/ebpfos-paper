@@ -2,8 +2,8 @@
 % 动机
 \label{sec:motivation}
 
-\paragraph{Applications gain from different kernel code.}
-% 应用受益于不同的内核代码。
+\paragraph{Kernel code that suits each application.}
+% 适合各应用的内核代码。
 Applications that share one machine run best on different versions of the same kernel code.
 % 共享同一台机器的应用，在同一内核代码的不同版本上运行得最好。
 When each service runs alone in its own boot, three versions of the fair scheduler's wakeup code raise PostgreSQL throughput by 15.6\%, Redis SET and GET throughput by 478\% and 91.3\%, and nginx throughput by 37.4\% (\S\ref{sec:eval-usecases}).
@@ -15,17 +15,17 @@ A change to the code that allocates BPF map IDs likewise shortens an LLVM build 
 Each implementation therefore suits part of the applications that share it.
 % 因此，每种实现各自适合共享它的部分应用。
 
-\paragraph{Linux applies each change to the whole machine.}
-% Linux 将每次变更施加于整机。
+\paragraph{Changes for the whole machine.}
+% 面向整机的变更。
 File systems and drivers built into the image stay resident, removing a module first requires unmounting its file systems or detaching its device, and livepatch replaces individual functions for the whole machine~\cite{livepatch}.
 % 内置于镜像的文件系统和驱动常驻内存，卸载模块要先卸下其文件系统或断开其设备，livepatch 则为整机替换单个函数~\cite{livepatch}。
-Settings follow the same pattern, as \texttt{init\_on\_free} zeroes each object when it is freed, for the whole machine from boot, \texttt{mmap\_min\_addr} is a sysctl for the whole machine, and PREEMPT\_RT is chosen when the whole kernel is built~\cite{preemptrt}.
-% 各类设置也遵循同样的方式，\texttt{init\_on\_free} 从启动起为整机在每个对象释放时将其清零，\texttt{mmap\_min\_addr} 是整机的 sysctl，PREEMPT\_RT 则在构建整个内核时选定~\cite{preemptrt}。
+Settings follow the same pattern, since \texttt{init\_on\_free} zeroes every object that the kernel frees for the whole machine from boot, \texttt{mmap\_min\_addr} is one sysctl for the whole machine, and the kernel build fixes PREEMPT\_RT for the whole kernel~\cite{preemptrt}.
+% 各类设置也遵循同样的方式：\texttt{init\_on\_free} 从启动起为整机将内核释放的每个对象清零，\texttt{mmap\_min\_addr} 是整机唯一的 sysctl，PREEMPT\_RT 则在内核构建时为整个内核确定~\cite{preemptrt}。
 Another version of a file system, driver or scheduling class, or an upstream fix, therefore arrives as a new kernel for every service (\S\ref{sec:eval-replace}).
 % 因此，文件系统、驱动或调度类的另一版本，或一项上游修复，都要以为所有服务更换内核的方式到来（\S\ref{sec:eval-replace}）。
 
-\paragraph{Kernels for single workloads run in separate guests.}
-% 单个负载的专属内核运行在独立客户机中。
+\paragraph{Kernels in separate guests.}
+% 独立客户机中的内核。
 A workload with a kernel of its own runs on a sandbox kernel such as gVisor or in a virtual machine with its own kernel~\cite{gvisor,firecracker}.
 % 拥有专属内核的负载，运行在 gVisor 等沙箱内核上，或运行在带有自身内核的虚拟机中~\cite{gvisor,firecracker}。
 Under gVisor, nginx reaches 7.3\% of the native build's throughput, and PostgreSQL in a guest of its own restarts that guest to start zeroing objects when they are freed, which takes 71.3 and 171\,s in two runs (\S\ref{sec:eval-compose}).
