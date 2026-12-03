@@ -1,4 +1,4 @@
-"""RQ4 figure: services at once under each version (jobs 3399 and 3404); python3 figures/compose.py writes figures/compose.pdf."""
+"""Concurrent services under original, machine-wide and scoped component versions."""
 from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
@@ -7,12 +7,12 @@ import matplotlib.pyplot as plt
 HERE = Path(__file__).resolve().parent
 WINDOWS = ["original", "whole machine", "one scope", "original again"]
 COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
-# job 3399: throughput (TPS or requests/s) per window
+# Throughput in TPS or requests per second for each window.
 EXT4 = {"PG": [404.33, 408.30, 409.53, 445.45],
         "HTTP": [18542.7, 18820.5, 18465.0, 20367.0],
         "SET": [4369.6, 3705.8, 4800.8, 4799.2],
         "GET": [4595.6, 4304.3, 5042.6, 5043.1]}
-# job 3404: elapsed seconds per window
+# Elapsed seconds for each window.
 ALLOC = {"LLVM": [355.70, 242.93, 266.19, 244.30],
          "npm": [128.20, 91.42, 88.52, 89.52]}
 

@@ -1,5 +1,5 @@
-\subsection{Building and Booting the Image}
-% 构建与启动镜像
+\subsection{Image Construction and Boot}
+% 镜像构建与启动
 \label{sec:aot}
 
 Build-time verification and JIT compilation run in the target kernel's environment.
@@ -32,24 +32,24 @@ It removes each native body, merges the JIT section and relocations into the nat
 % 包装层移除原生函数体，将 JIT 节和重定位合入原生链接上下文，并压缩补丁表，只保留仍然存在的指令的记录。
 The normal objtool pass regenerates ORC, return, call and static-call tables for the final code, followed by normal kallsyms and BTF processing.
 % 正常的 objtool pass 为最终代码重新生成 ORC、返回、调用和静态调用表，随后按正常流程处理 kallsyms 和 BTF。
-A grouped native section or an unresolved reference into a removed body fails linking, ensuring that every trusted label denotes a compiled body.
-% 成组的原生节或指向已移除函数体的未解析引用会使链接失败，从而确保每个 trusted 标记都对应编译后的函数体。
+Link-time checks enforce individual native-body replacement and reference resolution, ensuring that every trusted label denotes a compiled body.
+% 链接时检查确保逐个替换原生函数体并解析引用，从而保证每个 trusted 标记都对应编译后的函数体。
 The booted image executes those bodies with zero decoders or checks on ordinary paths.
 % 启动后的镜像执行这些函数体，普通路径上的解码器和检查数量均为零。
 
 \paragraph{Load and boot checks.}
 % 加载与启动检查。
-Each configuration undergoes two independent checks, loading and exporting all compiled programs in KVM, then booting their linked image and comparing stable outputs with the same configuration's native build.
-% 每种配置接受两项独立检查：在 KVM 中加载并导出全部编译后程序，再启动由其链接的镜像，并将稳定输出与同一配置的原生构建比较。
+Each configuration undergoes two independent checks: (1) loading and exporting all compiled programs in KVM and (2) booting their linked image and comparing stable outputs with the same configuration's native build.
+% 每种配置接受两项独立检查：(1) 在 KVM 中加载并导出全部编译后程序；(2) 启动由其链接的镜像，并将稳定输出与同一配置的原生构建比较。
 These checks cover the image containing every function, while application-time execution is measured separately (\S\ref{sec:eval-coverage}).
 % 这些检查覆盖包含全部函数的镜像，应用运行期间的函数执行则单独测量（\S\ref{sec:eval-coverage}）。
 
-\paragraph{Generic repairs.}
-% 通用修复。
-Boot execution exercises forms that compilation and loading leave implicit, including direct self-call targets, the frame base of a startup descriptor-table operand, callback identity, duplicate BTF line offsets and helpers with extended ELF section indices.
-% 启动执行会用到编译和加载中隐含的形式，包括直接自调用目标、启动描述符表操作数的帧基址、回调标识、重复的 BTF 行偏移以及使用扩展 ELF 节索引的辅助函数。
-A generic mechanism repairs each class across all instances while preserving or raising function tiers, carrying smaller-configuration repairs into larger configurations.
-% 每类错误通过覆盖全部实例的通用机制修复，并保持或提高函数层级，使较小配置中的修复延续到较大配置。
+\paragraph{Generic compilation rules.}
+% 通用编译规则。
+Boot execution checks direct self-call targets, the frame base of a startup descriptor-table operand, callback identity, duplicate BTF line offsets and helpers with extended ELF section indices.
+% 启动执行检查直接自调用目标、启动描述符表操作数的帧基址、回调标识、重复的 BTF 行偏移以及使用扩展 ELF 节索引的辅助函数。
+Generic rules handle each class across all instances while preserving or raising function tiers, and apply across configurations.
+% 通用规则处理每一类的全部实例，保持或提高函数层级，并适用于各配置。
 
 \paragraph{Configurations.}
 % 配置。

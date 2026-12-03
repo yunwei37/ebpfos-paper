@@ -2,20 +2,20 @@
 % 评估
 \label{sec:eval}
 
-The evaluation addresses five research questions about compilation and cost, replacement, composition, applications and guarantees.
-% 评估围绕编译与开销、替换、组合、应用与保证展开五个研究问题。
+The evaluation addresses five research questions about compilation and execution, replacement, composition, applications and guarantees.
+% 评估围绕编译与执行、替换、组合、应用与保证展开五个研究问题。
 \begin{itemize}
 \setlength{\itemsep}{0pt}
-\item[\textbf{RQ1}] How much of Linux runs as eBPF components, how much verifies, and what does the linked image cost applications (\S\ref{sec:eval-coverage})?
-% RQ1：Linux 有多少以 eBPF 组件运行、多少通过验证，链接后的镜像给应用带来多少开销（\S\ref{sec:eval-coverage}）？
+\item[\textbf{RQ1}] How much of Linux runs as eBPF components, how much verifies, and how do applications perform on the linked image (\S\ref{sec:eval-coverage})?
+% RQ1：Linux 有多少以 eBPF 组件运行、多少通过验证，应用在链接后镜像上的表现如何（\S\ref{sec:eval-coverage}）？
 \item[\textbf{RQ2}] Can whole subsystems from another upstream release replace the running ones while applications keep running (\S\ref{sec:eval-replace})?
 % RQ2：来自另一个上游版本的整个子系统能否在应用持续运行时替换正在运行的实现（\S\ref{sec:eval-replace}）？
 \item[\textbf{RQ3}] Can services on one machine run their own kernels at once (\S\ref{sec:eval-compose})?
 % RQ3：同一台机器上的多个服务能否同时运行各自的内核（\S\ref{sec:eval-compose}）？
 \item[\textbf{RQ4}] What does a kernel per application give real applications (\S\ref{sec:eval-usecases})?
 % RQ4：每个应用拥有自己的内核，能给真实应用带来什么（\S\ref{sec:eval-usecases}）？
-\item[\textbf{RQ5}] Do the four guarantees hold under load (\S\ref{sec:eval-scope})?
-% RQ5：四条保证在负载下是否成立（\S\ref{sec:eval-scope}）？
+\item[\textbf{RQ5}] Do observable consequences of the four guarantees hold under load (\S\ref{sec:eval-scope})?
+% RQ5：四条保证的可观察后果在负载下是否成立（\S\ref{sec:eval-scope}）？
 \end{itemize}
 
 \paragraph{Setup.}
@@ -26,8 +26,8 @@ Table~\ref{tab:setup} specifies guest resources, loads and protocols, using wrk,
 % 表~\ref{tab:setup} 列出客户机资源、负载和流程，负载工具包括 wrk、pgbench、redis-benchmark、memtier 和 dnsperf~\cite{wrk,pgbench,redisbench,memtier,dnsperf}。
 Each experiment is one boot or one set of alternating pairs, with Native and component measurements organized as \emph{pairs} or \emph{windows}.
 % 每个实验是一次启动或一组交替配对，Native 与组件测量组织为\emph{配对}或\emph{窗口}。
-The \emph{cost ratio} divides AOT time by Native time, or Native throughput by AOT throughput, so values above 1 indicate a slower AOT image.
-% \emph{开销比}为 AOT 时间除以 Native 时间，或 Native 吞吐除以 AOT 吞吐，因此大于 1 表示 AOT 镜像更慢。
+The \emph{execution ratio} divides AOT time by Native time, or Native throughput by AOT throughput, with 1 denoting equal measured performance.
+% \emph{执行比}为 AOT 时间除以 Native 时间，或 Native 吞吐除以 AOT 吞吐，1 表示受测性能相等。
 
 \begin{table*}[t]
 \centering
@@ -36,13 +36,13 @@ The \emph{cost ratio} divides AOT time by Native time, or Native throughput by A
 \toprule
 Experiment & Guest & Load & Protocol\\
 \midrule
-Cost (RQ1) & 4 vCPU & wrk/nginx, pgbench, redis-benchmark ($10^6$ requests) & 10 alternating AOT/Native pairs; 5\,s warm-up, 30\,s\\
+Execution (RQ1) & 4 vCPU & wrk/nginx, pgbench, redis-benchmark ($10^6$ requests) & 10 alternating AOT/Native pairs, 5\,s warm-up, 30\,s\\
 Whole components (RQ2) & 4 vCPU, 2\,GiB & HTTP, Redis, pgbench (scale 1, 16 clients, 4 jobs) & one boot, 5 Native/component pairs in 11 windows of 30\,s\\
 BBR by port (RQ2) & 4 vCPU, 4\,GiB & nginx on the selected port, Redis on another & one boot, Native/component/restored, 3$\times$30\,s\\
 Switching (RQ5) & 4 vCPU, 2\,GiB & two-function operations in worker threads & 4,000 switches per image\\
-Fast paths (RQ4) & 4 vCPU & memtier, dnsperf or wrk on the service; wrk (4 threads, 32 connections) on an nginx neighbour & 5 alternating pairs of 30\,s\\
-Wakeup (RQ3) & 4 vCPU, 2\,GiB & pgbench -S (16 clients), redis-benchmark, wrk & one boot, Native and component windows; 5\,s warm-up, 30\,s\\
-Services at once (RQ3) & 4 vCPU, 2\,GiB (ext4); 8 vCPU, 4\,GiB (slab, EEVDF) & PostgreSQL, Redis and HTTP in one guest & one boot, one window per version; 30--40\,s\\
+Fast paths (RQ4) & 4 vCPU & memtier, dnsperf or wrk on the service, wrk with 4 threads and 32 connections on an nginx neighbour & 5 alternating pairs of 30\,s\\
+Wakeup (RQ3) & 4 vCPU, 2\,GiB & pgbench -S (16 clients), redis-benchmark, wrk & one boot, Native and component windows, 5\,s warm-up, 30\,s\\
+Services at once (RQ3) & 4 vCPU, 2\,GiB for ext4 and 8 vCPU, 4\,GiB for slab and EEVDF & PostgreSQL, Redis and HTTP in one guest & one boot, one window per version, 30--40\,s\\
 \bottomrule
 \end{tabular}
 \caption{Experiment guests run the frozen Linux 7.1.8 images in KVM on one AMD EPYC 7R12 host.}
@@ -55,18 +55,18 @@ Application experiments compare the native build of the same kernel source, \emp
 Measurements use alternating pairs or Native, component and Native windows within one boot.
 % 测量采用交替配对，或在同一次启动内依次设置 Native、组件和 Native 窗口。
 
-\subsection{RQ1: The Whole Kernel as eBPF}
-% RQ1：以 eBPF 运行整个内核
+\subsection{Whole-Kernel Coverage and Execution}
+% 整个内核的覆盖与执行
 \label{sec:eval-coverage}
 
-RQ1 measures kernel coverage through six numbers per configuration, produced together by one command.
-% RQ1 通过每种配置的六个数字衡量内核覆盖率，这些数字由同一条命令共同生成。
+RQ1 asks how much of Linux runs and verifies as eBPF and how applications perform on the linked image.
+% RQ1 询问 Linux 有多少以 eBPF 运行并通过验证，以及应用在链接后镜像上的表现。
 The numbers count C function \emph{definitions} in the image, functions \emph{compiled}, functions \emph{running as eBPF from boot}, functions \emph{verified}, functions \emph{live-replaceable} and functions remaining \emph{native}.
 % 六个数字分别统计镜像中的 C 函数\emph{定义}、\emph{已编译}函数、\emph{从启动起以 eBPF 运行}的函数、\emph{通过验证}的函数、\emph{可在线替换}的函数和保留\emph{原生}形式的函数。
 A function counts as running from boot when its compiled body is linked into a KVM-booted image matching the same configuration's native build on tested outputs, while application execution is sampled separately below.
 % 当函数的编译后函数体链接进镜像，且该镜像在 KVM 中启动并在受测输出上与同一配置的原生构建一致时，该函数计为从启动起运行；应用期间的执行另在下文采样。
-Across the four configurations in Table~\ref{tab:coverage}, all C definitions but one run as eBPF from boot and the images match Native on stable outputs.
-% 在表~\ref{tab:coverage} 的四种配置中，除一个之外的全部 C 定义从启动起以 eBPF 运行，镜像的稳定输出与 Native 一致。
+Across the four configurations in Table~\ref{tab:coverage}, the images execute compiled C bodies alongside one native body per configuration and match Native on stable outputs.
+% 在表~\ref{tab:coverage} 的四种配置中，镜像执行编译后的 C 函数体，并在每种配置保留一个原生函数体，稳定输出与 Native 一致。
 The verified share is 66--70\%, and the two larger configurations support individual live replacement and restoration for 91.5--91.8\% of definitions.
 % 通过验证的比例为 66--70\%，两种较大配置分别支持对 91.5--91.8\% 的定义逐个在线替换并恢复。
 
@@ -78,10 +78,10 @@ The verified share is 66--70\%, and the two larger configurations support indivi
 \toprule
 Configuration & Defs. & Running & Verified & Share & Live & Native\\
 \midrule
-01-minimal & \RoneDefinitions{} & \RoneRunning{} & \RoneVerified{} & \RoneVerifiedShare{} & \RoneLiveReplaceable{} & \RoneNative{}\\
-02-network & \RtwoDefinitions{} & \RtwoRunning{} & \RtwoVerified{} & \RtwoVerifiedShare{} & \RtwoLiveReplaceable{} & \RtwoNative{}\\
-03-filesystems & \RthreeDefinitions{} & \RthreeRunning{} & \RthreeVerified{} & \RthreeVerifiedShare{} & \RthreeLiveReplaceable{} & \RthreeNative{}\\
-04-isolation & \RfourDefinitions{} & \RfourRunning{} & \RfourVerified{} & \RfourVerifiedShare{} & \RfourLiveReplaceable{} & \RfourNative{}\\
+Minimal & \RoneDefinitions{} & \RoneRunning{} & \RoneVerified{} & \RoneVerifiedShare{} & \RoneLiveReplaceable{} & \RoneNative{}\\
+Network & \RtwoDefinitions{} & \RtwoRunning{} & \RtwoVerified{} & \RtwoVerifiedShare{} & \RtwoLiveReplaceable{} & \RtwoNative{}\\
+File systems & \RthreeDefinitions{} & \RthreeRunning{} & \RthreeVerified{} & \RthreeVerifiedShare{} & \RthreeLiveReplaceable{} & \RthreeNative{}\\
+Isolation & \RfourDefinitions{} & \RfourRunning{} & \RfourVerified{} & \RfourVerifiedShare{} & \RfourLiveReplaceable{} & \RfourNative{}\\
 \bottomrule
 \end{tabular}
 \caption{Coverage uses six numbers per configuration.
@@ -107,44 +107,47 @@ The selected \LtpIdentical{} LTP and \KselftestIdentical{} kselftest programs al
 \paragraph{Verification outcomes.}
 % 验证结果。
 \label{sec:eval-verified}
-Verification of the isolation configuration covers all \RfourDefinitions{} definitions; the 10,712 beyond the verified tier comprise 10,711 trusted bodies running as eBPF and one native body.
-% 隔离配置的验证覆盖全部 \RfourDefinitions{} 个定义；verified 层级之外的 10,712 个中，10,711 个是以 eBPF 运行的 trusted 函数体，1 个是原生函数体。
-Among these, 8,165 have a classified first refusal.
-% 其中 8,165 个具有已分类的首次拒绝。
+Verification of the isolation configuration assigns outcomes to all \RfourDefinitions{} definitions, with the 10,712 definitions assigned to the other tiers comprising 10,711 trusted bodies running as eBPF and one native body.
+% 隔离配置的验证为全部 \RfourDefinitions{} 个定义分配结果，其中分到其他层级的 10,712 个定义包括 10,711 个以 eBPF 运行的 trusted 函数体和一个原生函数体。
+The tier analysis classifies the first verifier decision for 8,165 of these definitions.
+% 层级分析为其中 8,165 个定义的首次 verifier 判定分类。
 Pointer provenance accounts for 3,684 definitions, followed by offset bounds at 1,367, memory bounds at 1,358 and program context at 342.
 % 指针来源涉及 3,684 个定义，其后依次为偏移边界 1,367 个、内存边界 1,358 个和程序上下文 342 个。
-This ordering holds across configurations, making kernel-pointer provenance the largest class among unverified functions.
-% 这一顺序在各配置中一致，内核指针来源因而成为未通过验证函数中最大的一类。
+The same ordering across configurations identifies kernel-pointer provenance as the leading class in the tier analysis.
+% 各配置中相同的排序表明，内核指针来源是层级分析中的首要类别。
 
 \label{sec:eval-perf}
 
-RQ1 also measures the time and space costs of the linked eBPF kernel for applications.
-% RQ1 还测量链接后的 eBPF 内核给应用带来的时间和空间开销。
+The application measurements characterize execution time and the linked image's code and memory footprint.
+% 应用测量刻画执行时间以及链接后镜像的代码和内存占用。
 
 \paragraph{Time.}
 % 时间。
-Ten alternating AOT and Native pairs give nginx, PostgreSQL, Redis GET and Redis SET cost ratios of \RealNginxCost{}, \RealPgCost{}, \RealRedisGetCost{} and \RealRedisSetCost{}, with zero request errors.
-% 十组 AOT 与 Native 交替配对得到 nginx、PostgreSQL、Redis GET 和 Redis SET 的开销比分别为 \RealNginxCost{}、\RealPgCost{}、\RealRedisGetCost{} 和 \RealRedisSetCost{}，请求错误数为零。
+Ten alternating AOT and Native pairs give nginx, PostgreSQL, Redis GET and Redis SET execution ratios of \RealNginxCost{}, \RealPgCost{}, \RealRedisGetCost{} and \RealRedisSetCost{}, with zero request errors.
+% 十组 AOT 与 Native 交替配对得到 nginx、PostgreSQL、Redis GET 和 Redis SET 的执行比分别为 \RealNginxCost{}、\RealPgCost{}、\RealRedisGetCost{} 和 \RealRedisSetCost{}，请求错误数为零。
 Building libbpf takes \RealBuildCost{} times Native's time.
 % 构建 libbpf 的用时为 Native 的 \RealBuildCost{} 倍。
-Since ordinary calls remain direct (\S\ref{sec:scope}), the measured contributors together comprise eBPF-generated code and dispatch through the per-task system-call table.
-% 由于普通调用保持直接调用（\S\ref{sec:scope}），该测量合并包含 eBPF 生成代码和每任务系统调用表分派的开销。
+Ordinary calls remain direct (\S\ref{sec:scope}), and the execution ratio characterizes eBPF-generated code together with dispatch through the per-task system-call table.
+% 普通调用保持直接调用（\S\ref{sec:scope}），执行比刻画 eBPF 生成代码与每任务系统调用表分派的共同表现。
 
 \paragraph{Space.}
 % 空间。
-The AOT bzImage occupies 1.34 times Native's space, at 6.7 against 5.0~MB, and vmlinux occupies 1.16 times, at 177 against 153~MB.
-% AOT bzImage 的大小为 Native 的 1.34 倍，即 6.7 对 5.0~MB；vmlinux 为 1.16 倍，即 177 对 153~MB。
+The bootable AOT bzImage packages the linked code in 6.7~MB against Native's 5.0~MB, a ratio of 1.34, and vmlinux occupies 177 against 153~MB, a ratio of 1.16.
+% 可启动的 AOT bzImage 将链接后代码打包为 6.7~MB，Native 为 5.0~MB，比值为 1.34；vmlinux 为 177 对 153~MB，比值为 1.16。
 Booted memory totals differ by \RealMemTotalGap{}~KiB.
 % 启动后的内存总量相差 \RealMemTotalGap{}~KiB。
-Publication adds program memory, with upstream ext4's 692 components holding 24.2~MB of JIT code across 842 programs.
-% 发布增加程序内存，上游 ext4 的 692 个组件包含 842 个程序，共占用 24.2~MB 的 JIT 代码。
+Publication holds program memory for active versions, with upstream ext4's 692 components holding 24.2~MB of JIT code across 842 programs.
+% 发布为活动版本保存程序内存，上游 ext4 的 692 个组件包含 842 个程序，共保存 24.2~MB 的 JIT 代码。
 
-\subsection{RQ2: Replacing Whole Subsystems}
-% RQ2：完整子系统替换
+RQ1 establishes eBPF execution across the configured kernel, a verified share of 66--70\%, and application execution ratios of \RealRedisGetCost{}--\RealNginxCost{} with direct ordinary calls.
+% RQ1 表明，eBPF 执行覆盖配置后的内核，通过验证的比例为 66--70\%，应用执行比为 \RealRedisGetCost{}--\RealNginxCost{}，普通调用保持直接调用。
+
+\subsection{Whole-Subsystem Replacement}
+% 完整子系统替换
 \label{sec:eval-replace}
 
-RQ2 tests replacement of whole upstream subsystems during application load and records application behavior through publication and restoration.
-% RQ2 测试在应用负载下替换完整上游子系统，并记录发布和恢复期间的应用行为。
+RQ2 asks whether whole subsystems from another upstream release can replace running implementations while applications continue to run.
+% RQ2 询问另一个上游版本的完整子系统能否在应用持续运行时替换运行中的实现。
 Stock Linux reaches another version of these subsystems through a new kernel, because built-in file systems and drivers stay resident, module removal first unmounts its file systems or detaches its device, livepatch replaces individual functions for the whole machine, and eBPF \texttt{struct\_ops} covers a fixed set of operations tables such as congestion control and \texttt{sched\_ext}~\cite{livepatch,tcpstructops,schedext}.
 % 原版 Linux 要换到这些子系统的另一个版本只能换内核，因为内置的文件系统和驱动常驻内存，卸载模块要先卸下其文件系统或断开其设备，livepatch 为整机替换单个函数，eBPF \texttt{struct\_ops} 只覆盖拥塞控制和 \texttt{sched\_ext} 等固定的几张操作表~\cite{livepatch,tcpstructops,schedext}。
 
@@ -161,8 +164,8 @@ Over five Native and component pairs within one boot, the v7.2-rc1 driver raises
 % 整个上游调度类。
 The fair scheduling class of Linux v7.2, compiled over the 7.1.8 layouts with 11 adapted statements, replaces 62 entries of the running fair class while PostgreSQL, Redis and nginx run at once.
 % Linux v7.2 的公平调度类在 7.1.8 的布局上编译、改动了 11 条语句，在 PostgreSQL、Redis 和 nginx 同时运行时替换了正在运行的公平调度类的 62 个入口。
-\texttt{sched\_ext} adds a separate class whose policy is written in BPF, whereas here the fair class's own code is replaced.
-% \texttt{sched\_ext} 是另加一个用 BPF 编写策略的调度类，而这里替换的是公平调度类自身的代码。
+The replacement acts on the fair class's own code, complementing the separate BPF policy class supplied by \texttt{sched\_ext}.
+% 替换作用于公平调度类自身的代码，与 \texttt{sched\_ext} 提供的独立 BPF 策略类形成互补。
 Across windows with the original class, the v7.2 class for the whole machine, the v7.2 class for nginx's cgroup and the original again, the clients record zero errors, and all 62 entries publish and restore.
 % 在原调度类、整机使用 v7.2 调度类、只为 nginx 所在 cgroup 使用 v7.2 调度类以及再次使用原调度类的各窗口中，客户端错误为零，62 个入口全部发布并恢复。
 
@@ -199,12 +202,15 @@ The selected HTTP service's p99 latency falls from 10.8~s in the first Native wi
 Linux's own BBR and CUBIC become components published into the running kernel and selected by port, preserving applications and routes~\cite{bbr,cubic}.
 % Linux 自身的 BBR 和 CUBIC 成为发布进运行中内核并按端口选择的组件，应用和路由保持不变~\cite{bbr,cubic}。
 
-\subsection{RQ3: Services Running Their Own Kernels at Once}
-% RQ3：同时运行各自内核的服务
+RQ2 demonstrates publication and restoration of whole upstream driver, scheduler and file-system implementations while their applications continue to run.
+% RQ2 展示了在应用持续运行时发布和恢复完整上游驱动、调度器及文件系统实现。
+
+\subsection{Concurrent Per-Service Kernels}
+% 并发的各服务内核
 \label{sec:eval-compose}
 
-RQ3 compares concurrent services under the original component, a machine-wide version and a version published to one scope.
-% RQ3 比较并发服务在原始组件、整机版本和仅向一个作用域发布的版本下的表现。
+RQ3 asks whether concurrent services on one machine can select their own kernel implementations.
+% RQ3 询问同一台机器上的并发服务能否选择各自的内核实现。
 Stock Linux runs one implementation of each kernel function for all services, since livepatch replaces a function for every task and eBPF hooks act at declared points.
 % 原版 Linux 中每个内核函数只有一个实现供所有服务使用，因为 livepatch 为所有任务替换函数，eBPF 钩子只在声明的位置起作用。
 
@@ -229,12 +235,16 @@ npm suite (s) & 128 & 91.4 & 88.5 & 89.5\\
 \end{tabular}
 \caption{Concurrent services in four windows of one boot use the original component, a machine-wide version, a scoped version and the original again.
 % 图注：并发服务在同一次启动的四个窗口中依次使用原始组件、整机版本、作用域版本和再次使用原始组件。
-Panel (a) publishes upstream ext4 only to nginx's cgroup.
-% 子图 (a) 仅向 nginx 的 cgroup 发布上游 ext4（job 3399）。
-Panel (b) publishes the changed map ID allocator only to the build's cgroup.
-% 子图 (b) 仅向编译所在的 cgroup 发布变更后的 map ID 分配器（job 3404）。
-Bars normalize measurements to the original window, and the table gives their values.}
-% 柱形以原始窗口的测量值归一化，表格给出相应数值。
+Panel (a) publishes upstream ext4 to nginx's cgroup.
+% 子图 (a) 向 nginx 的 cgroup 发布上游 ext4。
+Panel (b) publishes the changed map ID allocator to the build's cgroup.
+% 子图 (b) 向编译所在的 cgroup 发布变更后的 map ID 分配器。
+Bars normalize measurements to the original window, and the table gives exact values for PostgreSQL, HTTP, Redis SET and GET, the LLVM build and the npm suite.
+% 柱形以原始窗口的测量值归一化，表格给出 PostgreSQL、HTTP、Redis SET 和 GET、LLVM 编译与 npm 测试的精确数值。
+PG denotes PostgreSQL, and SET and GET denote Redis operations.
+% PG 表示 PostgreSQL，SET 和 GET 表示 Redis 操作。
+The axis ranges resolve variation around the original-window reference.}
+% 坐标轴的范围用于分辨原始窗口参考值附近的变化。
 \label{fig:compose}
 \end{figure}
 
@@ -260,10 +270,10 @@ All windows produce identical build output and the same npm test summary.
 
 \paragraph{Freed-object zeroing for one database.}
 % 为单个数据库清零已释放对象。
-A slab free path that zeroes freed objects is published machine-wide or only to PostgreSQL's cgroup, alongside HTTP and Redis in a guest with 8 vCPUs and 4\,GiB.
-% 对已释放对象清零的 slab 释放路径发布给整机或仅发布给 PostgreSQL 的 cgroup，HTTP 和 Redis 同时运行于具有 8 个 vCPU、4\,GiB 内存的客户机中（job 3073）。
-Linux enables freed-object zeroing for the whole machine at boot through \texttt{init\_on\_free}.
-% Linux 在启动时通过 \texttt{init\_on\_free} 为整机打开释放对象清零。
+A slab free path that zeroes freed objects is published machine-wide or to PostgreSQL's cgroup, alongside HTTP and Redis in a guest with 8 vCPUs and 4\,GiB.
+% 对已释放对象清零的 slab 释放路径发布给整机或 PostgreSQL 的 cgroup，HTTP 和 Redis 同时运行于具有 8 个 vCPU、4\,GiB 内存的客户机中。
+Scoped publication makes the freed-object zeroing behavior of Linux's boot-time \texttt{init\_on\_free} setting selectable per database.
+% 按作用域发布使 Linux 启动时 \texttt{init\_on\_free} 设置的释放对象清零行为可按数据库选择。
 For the original, machine-wide and PostgreSQL-only paths, PostgreSQL records 9,585, 11,204 and 10,843 TPS, with p99 latency of 215, 56.7 and 58.7\,ms.
 % 在原始、整机和仅 PostgreSQL 使用的路径下，PostgreSQL 分别记录 9,585、11,204 和 10,843 TPS，p99 延迟为 215、56.7 和 58.7\,ms。
 The selected HTTP service records 1,364, 1,465 and 1,384 requests per second, and Redis SET records 1,272, 1,457 and 1,364.
@@ -272,7 +282,7 @@ The selected HTTP service records 1,364, 1,465 and 1,384 requests per second, an
 \paragraph{Upstream scheduler repair for one database.}
 % 为单个数据库应用上游调度器修复。
 An upstream EEVDF repair published on 2026-09-10 after v7.1.8 is published to the database cgroup while HTTP and Redis run beside it.
-% 一个在 v7.1.8 之后于 2026-09-10 发布的上游 EEVDF 修复，仅向数据库 cgroup 发布，HTTP 和 Redis 同时在旁运行（job 3106）。
+% 一个在 v7.1.8 之后于 2026-09-10 发布的上游 EEVDF 修复向数据库 cgroup 发布，HTTP 和 Redis 同时在旁运行。
 A stock kernel receives this repair as a new kernel for every service.
 % 原版内核以为所有服务更换内核的方式获得这一修复。
 An upstream ext4 fix to \texttt{ext4\_block\_write\_begin}, published only to the cgroup of a libMicro write workload, completes 9,942 measured invocations in its window, against 9,075 and 9,680 in the windows before and after.
@@ -297,8 +307,8 @@ Before, during and after publication, nginx records 27,438, 216,307 and 31,923 r
 % 调度器唤醒版本。
 Fair-scheduler wakeup versions choose CPUs within task affinity masks.
 % 公平调度器的唤醒版本在任务亲和性掩码内选择 CPU。
-\texttt{sched\_ext} moves its tasks to a separate class whose policy is written in BPF, whereas these versions change the fair class's own wakeup functions for one cgroup while other tasks keep the original.
-% \texttt{sched\_ext} 把其任务移入另一个用 BPF 编写策略的调度类，而这些版本只为一个 cgroup 修改公平调度类自身的唤醒函数，其他任务保持原样。
+These versions select the fair class's own wakeup functions for one cgroup while other tasks keep the original, complementing the separate BPF policy class supplied by \texttt{sched\_ext}.
+% 这些版本为一个 cgroup 选择公平调度类自身的唤醒函数，其他任务保持原样，与 \texttt{sched\_ext} 提供的独立 BPF 策略类形成互补。
 \emph{Placement} keeps synchronously woken tasks near their wakers, \emph{direct queueing} enqueues remote tasks under the destination run-queue lock in place of the wakelist interrupt, and \emph{restricted affine} keeps the previous CPU when another task shares the waker's CPU.
 % \emph{放置}使同步唤醒的任务靠近唤醒者，\emph{直接入队}在目标运行队列锁下将远程任务入队以替代 wakelist 中断，\emph{受限亲和}在另一任务与唤醒者共享 CPU 时保留先前 CPU。
 With one service per boot, direct queueing gives PostgreSQL +15.6\%, placement gives Redis +478\% for SET and +91.3\% for GET, and restricted affine gives nginx +37.4\%.
@@ -309,38 +319,46 @@ Machine-wide placement records PostgreSQL +13.2\% and +16.6\%.
 % 整机放置记录到 PostgreSQL 变化 +13.2\% 和 +16.6\%。
 
 
-\subsection{RQ4: A Kernel per Application}
-% RQ4：每个应用的内核
+RQ3 demonstrates concurrent per-service selection across file-system, allocator and scheduler code, with each scoped version operating beside services that retain their selected implementations.
+% RQ3 展示了文件系统、分配器和调度器代码的并发按服务选择，作用域版本与保持各自所选实现的服务共同运行。
+
+\subsection{Per-Application Kernel Use Cases}
+% 按应用选择内核的用例
 \label{sec:eval-usecases}
 
-RQ4 measures applications using kernel code selected for their service, process, request or container.
-% RQ4 测量应用使用按服务、进程、请求或容器选择的内核代码时的表现。
+RQ4 asks what selecting kernel code per service, process, request or container gives real applications.
+% RQ4 询问按服务、进程、请求或容器选择内核代码能为真实应用带来什么。
 
-\paragraph{Case study 1: per-process configuration.}
-% 案例 1：按进程配置。
+\paragraph{Per-process configuration.}
+% 按进程配置。
 A scoped \texttt{mmap\_min\_addr} component lets a selected process obtain low mappings while peers retain the machine limit.
 % 按作用域发布的 \texttt{mmap\_min\_addr} 组件使选定进程获得低地址映射，其他进程保留整机限制。
 \texttt{mmap\_min\_addr} is a machine-wide sysctl, and BPF LSM hooks add restrictions on top of it~\cite{bpflsm}.
 % \texttt{mmap\_min\_addr} 是整机的 sysctl，BPF LSM 钩子只能在其之上增加限制~\cite{bpflsm}。
 The selected process maps page zero in 7 of 7 boots per image, and its peer in 0 of 7.
 % 每个镜像的 7 次启动中，选定进程有 7 次映射零页，对照进程为 7 次中的 0 次。
-With the machine limit raised to 8~MiB, the unmodified 7-Zip 16.04 for Windows, whose image loads at 4~MiB, runs under Wine only in the scope that lowers the limit: across 7 boots per arm, all three of its commands exit with status 24 under the machine limit and with status 0 in the scope, where every extracted file of 90,112 bytes matches byte for byte, and a peer process keeps the machine limit in every boot.
-% 把整机限制提高到 8~MiB 后，未经修改、映像装载在 4~MiB 的 Windows 版 7-Zip 16.04 只在降低了该限制的作用域内能在 Wine 下运行：两组各 7 次启动中，它的三条命令在整机限制下退出状态都是 24，在该作用域内都是 0，且每次解出的 90,112 字节文件都逐字节一致；旁边的进程在每次启动中都保持整机限制。
-A debugging and hardening setting follows the same pattern: the slab free path that zeroes freed objects runs for PostgreSQL's cgroup alone beside HTTP and Redis (\S\ref{sec:eval-compose}).
-% 调试与加固设置也是同样的做法：在释放时清零对象的 slab 释放路径只为 PostgreSQL 所在的 cgroup 运行，HTTP 和 Redis 在旁边同时运行（\S\ref{sec:eval-compose}）。
-With the same 8 vCPUs and 4~GiB, a second arrangement runs PostgreSQL in its own Native guest with the setting enabled at boot and HTTP and Redis in another (Figure~\ref{fig:vm}): changing the setting for PostgreSQL takes 0.35, 0.30 and 1.03~s by publication in one guest and 71.3 and 171~s by restarting its guest.
-% 在同样的 8 个 vCPU 和 4~GiB 下，另一种安排让 PostgreSQL 单独运行在一台启动时打开该设置的 Native 客户机中，HTTP 和 Redis 运行在另一台中（图~\ref{fig:vm}）：为 PostgreSQL 改变该设置，在一台客户机中通过发布分别用时 0.35、0.30 和 1.03~s，通过重启其客户机用时 71.3 和 171~s。
+With the machine limit raised to 8~MiB, the scoped component runs unmodified 7-Zip 16.04 for Windows under Wine with its image loaded at 4~MiB.
+% 把整机限制提高到 8~MiB 后，作用域组件使映像装载在 4~MiB 的未经修改的 Windows 版 7-Zip 16.04 在 Wine 下运行。
+Across 7 boots per arm, all three commands exit with status 0 in the scope and status 24 under the machine limit, every extracted file of 90,112 bytes matches byte for byte, and a peer process keeps the machine limit in every boot.
+% 两组各 7 次启动中，三条命令在作用域内的退出状态均为 0，在整机限制下均为 24，每次解出的 90,112 字节文件均逐字节一致，旁边的进程在每次启动中都保持整机限制。
+The same scoped configuration supports debugging and hardening by running the slab free path that zeroes freed objects for PostgreSQL's cgroup beside HTTP and Redis (\S\ref{sec:eval-compose}).
+% 同样的作用域配置支持调试与加固，使释放时清零对象的 slab 释放路径为 PostgreSQL 的 cgroup 运行，HTTP 和 Redis 在旁共同运行（\S\ref{sec:eval-compose}）。
+Figure~\ref{fig:vm} compares this configuration with two Native guests sharing the same total of 8 vCPUs and 4~GiB, where PostgreSQL has its own guest with the setting enabled at boot and HTTP and Redis share the other.
+% 图~\ref{fig:vm} 将这一配置与总共使用相同 8 个 vCPU 和 4~GiB 的两台 Native 客户机比较，其中 PostgreSQL 独占一台启动时打开该设置的客户机，HTTP 和 Redis 共享另一台。
+Changing the setting for PostgreSQL takes 0.35, 0.30 and 1.03~s by publication in one guest and 71.3 and 171~s by restarting its guest.
+% 为 PostgreSQL 改变该设置，在一台客户机中通过发布分别用时 0.35、0.30 和 1.03~s，通过重启其客户机用时 71.3 和 171~s。
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/vmcompare.pdf}
-\caption{One \sys{} guest publishes freed-object zeroing for PostgreSQL's cgroup, while two Native guests with the same 8 vCPUs and 4\,GiB give PostgreSQL a guest of its own.
-Each bar is one window.}
-% 图注：一台 \sys{} 客户机为 PostgreSQL 所在 cgroup 发布释放对象清零，两台总共同样 8 个 vCPU 和 4\,GiB 的 Native 客户机则让 PostgreSQL 独占一台。每根柱是一个窗口。
+\caption{One \sys{} guest publishes freed-object zeroing for PostgreSQL's cgroup, while two Native guests with the same total of 8 vCPUs and 4\,GiB give PostgreSQL a guest of its own.
+% 图注：一台 \sys{} 客户机为 PostgreSQL 所在 cgroup 发布释放对象清零，两台总共使用相同 8 个 vCPU 和 4\,GiB 的 Native 客户机则让 PostgreSQL 独占一台。
+Panels show setting-change time in seconds on a logarithmic axis, guest memory in MiB and PostgreSQL throughput in transactions per second, with one bar per window.}
+% 子图展示对数坐标轴上以秒计的设置变更时间、以 MiB 计的客户机内存，以及以每秒事务数计的 PostgreSQL 吞吐，每根柱表示一个窗口。
 \label{fig:vm}
 \end{figure}
 
-\paragraph{Case study 2: an agent changing its own kernel.}
-% 案例 2：agent 修改自身内核。
+\paragraph{Agent-directed kernel evolution.}
+% 由 agent 驱动的内核演化。
 An agent proposes a BPF map ID allocator change for its builds and first applies it to its own scope.
 % agent 为自身编译负载提出 BPF map ID 分配器改动，并先在自己的作用域应用。
 A kernel module changes the machine for every process, and eBPF programs attach beside the allocator's function body, so the change otherwise needs a new kernel.
@@ -354,32 +372,32 @@ For the agent's workspaces, a path-lookup version runs 46,165 workspace lifecycl
 Scoped publication directs the version to the builds that benefit.
 % 按作用域发布将该版本用于受益的编译负载。
 
-\paragraph{Case study 3: a real-time loop beside general load.}
-% 案例 3：与通用负载共同运行的实时控制环。
+\paragraph{Real-time and general-purpose workloads.}
+% 实时与通用负载。
 A 1~ms control loop runs alongside PostgreSQL and a kernel build on the same machine.
 % 一个 1~ms 控制环与 PostgreSQL 和内核编译在同一机器上共同运行。
-PREEMPT\_RT is chosen when the whole kernel is built~\cite{preemptrt}, whereas here scheduler and timer code is selected for the loop alone.
-% PREEMPT\_RT 在构建整个内核时就已选定~\cite{preemptrt}，而这里调度器和定时器代码只为控制环选择。
+The loop selects its scheduler and timer components within the running kernel, providing scoped real-time configuration alongside whole-kernel approaches such as PREEMPT\_RT~\cite{preemptrt}.
+% 控制环在运行中的内核内选择调度器和定时器组件，提供按作用域的实时配置，与 PREEMPT\_RT 等整体内核方法并存~\cite{preemptrt}。
 Scheduler and timer components scoped to the loop give a share of executions exceeding 1~ms of \RtScopedMissMin{}--\RtScopedMissMax{}, against \RtControlMiss{} for the control.
 % 仅向控制环发布调度器和定时器组件时，执行超过 1~ms 的比例为 \RtScopedMissMin{}--\RtScopedMissMax{}，对照运行为 \RtControlMiss{}。
 
-\paragraph{Case study 4: per-request selection.}
-% 案例 4：按请求选择。
+\paragraph{Per-request selection.}
+% 按请求选择。
 Within one nginx instance, a per-request component serves \CaseRequestResponses{} byte-checked responses, and a separate run with a static component for selected requests raises their throughput by \CaseRequestStaticGain{}.
 % 在同一 nginx 实例内，按请求选择的组件提供 \CaseRequestResponses{} 个经逐字节检查的响应；另一次运行中，针对选定请求的静态组件使其吞吐提高 \CaseRequestStaticGain{}。
-Linux selects kernel code once for the whole machine, and \sys{} selects it per request.
-% Linux 为整机一次性选定内核代码，\sys{} 则按请求选择。
+\sys{} selects the component per request within the same running service.
+% \sys{} 在同一运行中的服务内按请求选择组件。
 
-\paragraph{Case study 5: a verified view for a container.}
-% 案例 5：容器的 verified 视图。
-A container's kernel view publishes verified bodies for \CaseViewVerified{} of the \CaseViewMatched{} definitions matched on its paths.
-% 在容器路径匹配到的 \CaseViewMatched{} 个定义中，\CaseViewVerified{} 个通过验证，容器的内核视图发布这些 verified 函数体。
+\paragraph{Verified container views.}
+% 容器的 verified 视图。
+A container's kernel view publishes \CaseViewVerified{} verified bodies across \CaseViewMatched{} definitions matched on its paths.
+% 容器的内核视图在其路径匹配到的 \CaseViewMatched{} 个定义中发布 \CaseViewVerified{} 个 verified 函数体。
 A container otherwise runs on the host kernel, on a sandbox kernel such as gVisor or in a VM with its own kernel~\cite{gvisor,firecracker}.
 % 否则，容器只能运行在宿主内核上、gVisor 这类沙箱内核上，或带有自己内核的虚拟机中~\cite{gvisor,firecracker}。
 Other definitions retain their tiers, and other services retain the full kernel.
 % 其余定义保留各自层级，其他服务保留完整内核。
-Within the view, nginx reaches \ViewNginxShare{} and PostgreSQL \ViewPgShare{} of Native throughput, compared with 7.3\% for nginx under gVisor.
-% 在视图内，nginx 和 PostgreSQL 的吞吐分别达到 Native 的 \ViewNginxShare{} 和 \ViewPgShare{}，gVisor 下 nginx 为 7.3\%。
+The verified view supports nginx at \ViewNginxShare{} and PostgreSQL at \ViewPgShare{} of Native throughput, with nginx reaching 7.3\% under gVisor.
+% verified 视图支持 nginx 达到 Native 吞吐的 \ViewNginxShare{}、PostgreSQL 达到 \ViewPgShare{}，nginx 在 gVisor 下达到 7.3\%。
 Two further view configurations carry fixed versions, including a verified \texttt{clone\_mnt} that passes 6 of 6 upstream mount assertions inside against 1 of 6 outside.
 % 另有两种视图配置携带修复版本，其中 verified \texttt{clone\_mnt} 在视图内通过上游挂载测试的 6 项断言中的 6 项，视图外为 6 项中的 1 项。
 A fixed BTF name check loads two trusted programs alongside the verified set and passes 3 of 3 upstream BTF tests inside against 2 of 3 outside.
@@ -409,8 +427,8 @@ The heartbeat version leaves one query per 50~ms on each connection for the serv
 % 心跳版本在每条连接上每 50~ms 留一个查询给服务，其响应重置空闲定时器，记录到每秒 14,733 对 13,125 和 15,687 对 11,884 个查询，丢失查询数为零。
 The trusted HAProxy relay reaches 1.44 times Native throughput, and all 32,000 checked responses match Native.
 % trusted HAProxy 转发器达到 Native 的 1.44 倍吞吐，受检的全部 32,000 个响应均与 Native 一致。
-XDP and BMC answer requests at fixed hooks with protocol handling rewritten in BPF, BMC for UDP Memcached GETs alone~\cite{xdp,bmc}, whereas these components are the kernel's own TCP functions changed for one service, with the applications unmodified.
-% XDP 和 BMC 在固定钩子上用 BPF 重写协议处理来回应请求，BMC 只支持 UDP 的 Memcached GET~\cite{xdp,bmc}；而这些组件是内核自身的 TCP 函数，只为一个服务修改，应用无需改动。
+These components specialize the kernel's own TCP functions for one service with unmodified applications, complementing fixed-hook processing in XDP and BMC's BPF implementation of UDP Memcached GETs~\cite{xdp,bmc}.
+% 这些组件为一个服务特化内核自身的 TCP 函数，应用保持原样，与 XDP 的固定钩子处理及 BMC 以 BPF 实现的 UDP Memcached GET 形成互补~\cite{xdp,bmc}。
 
 \begin{table*}[t]
 \centering
@@ -419,8 +437,8 @@ XDP and BMC answer requests at fixed hooks with protocol handling rewritten in B
 \toprule
 Service & Trusted & Verified & Notes\\
 \midrule
-BIND & 11.1$\times$ & 14.0$\times$ & 0 lost; 1.32$\times$ alone with heartbeat\\
-Unbound & 8.0$\times$ & 11.6$\times$ & 0 lost; 1.23$\times$ alone with heartbeat\\
+BIND & 11.1$\times$ & 14.0$\times$ & 0 lost, 1.32$\times$ alone with heartbeat\\
+Unbound & 8.0$\times$ & 11.6$\times$ & 0 lost, 1.23$\times$ alone with heartbeat\\
 Apache & 7.2$\times$ & 11.0$\times$ & peer +97.7\% (trusted)\\
 Memcached GET & 2.2$\times$ & 2.9$\times$ & 0 misses\\
 Redis GET & 2.4$\times$ & 2.5$\times$ & verified p99 0.58--0.85~ms\\
@@ -437,12 +455,15 @@ Values are median paired Native+component over Native throughput ratios for requ
 \label{tab:fastpath}
 \end{table*}
 
-\subsection{RQ5: Guarantees under Load}
-% RQ5：负载下的保证
+RQ4 demonstrates process-specific configuration, agent-directed changes, scoped real-time execution, request selection and verified container views, with verified service fast paths reaching 14.0 times Native throughput for BIND and 11.0 times for Apache.
+% RQ4 展示了按进程配置、agent 驱动的变更、按作用域实时执行、请求选择和容器 verified 视图，通过验证的服务快路径使 BIND 和 Apache 的吞吐分别达到 Native 的 14.0 倍和 11.0 倍。
+
+\subsection{Guarantees under Load}
+% 负载下的保证
 \label{sec:eval-scope}
 
-RQ5 checks an observable consequence of each Lean-model guarantee on running images under load (\S\ref{sec:safety}).
-% RQ5 在负载下运行的镜像中，检查 Lean 模型各条保证的可观察后果（\S\ref{sec:safety}）。
+RQ5 asks whether observable consequences of the four Lean-model guarantees hold on running images under load (\S\ref{sec:safety}).
+% RQ5 询问四条 Lean 模型保证的可观察后果在负载下运行的镜像中是否成立（\S\ref{sec:safety}）。
 
 \paragraph{One configuration per operation.}
 % 每个操作使用同一配置。
@@ -452,8 +473,8 @@ Under worker load, two functions selected by one rule switch \SwitchCount{} time
 % 工作线程执行调用这两个函数的操作时，同一规则选择的两个函数在每个镜像中切换 \SwitchCount{} 次。
 Across \SwitchOpsNative{} completed Native operations and \SwitchOpsAot{} AOT operations, every operation uses one version for both functions, giving zero mixed-version operations.
 % 在 Native 的 \SwitchOpsNative{} 个完成操作和 AOT 的 \SwitchOpsAot{} 个操作中，每个操作的两个函数均来自同一版本，混合版本操作数为零。
-The run below also records 104 deferred completions spanning a switch, with every sampled body matching its operation's selected body and scope.
-% 下述运行还记录了跨越切换的 104 个延后完成项，每个采样函数体均与所属操作选定的函数体和作用域一致。
+The scope experiment also records 104 deferred completions spanning a switch, with every sampled body matching its operation's selected body and scope.
+% 作用域实验还记录了跨越切换的 104 个延后完成项，每个采样函数体均与所属操作选定的函数体和作用域一致。
 
 \paragraph{Scope behavior and declared shared data.}
 % 作用域行为与声明共享数据。

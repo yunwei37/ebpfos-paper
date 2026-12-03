@@ -2,10 +2,10 @@
 % 共享对象上的作用域代码
 \label{sec:scope}
 
-Compiling functions to eBPF makes each new implementation a loadable program.
-% 将函数编译为 eBPF，使每个新实现成为可加载程序。
-Scoped composition must connect these programs while preserving call paths and the objects that versions share.
-% 按作用域组合需要将这些程序连接起来，同时保留调用路径及各版本共享的对象。
+Scoped composition connects loadable eBPF versions to existing call paths and shared kernel objects.
+% 按作用域组合将可加载的 eBPF 版本连接到现有调用路径和共享内核对象。
+Binding rules select versions at operation boundaries, and cached choices preserve resolved call paths.
+% 绑定规则在操作边界选择版本，缓存的选择保留已解析调用路径。
 
 \paragraph{Versions and components.}
 % 版本与组件。
@@ -31,8 +31,8 @@ Preparation resolves native entries and callable program addresses and collects 
 % 准备阶段解析原生入口和程序的可调用地址，并为缺少补丁填充空间的入口收集直接调用位置。
 Verifier acceptance determines the verified tier, publisher policy selects admissible verified or trusted programs, and publication operates on already loaded programs (\S\ref{sec:safety}).
 % verifier 的接受结果决定 verified 层级，发布策略选择可准入的 verified 或 trusted 程序，发布操作则作用于已加载程序（\S\ref{sec:safety}）。
-The x86 text patcher applies the transaction as one batched update with a single visibility point, restoring the previous generation if preparation or update fails.
-% x86 代码修补器将事务作为具有单一可见时刻的批量更新执行；准备或更新失败时，恢复上一代。
+The x86 text patcher applies the transaction as one batched update with a single visibility point, and its recovery path restores the previous generation.
+% x86 代码修补器将事务作为具有单一可见时刻的批量更新执行，其恢复路径恢复上一代。
 Old programs remain loaded while stack frames, queued work or stored callback addresses refer to them, with stack checks establishing when all frames have left.
 % 只要栈帧、排队工作或保存的回调地址仍引用旧程序，旧程序就保持加载状态，栈检查用于确定所有栈帧何时离开。
 A linked entry adds one direct jump, while livepatch redirects through an ftrace handler that selects an implementation~\cite{livepatch}.
@@ -84,22 +84,22 @@ This sharing enables composition over existing Linux state and sets the conditio
 \item \emph{Implementations over view-private objects.} An alternative layout requires ownership and reachability analysis establishing that objects stay within the view.
 % \emph{作用于视图私有对象的实现。}采用不同布局需要通过所有权和可达性分析，确定对象保留在视图内部。
 \item \emph{Implementations over shared global state.} Components such as run queues and the page allocator switch one implementation for everyone by default, and per-view implementations preserve layouts, lock protocols and invariants while interleaving on shared objects.
-% \item \emph{基于共享全局状态的实现。}运行队列和页分配器等组件默认为所有人切换同一实现，按视图的实现在共享对象上交错执行时保持布局、锁协议和不变式。
+% \emph{基于共享全局状态的实现。}运行队列和页分配器等组件默认为所有人切换同一实现，按视图的实现在共享对象上交错执行时保持布局、锁协议和不变式。
 \end{enumerate}
 
 BTF layout defines a type's version, and each shared type has one live layout.
 % BTF 布局定义类型的版本，每个共享类型具有一个当前布局。
-All evaluated versions retain these layouts and therefore use objects in place, with code, dispatch and publication costs measured in \S\ref{sec:eval-perf}.
-% 所有已评估版本保留这些布局，因此可以原地使用对象，其代码、分派和发布开销见 \S\ref{sec:eval-perf}。
+All evaluated versions retain these layouts and therefore use objects in place, with code, dispatch and publication measured in \S\ref{sec:eval-perf}.
+% 所有已评估版本保留这些布局，因此可以原地使用对象；代码、分派和发布的测量见 \S\ref{sec:eval-perf}。
 For layout changes, the design relocates field accesses to the live layout with CO-RE when object meaning is preserved~\cite{bpfreloc}, stores added fields in an object-keyed side table, or quiesces, migrates and republishes in one migration epoch.
 % 对于布局变化，设计在对象含义不变时用 CO-RE 将字段访问重定位到现行布局~\cite{bpfreloc}，把新增字段存放在按对象索引的旁表中，或在一个迁移 epoch 内静止、迁移并重新发布。
 
-\paragraph{Call-path costs.}
-% 调用路径开销。
+\paragraph{Resolved call paths.}
+% 解析后的调用路径。
 An ordinary direct call inside a view remains direct, operations-table calls retain Linux's existing indirection, and each operation pins a cached configuration refreshed after an epoch advance.
 % 视图内的普通直接调用仍然直接执行，操作表调用保留 Linux 已有的间接分派，每个操作固定一个在 epoch 推进后刷新的缓存配置。
-Views switch mappings on task switches and hold only the differing text pages (\S\ref{sec:eval-perf}).
-% 视图在任务切换时切换映射，只保存不同的代码页（\S\ref{sec:eval-perf}）。
+Views switch mappings on task switches and share text pages while retaining their differing pages (\S\ref{sec:eval-perf}).
+% 视图在任务切换时切换映射，共享代码页并保存各自不同的页面（\S\ref{sec:eval-perf}）。
 System calls dispatch through a per-task table built on the task's first system call.
 % 系统调用通过在任务首次系统调用时建立的每任务表分派。
 Final isolation-image disassembly confirms direct calls on the sampled ordinary paths, with \DisasmExtCalls{} in \texttt{ext4\_file\_write\_iter} and \DisasmTcpCalls{} in \texttt{tcp\_sendmsg}.

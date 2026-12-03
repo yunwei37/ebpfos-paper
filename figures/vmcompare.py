@@ -1,4 +1,4 @@
-"""Case study 1 figure: one eBPF OS guest against two Native guests (jobs 3426 and 3429); python3 figures/vmcompare.py writes figures/vmcompare.pdf."""
+"""Scoped configuration in one guest compared with two Native guests."""
 from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
@@ -20,7 +20,7 @@ def panel(ax, data, ylabel, title, log=False):
     one, two = data
     xs1 = list(range(len(one)))
     xs2 = [len(one) + 0.6 + i for i in range(len(two))]
-    ax.bar(xs1, one, width=0.7, color=ONE, label="one eBPF OS guest", zorder=2)
+    ax.bar(xs1, one, width=0.7, color=ONE, label="one scoped guest", zorder=2)
     ax.bar(xs2, two, width=0.7, color=TWO, label="two Native guests", zorder=2)
     if log:
         ax.set_yscale("log")

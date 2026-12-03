@@ -29,8 +29,10 @@ The recorded assumptions delimit the meaning of the verified tier through six op
 \item[(F)] Write authority extends from written fields to the fields of written types.
 % 写权限从源码写入的字段扩展到源码写入类型的字段。
 \end{list}
-Verbose logs of every tenth verified function of the isolation and file-system configurations, 2,089 and 1,985 functions, name A for 306 and 322, B for 829 and 767, C and D for 1,529 and 1,444 each and E for 247 and 215, with 370 in each naming none of A--E.
-% 隔离配置和文件系统配置中每十个 verified 函数取一个的详细日志（分别为 2,089 和 1,985 个函数）中，记录 A 的为 306 和 322 个，B 为 829 和 767 个，C 和 D 各为 1,529 和 1,444 个，E 为 247 和 215 个，两者各有 370 个未记录 A--E。
+Verbose logs sample every tenth verified function of the isolation and file-system configurations, covering 2,089 and 1,985 functions.
+% 详细日志对隔离配置和文件系统配置中每十个 verified 函数取一个，分别覆盖 2,089 和 1,985 个函数。
+The logs name A for 306 and 322, B for 829 and 767, C and D for 1,529 and 1,444 each and E for 247 and 215, with 370 in each carrying an empty A--E annotation set.
+% 日志中，记录 A 的为 306 和 322 个，B 为 829 和 767 个，C 和 D 各为 1,529 和 1,444 个，E 为 247 和 215 个，两者各有 370 个函数的 A--E 注记集合为空。
 Lifetimes follow the source's locking and reference-count discipline, which compilation preserves and the proofs assume.
 % 生命周期遵循源码的加锁和引用计数规则，编译保持这些规则，证明以其为前提。
 
@@ -66,12 +68,12 @@ Theorems name the well-formed initial state, a rule linked to its dispatched bin
 \footnotesize
 \begin{tabular}{@{}p{28mm}p{50mm}@{}}
 \toprule
-Guarantee and theorem & Implementing code; premises beyond the common ones\\
+Guarantee and theorem & Implementation and additional premises\\
 \midrule
-One configuration per operation (\texttt{claim\_1\_}\allowbreak\texttt{configuration}) & \texttt{kernel\_rule.c} and \texttt{rule\_tasks.c} resolve at the outermost binding point; inner calls and queued work inherit the decision.\\
-Each scope as its own system (\texttt{claim\_2\_}\allowbreak\texttt{scope\_system}) & Rule selection over directly shared kernel memory; each version's footprint.\\
-Other scopes only through declared data (\texttt{claim\_3\_}\allowbreak\texttt{shared\_only}) & Rule operations and direct loads and stores; each version's footprint.\\
-One instant, and undone (\texttt{claim\_4\_}\allowbreak\texttt{atomic\_rollback}) & \texttt{text-poke-epoch.c} publication and \texttt{component\_version.c} update and return; disjoint journals, the saved inverse and retained providers.\\
+One configuration per operation (\texttt{claim\_1\_}\allowbreak\texttt{configuration}) & \texttt{kernel\_rule.c} and \texttt{rule\_tasks.c} resolve at the outermost binding point, and inner calls and queued work inherit the decision.\\
+Each scope as its own system (\texttt{claim\_2\_}\allowbreak\texttt{scope\_system}) & Rule selection over directly shared kernel memory with each version's footprint.\\
+Other scopes only through declared data (\texttt{claim\_3\_}\allowbreak\texttt{shared\_only}) & Rule operations and direct loads and stores with each version's footprint.\\
+Atomic publication and rollback (\texttt{claim\_4\_}\allowbreak\texttt{atomic\_rollback}) & \texttt{text-poke-epoch.c} publication and \texttt{component\_version.c} update and return with disjoint journals, the saved inverse and retained providers.\\
 \bottomrule
 \end{tabular}
 \caption{The four guarantees correspond to theorems on one concurrent model with TSO memory, migrating threads and deferred work.

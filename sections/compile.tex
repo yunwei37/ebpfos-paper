@@ -1,5 +1,5 @@
-\subsection{Compiling Linux C to eBPF}
-% 将 Linux C 编译为 eBPF
+\subsection{Linux C Compilation to eBPF}
+% Linux C 到 eBPF 的编译
 \label{sec:compile}
 
 The compiler starts with the configured kernel's upstream Clang build under full link-time optimization (LTO), preserving the native build's structure layouts and optimization (Figure~\ref{fig:pipeline}).
@@ -15,15 +15,15 @@ The passes handle the Linux C forms below, with a generic rule for each form acr
 \begin{tikzpicture}[node distance=1.6mm and 3mm,
   box/.style={draw,rounded corners=1pt,align=center,inner sep=1.5pt,minimum height=5.5mm,text width=19mm},
   arr/.style={-{Latex[length=1.6mm]}}]
-\node[box] (src) {Linux C, Kconfig\\(Clang full LTO)};
+\node[box] (src) {Linux C, Kconfig\\full LTO build};
 \node[box,right=of src] (ext) {per-function IR\\+ LLVM passes};
-\node[box,right=of ext] (be) {BPF backend\\(ABI, native seq.)};
+\node[box,right=of ext] (be) {BPF backend\\ABI and native bytes};
 \node[box,below=of be] (ver) {verifier + JIT in\\matching KVM guest};
 \node[box,left=of ver] (obj) {relocatable ELF\\+ tier per function};
 \node[box,left=of obj] (lnk) {Kbuild link replaces\\native bodies};
-\node[box,below=of lnk] (nat) {native build\\(reference)};
+\node[box,below=of lnk] (nat) {native reference\\build};
 \node[box,right=of nat] (aot) {AOT image};
-\node[box,right=of aot] (cmp) {KVM: compare\\outputs};
+\node[box,right=of aot] (cmp) {KVM output\\comparison};
 \draw[arr] (src)--(ext); \draw[arr] (ext)--(be); \draw[arr] (be)--(ver);
 \draw[arr] (ver)--(obj); \draw[arr] (obj)--(lnk); \draw[arr] (lnk.south east) -- (aot.north west);
 \draw[arr] (aot)--(cmp);
@@ -53,8 +53,8 @@ Pointer-bearing records and SSE values keep the native body for that function wh
 
 \paragraph{Stack frames.}
 % 栈帧。
-Linux frames can exceed the 512-byte BPF limit, so the compiler uses LLVM's configurable frame limit up to the 32~KiB range of BPF stack offsets.
-% Linux 栈帧可能超过 BPF 的 512 字节限制，因此编译器使用 LLVM 可配置的栈帧上限，最大达到 BPF 栈偏移的 32~KiB 范围。
+The compiler preserves Linux frames beyond the 512-byte BPF budget through LLVM's configurable frame limit, up to the 32~KiB range of BPF stack offsets.
+% 编译器通过 LLVM 可配置的栈帧上限，保留超过 BPF 512 字节预算的 Linux 栈帧，最大达到 BPF 栈偏移的 32~KiB 范围。
 A kernel option sets verifier and JIT budgets for individual frames and the combined call stack, with 8~KiB as the default.
 % 内核选项为单个栈帧和合并调用栈设置 verifier 与 JIT 预算，默认值为 8~KiB。
 Large local variables keep their source layout on the native stack.
@@ -72,17 +72,17 @@ The verifier matches decoded bytes, operands and exception recovery to this desc
 % verifier 将解码后的字节、操作数和异常恢复与该描述匹配，再按所描述的 eBPF 序列推进抽象状态。
 Functions whose inline assembly is fully described can verify, while the remaining functions run in the trusted tier.
 % 内联汇编全部得到描述的函数可以通过验证，其余函数在 trusted 层级运行。
-Functions from assembly source files retain native code and sit outside the denominator.
-% 汇编源文件中的函数保留原生代码，并位于统计分母之外。
+Functions from assembly source files retain native code, and coverage uses C function definitions as its denominator.
+% 汇编源文件中的函数保留原生代码，覆盖率以 C 函数定义为分母。
 
 \paragraph{Indirect calls.}
 % 间接调用。
 Linux's hot paths dispatch through function-pointer fields, and preserving their ordinary path requires preserving this indirect dispatch.
 % Linux 的热路径通过函数指针字段分派，保留普通路径需要保留这种间接分派。
-A closed target set would require a check at each dispatch, so the BPF backend emits \texttt{callx} and the JIT emits the native kernel's call sequence at that site.
-% 封闭目标集合需要在每次分派时检查，因此 BPF 后端生成 \texttt{callx}，JIT 则在该位置生成原生内核的调用序列。
-The verifier uses the field's BTF prototype to type the call at load time, while its runtime target may be native, linked or trusted code.
-% verifier 在加载时利用字段的 BTF 原型为调用定型，运行时目标可以是原生、已链接或 trusted 代码。
+To preserve open dispatch, the BPF backend emits \texttt{callx} and the JIT emits the native kernel's call sequence at that site.
+% 为保留开放分派，BPF 后端生成 \texttt{callx}，JIT 在该位置生成原生内核的调用序列。
+The verifier uses the field's BTF prototype to type the call at load time, and runtime dispatch supports native, linked and trusted targets.
+% verifier 在加载时利用字段的 BTF 原型为调用定型，运行时分派支持原生、已链接和 trusted 目标。
 The verified tier records the open target set as option C (\S\ref{sec:safety}).
 % verified 层级将开放目标集合记录为选项 C（\S\ref{sec:safety}）。
 
@@ -99,8 +99,8 @@ Per-CPU accesses use an existing KOperation or the stock BPF per-CPU path, which
 % 早期启动与常量。
 Early C executes before virtual mappings exist, so the packager records source-module position independence and the JIT emits RIP-relative address loads for those functions.
 % 早期 C 代码在虚拟映射建立前执行，因此打包器记录源模块的位置无关性，JIT 为这些函数生成 RIP 相对地址加载。
-Source constants whose addresses may be copied go into private pools with native copies of their data.
-% 地址可能被复制的源码常量进入私有池，并附带其数据的原生副本。
+Source constants with copyable addresses go into private pools with native copies of their data.
+% 地址可复制的源码常量进入私有池，并附带其数据的原生副本。
 Linking preserves the BPF object's bytes, keeping the verifier input identical to the shipped object.
 % 链接保留 BPF 对象的字节，使 verifier 的输入与交付对象保持一致。
 

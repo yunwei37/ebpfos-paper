@@ -2,30 +2,30 @@
 % 设计
 \label{sec:overview}
 
-\paragraph{Terms.}
-% 术语。
-A \emph{component} groups functions for replacement together, and a \emph{version} supplies one implementation of that group.
-% \emph{组件}将函数组织为一同替换的组，\emph{版本}提供该组的一种实现。
-A \emph{scope} selects versions for a cgroup, process tree, container or request, and a \emph{version configuration} specifies one version per component.
-% \emph{作用域}为 cgroup、进程树、容器或请求选择版本，\emph{版本配置}为每个组件指定一个版本。
-A \emph{binding point} is a location at which a rule selects a version, a \emph{kernel view} maps a scope's selected code, and a \emph{tier} records a function's compilation and verification outcome.
-% \emph{绑定点}是规则选择版本的位置，\emph{内核视图}映射某个作用域选定的代码，\emph{层级}记录函数的编译与验证结果。
-
 \paragraph{Goals.}
 % 目标。
 The motivation in \S\ref{sec:background} yields four design goals addressed by the evaluation.
 % \S\ref{sec:background} 的动机导出四个设计目标，评估分别考察这些目标。
 \begin{itemize}
 \setlength{\itemsep}{0pt}
-\item \textbf{Components from source as written.} The compiler should make every C function of the configured kernel replaceable on the \sys{} platform (\S\ref{sec:impl}), grouping private members with their component and handling each failure class with a generic rule (RQ1).
-% \textbf{从原样源码形成组件。}编译器应在 \sys{} 平台上（\S\ref{sec:impl}）使配置后内核的每个 C 函数可替换，将私有成员纳入所属组件，并以通用规则处理各类失败（RQ1）。
-\item \textbf{Replacement during execution.} The running kernel should support publication and rollback of component implementations while applications run (RQ2, RQ5).
-% \textbf{执行期间替换。}运行中的内核应支持在应用运行时发布和回滚组件实现（RQ3、RQ6）。
-\item \textbf{Ordinary calls as compiled.} After version resolution, calls should execute as compiled, with composition costs accounted for by resolution, linked-function entry jumps and the per-task system-call table (RQ1).
-% \textbf{普通调用保持编译形式。}版本解析后，调用应按编译结果执行，组合开销由解析、链接函数的入口跳转和每任务系统调用表来核算（RQ2）。
-\item \textbf{Scoped versions over objects in place.} Versions should operate on shared objects with common layouts in one memory, with admission through the kernel's own verifier (RQ3, RQ4, RQ5).
-% \textbf{在原地对象上按作用域选择版本。}各版本应在同一内存中操作布局一致的共享对象，并通过内核自身的 verifier 准入（RQ4、RQ5、RQ6）。
+\item \textbf{Components from source as written.} The compiler targets every C function of the configured kernel on the \sys{} platform (\S\ref{sec:impl}), grouping private members with their component and handling each Linux C form with a generic rule (RQ1).
+% \textbf{从原样源码形成组件。}编译器面向 \sys{} 平台上配置后内核的每个 C 函数（\S\ref{sec:impl}），将私有成员纳入所属组件，并以通用规则处理各类 Linux C 形式（RQ1）。
+\item \textbf{Replacement during execution.} The running kernel supports publication and rollback of component implementations while applications run (RQ2, RQ5).
+% \textbf{执行期间替换。}运行中的内核支持在应用运行时发布和回滚组件实现（RQ2、RQ5）。
+\item \textbf{Ordinary calls as compiled.} After version resolution, calls execute as compiled, with resolution, linked-function entry jumps and the per-task system-call table defining the composition path (RQ1).
+% \textbf{普通调用保持编译形式。}版本解析后，调用按编译结果执行，解析、链接函数的入口跳转和每任务系统调用表构成组合路径（RQ1）。
+\item \textbf{Scoped versions over objects in place.} Versions operate on shared objects with common layouts in one memory, with admission through the kernel's own verifier (RQ3, RQ4, RQ5).
+% \textbf{在原地对象上按作用域选择版本。}各版本在同一内存中操作布局一致的共享对象，并通过内核自身的 verifier 准入（RQ3、RQ4、RQ5）。
 \end{itemize}
+
+\paragraph{Terms.}
+% 术语。
+A \emph{component} groups functions for replacement together, and a \emph{version} supplies one implementation of that group.
+% \emph{组件}将函数组织为一同替换的组，\emph{版本}提供该组的一种实现。
+A \emph{scope} selects versions for a machine, cgroup, process tree, container, object or request, and a \emph{version configuration} specifies one version per component.
+% \emph{作用域}为整机、cgroup、进程树、容器、对象或请求选择版本，\emph{版本配置}为每个组件指定一个版本。
+A \emph{binding point} is a location at which a rule selects a version, a \emph{kernel view} maps a scope's selected code, and a \emph{tier} records a function's compilation and verification outcome.
+% \emph{绑定点}是规则选择版本的位置，\emph{内核视图}映射某个作用域选定的代码，\emph{层级}记录函数的编译与验证结果。
 
 \paragraph{Build time and run time.}
 % 构建阶段与运行阶段。
@@ -49,13 +49,13 @@ Versions share the kernel's objects in one memory, and closing the link restores
   box/.style={draw,rounded corners=1pt,align=center,inner sep=1.5pt,minimum height=5.5mm,text width=21mm},
   wide/.style={draw,rounded corners=1pt,align=center,inner sep=2pt,minimum height=5.5mm,text width=72mm},
   arr/.style={-{Latex[length=1.5mm]}}]
-\node[box] (pub) {publisher\\(\texttt{ebpfos publish})};
-\node[box,right=of pub] (ver) {new version: eBPF\\programs, verifier + JIT};
-\node[box,right=of ver] (lnk) {entry-replacement\\link (publish, rollback)};
-\node[box,below=of pub] (op) {operation: system call,\\ops call, interrupt};
+\node[box] (pub) {component\\publisher};
+\node[box,right=of pub] (ver) {new eBPF version\\verifier + JIT};
+\node[box,right=of ver] (lnk) {entry-replacement link\\publication and rollback};
+\node[box,below=of pub] (op) {system call, ops call\\or interrupt operation};
 \node[box,right=of op] (res) {resolver runs the\\binding rule once};
 \node[box,right=of res] (view) {kernel view or\\operations table};
-\node[wide,below=2.5mm of res] (obj) {shared kernel objects in one memory (inode, socket, task); deferred work inherits the operation's versions};
+\node[wide,below=2.5mm of res] (obj) {shared inode, socket and task objects in one memory\\deferred work inherits the operation's versions};
 \draw[arr] (pub)--(ver); \draw[arr] (ver)--(lnk); \draw[arr] (lnk)--(view);
 \draw[arr] (op)--(res); \draw[arr] (res)--(view);
 \draw[arr] (view.south) -- (view.south |- obj.north);
@@ -81,8 +81,8 @@ The image records a tier for each function according to the compilation and veri
 
 \paragraph{Threat model.}
 % 威胁模型。
-Admission addresses bugs from a privileged, cooperative component author who may make mistakes.
-% 准入机制针对具有特权、愿意配合但可能犯错的组件作者所引入的缺陷。
+Admission checks components supplied by privileged, cooperative authors for implementation bugs.
+% 准入检查具有特权且愿意配合的作者所提供组件中的实现缺陷。
 The verifier establishes memory safety for verified programs.
 % verifier 为 verified 程序确立内存安全。
 Scopes select versions, and the guarantees in \S\ref{sec:safety} define their separation.

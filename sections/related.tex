@@ -8,8 +8,8 @@ Extensible kernels make selected kernel behavior programmable, with SPIN linking
 % 可扩展内核使选定内核行为可编程，其中 SPIN 将类型安全扩展链接到事件，VINO 在事务内向对象嫁接方法，exokernel 则向库操作系统暴露资源~\cite{spin,vino,exokernel}。
 Linux extensions include XDP before the network stack, BMC for small UDP Memcached GETs from an in-kernel cache, \texttt{sched\_ext} for scheduling policy and BPF LSM for security-hook checks~\cite{xdp,bmc,schedext,bpflsm}.
 % Linux 扩展包括协议栈之前的 XDP、通过内核缓存回答小型 UDP Memcached GET 的 BMC、提供调度策略的 \texttt{sched\_ext}，以及执行安全钩子检查的 BPF LSM~\cite{xdp,bmc,schedext,bpflsm}。
-These interfaces define extension locations, whereas \sys{} derives replacement locations from the kernel's code.
-% 这些接口规定扩展位置，\sys{} 则从内核代码中导出替换位置。
+\sys{} derives replacement locations from the kernel's code, spanning file systems, drivers, policies and system calls.
+% \sys{} 从内核代码中导出替换位置，覆盖文件系统、驱动、策略和系统调用。
 Synthesis and Synthetix specialize kernel code under invariants and quasi-invariants, and Morpheus specializes eBPF and DPDK data planes during execution~\cite{synthesis,synthetix,morpheus}.
 % Synthesis 和 Synthetix 在不变式及准不变式下特化内核代码，Morpheus 在执行期间特化 eBPF 与 DPDK 数据平面~\cite{synthesis,synthetix,morpheus}。
 Proof-carrying code admits extensions through static proofs, while KFlex combines verification and inserted checks~\cite{pcc,kflex}.
@@ -45,8 +45,8 @@ Ksplice derives native patches from source changes, livepatch provides per-task 
 % Ksplice 从源码变更导出原生补丁，livepatch 提供按任务一致性，K42 替换对象，PROTEOS 迁移状态并支持热回滚，Plugsched 将调度器提取为模块~\cite{ksplice,livepatch,k42,proteos,plugsched}。
 Their theoretical foundations cover type safety, multithreaded timing, version-consistent operations, correctness, safe unloading and revertible effects~\cite{proteus,ginseng,kitsune,stump,tvc,hayden,unloadable,cordis}.
 % 其理论基础覆盖类型安全、多线程时机、版本一致操作、正确性、安全卸载和可撤销效果~\cite{proteus,ginseng,kitsune,stump,tvc,hayden,unloadable,cordis}。
-Our quiescence and retirement build on this work, and our model addresses persistent scoped bindings of checked versions over directly shared memory with concurrent execution.
-% 我们的静止与回收机制建立在这些工作之上，模型则处理并发执行下、直接共享内存之上经过检查版本的持久作用域绑定。
+Our model combines quiescence and retirement with persistent scoped bindings of checked versions over directly shared memory under concurrent execution.
+% 我们的模型将静止与回收机制同并发执行下直接共享内存之上经过检查版本的持久作用域绑定相结合。
 
 \paragraph{Real-time service, isolation and delegation.}
 % 实时服务、隔离与委托。
