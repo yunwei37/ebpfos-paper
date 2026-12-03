@@ -1,4 +1,4 @@
-main.pdf: main.tex numbers.tex references.bib usenix-2020-09.sty $(wildcard sections/*.tex)
+main.pdf: main.tex references.bib usenix-2020-09.sty $(wildcard sections/*.tex)
 	pdflatex -interaction=nonstopmode main.tex
 	bibtex main
 	pdflatex -interaction=nonstopmode main.tex
