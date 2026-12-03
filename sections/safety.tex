@@ -35,8 +35,8 @@ Object lifetimes follow the source's locking and reference counting discipline, 
 % 新版本。
 New component versions pass the same verifier rules as the functions built into the image.
 % 新组件版本通过与镜像内置函数相同的 verifier 规则。
-A checking tool reads the files of a new version and the image's record of which version each function uses, and it lists \LoaderObligations{} conditions that each version must meet before it is published and while it runs.
-% 检查工具读取新版本的文件，以及镜像中记录各函数使用哪个版本的信息，并列出每个版本在发布前和运行中必须满足的 \LoaderObligations{} 项条件。
+A checking tool reads the files of a new version and the image's record of which version each function uses, and it lists 10 conditions that each version must meet before it is published and while it runs.
+% 检查工具读取新版本的文件，以及镜像中记录各函数使用哪个版本的信息，并列出每个版本在发布前和运行中必须满足的 10 项条件。
 The conditions cover dependencies, shared data and its invariants, type layouts, tier policy, publishing between operations, freeing old code, rollback and a program for every function entry.
 % 这些条件涵盖依赖关系、共享数据及其不变式、类型布局、层级策略、只在操作之间发布、释放旧代码、回滚，以及每个函数入口都有程序提供。
 

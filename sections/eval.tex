@@ -39,34 +39,34 @@ Stock Linux runs eBPF programs at hooks that kernel developers define, beside it
 % Stock Linux 在内核开发者定义的钩子处、在原生函数之外运行 eBPF 程序，\sys{} 则从启动起以 eBPF 运行内核自身的 C 函数。
 A function counts as running from boot when its JIT output is in an image that boots and matches the native build on every output that is stable across runs.
 % 若函数的 JIT 输出所在的镜像能够启动，且在各次运行间稳定的每项输出上与原生构建一致，则该函数计为从启动起运行。
-In each configuration of Figure~\ref{fig:coverage}, every C function in the \tier{verified} and \tier{trusted} tiers runs as eBPF from boot, \RoneRunning{} to \RfourRunning{} functions in all.
-% 在图~\ref{fig:coverage} 的每种配置中，verified 与 trusted 层级的每个 C 函数都从启动起以 eBPF 运行，合计 \RoneRunning{} 至 \RfourRunning{} 个函数。
-On the \sys{} image, the \LtpIdentical{} LTP programs and \KselftestIdentical{} kselftest programs match Native on every result~\cite{ltp,kselftest}.
-% 在 \sys{} 镜像上，\LtpIdentical{} 个 LTP 程序和 \KselftestIdentical{} 个 kselftest 程序的每项结果都与 Native 一致~\cite{ltp,kselftest}。
-Between \RfourVerifiedShare{} and \RtwoVerifiedShare{} of functions pass the verifier, and the file system and isolation configurations support replacement and restoration while running for \RthreeLiveShare{} and \RfourLiveShare{} of their functions.
-% 通过 verifier 的函数比例在 \RfourVerifiedShare{} 至 \RtwoVerifiedShare{} 之间，文件系统配置和隔离配置分别有 \RthreeLiveShare{} 和 \RfourLiveShare{} 的函数支持运行中替换与恢复。
-The \tier{trusted} tier runs the remaining \RfourTrusted{} functions of the isolation configuration as eBPF.
-% trusted 层级以 eBPF 运行隔离配置中其余的 \RfourTrusted{} 个函数。
+In each configuration of Figure~\ref{fig:coverage}, every C function in the \tier{verified} and \tier{trusted} tiers runs as eBPF from boot, 22,216 to 31,691 functions in all.
+% 在图~\ref{fig:coverage} 的每种配置中，verified 与 trusted 层级的每个 C 函数都从启动起以 eBPF 运行，合计 22,216 至 31,691 个函数。
+On the \sys{} image, the 214 LTP programs and 125 kselftest programs match Native on every result~\cite{ltp,kselftest}.
+% 在 \sys{} 镜像上，214 个 LTP 程序和 125 个 kselftest 程序的每项结果都与 Native 一致~\cite{ltp,kselftest}。
+Between 66.2\% and 70.0\% of functions pass the verifier, and the file system and isolation configurations support replacement and restoration while running for 91.5\% and 91.8\% of their functions.
+% 通过 verifier 的函数比例在 66.2\% 至 70.0\% 之间，文件系统配置和隔离配置分别有 91.5\% 和 91.8\% 的函数支持运行中替换与恢复。
+The \tier{trusted} tier runs the remaining 10,711 functions of the isolation configuration as eBPF.
+% trusted 层级以 eBPF 运行隔离配置中其余的 10,711 个函数。
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/coverage.pdf}
-\caption{Every configuration runs its verified and trusted C functions as eBPF from boot, with \RfourVerifiedShare{} to \RtwoVerifiedShare{} verified, and the black mark gives the functions that can be replaced and restored while running.}
-% 图注：每种配置都从启动起以 eBPF 运行其 verified 与 trusted 层级的 C 函数，通过 verifier 的比例为 \RfourVerifiedShare{} 至 \RtwoVerifiedShare{}，黑色标记给出可在运行中替换与恢复的函数数。
+\caption{Every configuration runs its verified and trusted C functions as eBPF from boot, with 66.2\% to 70.0\% verified, and the black mark gives the functions that can be replaced and restored while running.}
+% 图注：每种配置都从启动起以 eBPF 运行其 verified 与 trusted 层级的 C 函数，通过 verifier 的比例为 66.2\% 至 70.0\%，黑色标记给出可在运行中替换与恢复的函数数。
 \label{fig:coverage}
 \end{figure}
 
 \paragraph{Functions that run under applications.}
 % 应用运行时实际执行的函数。
-Sampling the instruction pointer under nginx, Redis, PostgreSQL, ROS~2 and an LLVM build observes \ExecutedDefinitions{} functions running as eBPF.
-% 在 nginx、Redis、PostgreSQL、ROS~2 和 LLVM 编译下采样指令指针，观察到 \ExecutedDefinitions{} 个函数以 eBPF 执行。
-Disassembly of the isolation image shows direct calls on the code paths that sampling observed, \DisasmExtCalls{} in \texttt{ext4\_file\_write\_iter} and \DisasmTcpCalls{} in \texttt{tcp\_sendmsg}.
-% 隔离镜像的反汇编显示所采样普通路径上的直接调用，\texttt{ext4\_file\_write\_iter} 中有 \DisasmExtCalls{} 个，\texttt{tcp\_sendmsg} 中有 \DisasmTcpCalls{} 个。
+Sampling the instruction pointer under nginx, Redis, PostgreSQL, ROS~2 and an LLVM build observes 1,165 functions running as eBPF.
+% 在 nginx、Redis、PostgreSQL、ROS~2 和 LLVM 编译下采样指令指针，观察到 1,165 个函数以 eBPF 执行。
+Disassembly of the isolation image shows direct calls on the code paths that sampling observed, 24 in \texttt{ext4\_file\_write\_iter} and 3 in \texttt{tcp\_sendmsg}.
+% 隔离镜像的反汇编显示所采样普通路径上的直接调用，\texttt{ext4\_file\_write\_iter} 中有 24 个，\texttt{tcp\_sendmsg} 中有 3 个。
 
 \paragraph{Verification outcomes.}
 % 验证结果。
-The verifier checks all \RfourDefinitions{} functions of the isolation configuration, and the \RfourTrusted{} functions of the \tier{trusted} tier run as eBPF, with one function keeping its native code.
-% verifier 检查隔离配置的全部 \RfourDefinitions{} 个函数，trusted 层级的 \RfourTrusted{} 个函数以 eBPF 运行，另有 1 个函数保留原生代码。
+The verifier checks all 31,692 functions of the isolation configuration, and the 10,711 functions of the \tier{trusted} tier run as eBPF, with one function keeping its native code.
+% verifier 检查隔离配置的全部 31,692 个函数，trusted 层级的 10,711 个函数以 eBPF 运行，另有 1 个函数保留原生代码。
 For 8,165 of them, the verifier log names the first check that refuses the program, a pointer of unknown origin for 3,684, an offset outside the checked range for 1,367, an access past the end of an object for 1,358 and an access to the program context for 342.
 % 其中 8,165 个的 verifier 日志给出首个拒绝该程序的检查：来源未知的指针 3,684 个，偏移超出已检查范围 1,367 个，访问越过对象末尾 1,358 个，访问程序上下文 342 个。
 The same order holds across configurations, so a pointer of unknown origin is the most common reason that a function runs in the \tier{trusted} tier.
@@ -78,8 +78,8 @@ Stock Linux loads eBPF programs into a running kernel for its hooks, and \sys{} 
 % Stock Linux 为钩子向运行中的内核加载 eBPF 程序，\sys{} 则把镜像自身的函数作为 eBPF 程序加载，并把运行中函数的入口重定向到这些程序。
 A guest loads 7,612 functions of the image as verified programs and 4,195 as trusted programs and redirects the entries of 4,605 functions while Redis serves 1,953,569 commands in 30\,s.
 % 一台运行中的客户机在 Redis 30\,s 内处理 1,953,569 条命令期间，将镜像中的 7,612 个函数作为 verified 程序、4,195 个作为 trusted 程序加载，并重定向 4,605 个函数的入口。
-RQ1 therefore has a positive answer, as \RfourRunning{} of \RfourDefinitions{} C functions of the isolation configuration run as eBPF from boot and \RfourVerifiedShare{} pass the verifier.
-% 因此 RQ1 的答案是肯定的：隔离配置的 \RfourDefinitions{} 个 C 函数中有 \RfourRunning{} 个从启动起以 eBPF 运行，\RfourVerifiedShare{} 通过 verifier。
+RQ1 therefore has a positive answer, as 31,691 of 31,692 C functions of the isolation configuration run as eBPF from boot and 66.2\% pass the verifier.
+% 因此 RQ1 的答案是肯定的：隔离配置的 31,692 个 C 函数中有 31,691 个从启动起以 eBPF 运行，66.2\% 通过 verifier。
 
 \subsection{Whole Upstream Subsystems under Load}
 % 负载下的完整上游子系统
@@ -92,12 +92,12 @@ Stock Linux reaches another file system, driver or scheduler class through a new
 
 \paragraph{Whole upstream driver.}
 % 完整上游驱动。
-The Linux v7.2-rc1 virtio-net driver compiles to \VirtWholeVerified{} verified and \VirtWholeTrusted{} trusted programs, which \sys{} publishes together in place of the v7.1.8 driver in use while HTTP and Redis clients continue to run.
-% Linux v7.2-rc1 的 virtio-net 驱动编译为 \VirtWholeVerified{} 个 verified 程序和 \VirtWholeTrusted{} 个 trusted 程序，\sys{} 在 HTTP 与 Redis 客户端持续运行时将其一起发布，替换运行中的 v7.1.8 驱动。
-Publication and restoration cover the entries of all \VirtWholeEntries{} functions and \VirtWholeOperations{} operations tables with zero errors.
-% 发布与恢复覆盖全部 \VirtWholeEntries{} 个函数的入口和 \VirtWholeOperations{} 个操作表，错误数为零。
-Over five rounds within one boot, the v7.2-rc1 driver raises HTTP throughput by \VirtHttpRateGain{} and lowers HTTP p99 latency by \VirtHttpTailShare{}, and Redis SET and GET throughput rise by 2.6\% and 3.4\%.
-% 同一次启动内的五轮中，v7.2-rc1 驱动使 HTTP 吞吐提高 \VirtHttpRateGain{}，HTTP p99 延迟降低 \VirtHttpTailShare{}，Redis SET 和 GET 吞吐分别提高 2.6\% 和 3.4\%。
+The Linux v7.2-rc1 virtio-net driver compiles to 21 verified and 80 trusted programs, which \sys{} publishes together in place of the v7.1.8 driver in use while HTTP and Redis clients continue to run.
+% Linux v7.2-rc1 的 virtio-net 驱动编译为 21 个 verified 程序和 80 个 trusted 程序，\sys{} 在 HTTP 与 Redis 客户端持续运行时将其一起发布，替换运行中的 v7.1.8 驱动。
+Publication and restoration cover the entries of all 96 functions and 6 operations tables with zero errors.
+% 发布与恢复覆盖全部 96 个函数的入口和 6 个操作表，错误数为零。
+Over five rounds within one boot, the v7.2-rc1 driver raises HTTP throughput by 4.4\% and lowers HTTP p99 latency by 4.6\%, and Redis SET and GET throughput rise by 2.6\% and 3.4\%.
+% 同一次启动内的五轮中，v7.2-rc1 驱动使 HTTP 吞吐提高 4.4\%，HTTP p99 延迟降低 4.6\%，Redis SET 和 GET 吞吐分别提高 2.6\% 和 3.4\%。
 
 \paragraph{Whole upstream scheduler class.}
 % 整个上游调度类。
@@ -122,8 +122,8 @@ Within 100\,ms of a switch, PostgreSQL, nginx and Redis SET p99 latency is 218, 
 
 \paragraph{Whole upstream file system.}
 % 完整上游文件系统。
-Upstream ext4 compiles to 692 component versions, which \sys{} publishes together in place of \ExtWholeEntries{} functions and \ExtWholeOperations{} operations tables of the running ext4 on the Native and \sys{} images.
-% 上游 ext4 编译为 692 个组件版本，\sys{} 将其一起发布，替换 Native 与 \sys{} 镜像上运行中 ext4 的 \ExtWholeEntries{} 个函数和 \ExtWholeOperations{} 个操作表。
+Upstream ext4 compiles to 692 component versions, which \sys{} publishes together in place of 800 functions and 36 operations tables of the running ext4 on the Native and \sys{} images.
+% 上游 ext4 编译为 692 个组件版本，\sys{} 将其一起发布，替换 Native 与 \sys{} 镜像上运行中 ext4 的 800 个函数和 36 个操作表。
 Publication and restoration report zero errors, the same protocol of five rounds records HTTP throughput rising by 1.3\%, and publishing a version for one cgroup lets each service choose its ext4 version (\S\ref{sec:eval-compose}).
 % 发布与恢复错误数为零，同样五轮的流程记录到 HTTP 吞吐提高 1.3\%，只为一个 cgroup 发布版本则使每个服务都能选择自己的 ext4 版本（\S\ref{sec:eval-compose}）。
 
@@ -133,10 +133,10 @@ Publication and restoration report zero errors, the same protocol of five rounds
 % \sys{} 还在服务运行时依次发布一系列上游 ext4 修复。
 Stock Linux applies such fixes through a new kernel or a livepatch built for each fix~\cite{livepatch}, and \sys{} publishes each fix as the upstream function compiled to a component.
 % 原版 Linux 通过新内核或为每个修复构建的 livepatch 应用这类修复~\cite{livepatch}，\sys{} 则把每个修复以编译为组件的上游函数发布。
-Applied as components in separate guests, \UpdLiveApplied{} fixes take over the entries of the running functions, and publishing one takes \UpdPauseMedian{} at the median.
-% 在各自的客户机中以组件形式应用时，\UpdLiveApplied{} 个修复接管运行中函数的入口，发布一个修复的耗时中位数为 \UpdPauseMedian{}。
-One guest receives 12 successive versions under continuous PostgreSQL load, completing \UpdPgTransactions{} transactions with zero failures.
-% 同一客户机在持续 PostgreSQL 负载下依次接收 12 个版本，完成 \UpdPgTransactions{} 个事务，失败数为零。
+Applied as components in separate guests, 12 fixes take over the entries of the running functions, and publishing one takes 87\,ms at the median.
+% 在各自的客户机中以组件形式应用时，12 个修复接管运行中函数的入口，发布一个修复的耗时中位数为 87\,ms。
+One guest receives 12 successive versions under continuous PostgreSQL load, completing 200,179 transactions with zero failures.
+% 同一客户机在持续 PostgreSQL 负载下依次接收 12 个版本，完成 200,179 个事务，失败数为零。
 RQ2 therefore has a positive answer, as an upstream driver, scheduler class and file system each replace the running one under load with zero errors.
 % 因此 RQ2 的答案是肯定的：上游驱动、调度类和文件系统都在负载下替换了运行中的实现，错误数为零。
 
@@ -248,8 +248,8 @@ A coding agent proposes a change to the code that allocates BPF map IDs for its 
 % 编码 agent 为其编译任务提出对分配 BPF map ID 的代码的改动，并在 12\,GiB 内存的客户机中将其应用于自己所在的 cgroup。
 Stock Linux changes the allocator through a new kernel or a livepatch for every process and attaches eBPF programs beside its function body~\cite{livepatch}, and \sys{} replaces the allocator's code for the agent's cgroup alone.
 % 原版 Linux 通过新内核或对所有进程生效的 livepatch 修改分配器，并在其函数体旁挂接 eBPF 程序~\cite{livepatch}，\sys{} 则只为 agent 所在的 cgroup 替换分配器代码。
-Over five rounds each, the change shortens a full kernel build by \AgentKernelBuildGain{}, or \AgentKernelBuildShare{}, and an LLVM build by \AgentLlvmGain{}, or \AgentLlvmShare{}.
-% 各五轮中，该改动使完整内核编译缩短 \AgentKernelBuildGain{}，即 \AgentKernelBuildShare{}，使 LLVM 编译缩短 \AgentLlvmGain{}，即 \AgentLlvmShare{}。
+Over five rounds each, the change shortens a full kernel build by 1.57\,s, or 0.84\%, and an LLVM build by 40.9\,s, or 4.9\%.
+% 各五轮中，该改动使完整内核编译缩短 1.57\,s，即 0.84\%，使 LLVM 编译缩短 40.9\,s，即 4.9\%。
 The agent also writes C versions of \texttt{filemap\_get\_entry} and \texttt{alloc\_pid} that pass the compiler, the verifier and a check of their effects against the original functions.
 % agent 还编写了 \texttt{filemap\_get\_entry} 和 \texttt{alloc\_pid} 的 C 版本，它们通过编译器、verifier 以及与原函数效果的比对检查。
 \sys{} publishes them in the agent's cgroup alone while a second process produces its usual output.
@@ -265,22 +265,22 @@ A 1\,ms control loop runs alongside PostgreSQL and a kernel build on the same ma
 % 一个 1\,ms 控制环与 PostgreSQL 和内核编译在同一机器上共同运行。
 Stock Linux chooses PREEMPT\_RT when the whole kernel is built~\cite{preemptrt}, and \sys{} selects scheduler and timer code for the loop alone in the running kernel.
 % 原版 Linux 在构建整个内核时选定 PREEMPT\_RT~\cite{preemptrt}，\sys{} 则在运行中的内核里只为控制环选择调度器和定时器代码。
-With scheduler and timer components published for the loop alone, \RtScopedMissMin{} to \RtScopedMissMax{} of its iterations exceed the 1\,ms period, against \RtControlMiss{} in the baseline run on the original kernel code.
-% 仅为控制环发布调度器和定时器组件时，其迭代中有 \RtScopedMissMin{} 至 \RtScopedMissMax{} 超过 1\,ms 周期，而在原始内核代码上的基线运行中为 \RtControlMiss{}。
+With scheduler and timer components published for the loop alone, 0.35\% to 0.59\% of its iterations exceed the 1\,ms period, against 0.76\% in the baseline run on the original kernel code.
+% 仅为控制环发布调度器和定时器组件时，其迭代中有 0.35\% 至 0.59\% 超过 1\,ms 周期，而在原始内核代码上的基线运行中为 0.76\%。
 
 \paragraph{Case study 4: kernel code chosen for each request.}
 % 案例研究 4：为每个请求选择内核代码。
 Stock Linux runs one network and file path for every request a server handles, and \sys{} chooses kernel code for each request.
 % Stock Linux 为服务器处理的每个请求运行同一条网络与文件路径，\sys{} 则为每个请求选择内核代码。
-Within one nginx instance, a component runs for the requests that read files of 4,096 bytes while requests for files of 8,192 bytes keep the image's function, and it serves \CaseRequestResponses{} responses checked byte for byte.
-% 在同一个 nginx 实例中，组件只为读取 4,096 字节文件的请求运行，读取 8,192 字节文件的请求保持镜像原有函数，该组件提供 \CaseRequestResponses{} 个逐字节核对的响应。
-In a separate run, this component raises the throughput of the requests it serves by \CaseRequestStaticGain{}.
-% 在另一次运行中，该组件使其所服务请求的吞吐提高 \CaseRequestStaticGain{}。
+Within one nginx instance, a component runs for the requests that read files of 4,096 bytes while requests for files of 8,192 bytes keep the image's function, and it serves 994,872 responses checked byte for byte.
+% 在同一个 nginx 实例中，组件只为读取 4,096 字节文件的请求运行，读取 8,192 字节文件的请求保持镜像原有函数，该组件提供 994,872 个逐字节核对的响应。
+In a separate run, this component raises the throughput of the requests it serves by 297\%.
+% 在另一次运行中，该组件使其所服务请求的吞吐提高 297\%。
 
 \paragraph{Case study 5: a container that runs verified kernel code.}
 % 案例研究 5：运行 verified 内核代码的容器。
-\sys{} publishes verified machine code into a container's kernel view for \CaseViewVerified{} of the \CaseViewMatched{} functions that the container's workload runs.
-% \sys{} 为容器负载运行的 \CaseViewMatched{} 个函数中的 \CaseViewVerified{} 个，把 verified 机器码发布进容器的内核视图。
+\sys{} publishes verified machine code into a container's kernel view for 1,368 of the 2,218 functions that the container's workload runs.
+% \sys{} 为容器负载运行的 2,218 个函数中的 1,368 个，把 verified 机器码发布进容器的内核视图。
 Stock Linux runs a container on the host kernel, on a sandbox kernel such as gVisor or in a VM with its own kernel~\cite{gvisor,firecracker}, and \sys{} gives the container a view of verified kernel code inside the host kernel.
 % 原版 Linux 让容器运行在宿主内核、gVisor 这类沙箱内核或带有自己内核的虚拟机中~\cite{gvisor,firecracker}，\sys{} 则在宿主内核内为容器提供由 verified 内核代码组成的视图。
 Within the view, nginx serves 9.6 times its throughput under gVisor.
@@ -348,8 +348,8 @@ Each bar is the median, over five rounds, of throughput with the component divid
 \label{fig:fastpath}
 \end{figure}
 
-RQ4 therefore has a positive answer, as one process runs a Windows binary under Wine, the agent shortens its LLVM build by \AgentLlvmGain{}, versions of the wakeup code raise their service's throughput by 15.6 to 478\%, and verified fast paths reach 2.5 to 14.0 times Native throughput.
-% 因此 RQ4 的答案是肯定的：单个进程可在 Wine 下运行 Windows 程序，agent 的 LLVM 编译缩短 \AgentLlvmGain{}，唤醒版本使其服务吞吐提高 15.6\% 至 478\%，通过验证的快路径达到 Native 吞吐的 2.5 至 14.0 倍。
+RQ4 therefore has a positive answer, as one process runs a Windows binary under Wine, the agent shortens its LLVM build by 40.9\,s, versions of the wakeup code raise their service's throughput by 15.6 to 478\%, and verified fast paths reach 2.5 to 14.0 times Native throughput.
+% 因此 RQ4 的答案是肯定的：单个进程可在 Wine 下运行 Windows 程序，agent 的 LLVM 编译缩短 40.9\,s，唤醒版本使其服务吞吐提高 15.6\% 至 478\%，通过验证的快路径达到 Native 吞吐的 2.5 至 14.0 倍。
 
 \subsection{Guarantees under Load}
 % 负载下的保证
@@ -362,8 +362,8 @@ RQ5 asks whether each guarantee of the Lean model (\S\ref{sec:safety}) shows on 
 % 每个操作对每个组件使用同一版本。
 Livepatch moves each task to new code at its own transition point~\cite{livepatch}, and \sys{} keeps one version of each component for each operation and the work it queues.
 % livepatch 让每个任务在各自的过渡点切换到新代码~\cite{livepatch}，\sys{} 则为每个操作及其排队的工作对每个组件保持同一版本。
-While worker threads run operations that call both functions of a component, a rule that selects the two functions switches them \SwitchCount{} times on each of the Native and \sys{} images.
-% 工作线程执行调用组件两个函数的操作时，选择这两个函数的规则在 Native 和 \sys{} 镜像上各切换 \SwitchCount{} 次。
+While worker threads run operations that call both functions of a component, a rule that selects the two functions switches them 4,000 times on each of the Native and \sys{} images.
+% 工作线程执行调用组件两个函数的操作时，选择这两个函数的规则在 Native 和 \sys{} 镜像上各切换 4,000 次。
 Across the 1,473,518 operations that complete on the two images, every operation uses one version for both functions.
 % 在两个镜像上完成的 1,473,518 个操作中，每个操作的两个函数均来自同一版本。
 In the scope experiment below, 104 work items that operations queue before a switch finish after it, and each runs the version and scope that its operation chose.

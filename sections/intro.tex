@@ -88,16 +88,16 @@ Each operation and the work it defers use one version of each component, code th
 
 We evaluate \sys{} on Linux 7.1.8 in KVM with real applications.
 % 我们在 KVM 中以真实应用评估 Linux 7.1.8 上的 \sys{}。
-On a kernel configuration with cgroups, namespaces, networking and ext4, \RfourRunning{} of \RfourDefinitions{} functions run as eBPF from boot and \RfourVerifiedShare{} pass the verifier (\S\ref{sec:eval-coverage}).
-% 在启用 cgroup、namespace、网络和 ext4 的内核配置上，\RfourDefinitions{} 个函数中有 \RfourRunning{} 个从启动起以 eBPF 运行，\RfourVerifiedShare{} 通过 verifier（\S\ref{sec:eval-coverage}）。
+On a kernel configuration with cgroups, namespaces, networking and ext4, 31,691 of 31,692 functions run as eBPF from boot and 66.2\% pass the verifier (\S\ref{sec:eval-coverage}).
+% 在启用 cgroup、namespace、网络和 ext4 的内核配置上，31,692 个函数中有 31,691 个从启动起以 eBPF 运行，66.2\% 通过 verifier（\S\ref{sec:eval-coverage}）。
 The upstream ext4 file system, the Linux v7.2-rc1 virtio-net driver and the Linux v7.2 fair scheduling class are each published as a whole over the version in use and then restored under load (\S\ref{sec:eval-replace}).
 % 上游 ext4 文件系统、Linux v7.2-rc1 的 virtio-net 驱动和 Linux v7.2 公平调度类均在负载下作为整体发布、覆盖正在使用的版本，随后恢复（\S\ref{sec:eval-replace}）。
 PostgreSQL, Redis and nginx also run together with versions chosen per service, and Redis SET records 4,801 requests per second when upstream ext4 runs for nginx alone, against 3,706 when it runs for the whole machine (\S\ref{sec:eval-compose}).
 % PostgreSQL、Redis 和 nginx 也可同时运行并按服务选择版本；上游 ext4 只为 nginx 运行时，Redis SET 为每秒 4,801 个请求，为整机运行时为 3,706 个（\S\ref{sec:eval-compose}）。
 Fast paths that pass the verifier and run for one service reach 14.0 times native throughput for BIND, 11.6 times for Unbound and 11.0 times for Apache (\S\ref{sec:eval-usecases}).
 % 通过 verifier 且只为一个服务运行的快路径，使 BIND、Unbound 和 Apache 的吞吐分别达到原生的 14.0 倍、11.6 倍和 11.0 倍（\S\ref{sec:eval-usecases}）。
-A change that a coding agent makes to the kernel for its own builds shortens its LLVM build by \AgentLlvmGain{}.
-% 编码 agent 为其自身编译任务对内核所做的修改使其 LLVM 编译缩短 \AgentLlvmGain{}。
+A change that a coding agent makes to the kernel for its own builds shortens its LLVM build by 40.9\,s.
+% 编码 agent 为其自身编译任务对内核所做的修改使其 LLVM 编译缩短 40.9\,s。
 
 \paragraph{Contributions.}
 % 贡献。

@@ -3,7 +3,7 @@
 \label{sec:conclusion}
 Compiling the kernel's own source to eBPF can make the operating system dynamically composable and replaceable.
 % 将内核自身的源码编译为 eBPF，可以使操作系统动态可组合、可替换。
-\sys{} boots Linux with \RfourRunning{} of its \RfourDefinitions{} C functions running as eBPF, and it replaces whole upstream file system, driver and scheduler components for one cgroup or for the whole machine while applications continue to run.
-% \sys{} 启动的 Linux 中，\RfourDefinitions{} 个 C 函数中有 \RfourRunning{} 个以 eBPF 运行，并在应用持续运行期间为单个 cgroup 或整机替换完整的上游文件系统、驱动和调度器组件。
+\sys{} boots Linux with 31,691 of its 31,692 C functions running as eBPF, and it replaces whole upstream file system, driver and scheduler components for one cgroup or for the whole machine while applications continue to run.
+% \sys{} 启动的 Linux 中，31,692 个 C 函数中有 31,691 个以 eBPF 运行，并在应用持续运行期间为单个 cgroup 或整机替换完整的上游文件系统、驱动和调度器组件。
 Components chosen for one service raise its throughput up to 14.0 times native, and a Lean model proves four guarantees for versions that share kernel objects.
 % 为单个服务选择的组件使其吞吐最高达到原生的 14.0 倍，Lean 模型为共享内核对象的多个版本证明四条保证。
