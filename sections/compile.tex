@@ -1,112 +1,99 @@
-\subsection{Linux C Compilation to eBPF}
-% Linux C 到 eBPF 的编译
+\subsection{Linux C Compilation}
+% Linux C 编译
 \label{sec:compile}
 
-The compiler starts with the configured kernel's upstream Clang build under full link-time optimization (LTO), preserving the native build's structure layouts and optimization (Figure~\ref{fig:pipeline}).
-% 编译器以配置后内核启用完整链接时优化（LTO）的上游 Clang 构建为起点，保留原生构建的结构体布局和优化（图~\ref{fig:pipeline}）。
-It partitions optimized LLVM intermediate representation (IR) by function, retains source debug types, applies LLVM passes and emits eBPF through the LLVM BPF backend.
-% 编译器按函数划分优化后的 LLVM 中间表示（IR），保留源码调试类型，执行 LLVM pass，并通过 LLVM BPF 后端生成 eBPF。
-The passes handle the Linux C forms below, with a generic rule for each form across the kernel.
-% 这些 pass 处理下述 Linux C 形式，每种形式均由覆盖整个内核的通用规则处理。
+Components must call native code directly and operate on the kernel's objects in place, so \sys{} derives them by compiling the configured kernel's own C source.
+% 组件必须直接调用原生代码并原地操作内核对象，因此 \sys{} 通过编译配置后内核自身的 C 源码得到组件。
+The compiler starts from the kernel's native build, keeps its structure layouts and optimization, and converts each C function to an eBPF program.
+% 编译器以内核的原生构建为起点，保留其结构体布局和优化，并将每个 C 函数转换为 eBPF 程序。
+Figure~\ref{fig:pipeline} follows one function from source through the kernel's verifier and JIT into the boot image, where the image linker replaces its native body.
+% 图~\ref{fig:pipeline} 展示一个函数从源码经过内核的 verifier 和 JIT 进入启动镜像、并由镜像链接器替换其原生函数体的过程。
+One generic rule handles each Linux C form across the whole kernel, and the paragraphs below present these forms.
+% 每种 Linux C 形式由覆盖整个内核的一条通用规则处理，下文各段依次介绍这些形式。
 
 \begin{figure}[t]
 \centering
 \footnotesize
-\begin{tikzpicture}[node distance=2.6mm and 3mm,
+\begin{tikzpicture}[node distance=2.6mm and 4mm,
   box/.style={draw,rounded corners=1pt,align=center,inner sep=1.5pt,minimum height=7mm,text width=20mm},
   arr/.style={-{Latex[length=1.6mm]}}]
-\node[box] (src) {Linux C, Kconfig\\full LTO build};
-\node[box,right=of src] (ext) {per-function IR\\+ LLVM passes};
-\node[box,right=of ext] (be) {BPF backend\\native ABI};
-\node[box,below=of be] (ver) {verifier + JIT\\in KVM guest};
-\node[box,left=of ver] (obj) {relocatable ELF\\tier per function};
-\node[box,left=of obj] (lnk) {Kbuild link\\replaces bodies};
-\node[box,below=of lnk] (nat) {native reference\\build};
-\node[box,right=of nat] (aot) {AOT image};
-\node[box,right=of aot] (cmp) {KVM output\\comparison};
-\draw[arr] (src)--(ext); \draw[arr] (ext)--(be); \draw[arr] (be)--(ver);
-\draw[arr] (ver)--(obj); \draw[arr] (obj)--(lnk); \draw[arr] (lnk.south east) -- (aot.north west);
-\draw[arr] (aot)--(cmp);
-\draw[arr] (nat.south) -- ++(0,-2.2mm) -| (cmp.south);
+\node[box] (src) {configured\\Linux C source};
+\node[box,right=of src] (cc) {compiler\\generic rules};
+\node[box,right=of cc] (ver) {verifier\\assigns tiers};
+\node[box,below=of ver] (jit) {JIT emits\\machine code};
+\node[box,left=of jit] (lnk) {image linker\\replaces bodies};
+\node[box,left=of lnk] (img) {boot image};
+\draw[arr] (src)--(cc); \draw[arr] (cc)--(ver); \draw[arr] (ver)--(jit);
+\draw[arr] (jit)--(lnk); \draw[arr] (lnk)--(img);
 \end{tikzpicture}
-\caption{Compilation takes Linux source to a bootable image, recording verifier tiers while retaining every function.
-% 图注：编译将 Linux 源码转化为可启动镜像，在保留全部函数的同时记录 verifier 层级。
-The complete corpus loads and exports in KVM.
-% 完整语料在 KVM 中加载并导出。
-The linked image boots and matches the same configuration's native build.}
-% 链接后的镜像启动，并与同一配置的原生构建一致。
+\caption{The build pipeline turns each C function of the configured kernel into machine code in the boot image.
+% 图注：构建流水线将配置后内核的每个 C 函数转换为启动镜像中的机器码。
+The compiler emits one eBPF program per function, the kernel's verifier assigns the program its tier, the kernel's JIT emits its machine code and the image linker replaces the native body.}
+% 编译器为每个函数生成一个 eBPF 程序，内核的 verifier 为程序分配层级，内核的 JIT 生成其机器码，镜像链接器替换原生函数体。
 \label{fig:pipeline}
 \end{figure}
 
 \paragraph{Calling convention.}
 % 调用约定。
-Compiled entries preserve the native ABI because both native code and compiled functions call them directly.
-% 原生代码和编译后函数都会直接调用编译后入口，因此这些入口保留原生 ABI。
-That ABI passes six arguments in registers and aggregates by value or on the stack.
-% 该 ABI 通过六个寄存器传递参数，并按值或通过栈传递聚合类型。
-The BPF backend, verifier and JIT gain a sixth argument register, BPF R12 mapped to x86 R9, stack-passed arguments, integer by-value records up to 16 bytes and hidden result buffers.
-% BPF 后端、verifier 和 JIT 增加第六个参数寄存器，即映射到 x86 R9 的 BPF R12，并支持栈传参、最多 16 字节的整数按值记录和隐藏结果缓冲区。
-Results retain the frontend's R0 and R3 assignments, and entries preserve the original native stack layout.
-% 返回值保留前端对 R0 和 R3 的分配，函数入口保留原有的原生栈布局。
-Pointer-bearing records and SSE values keep the native body for that function while its callers compile.
-% 含指针的记录和 SSE 值使该函数保留原生函数体，其调用者照常编译。
+Native code and compiled functions call compiled entries directly, so compiled entries keep the native calling convention.
+% 原生代码和编译后函数都直接调用编译后入口，因此编译后入口保留原生调用约定。
+The native convention passes six arguments in registers and passes aggregates by value or on the stack.
+% 原生约定通过六个寄存器传递参数，并按值或经由栈传递聚合类型。
+The compiler, verifier and JIT therefore support a sixth argument register, arguments passed on the stack, small integer records passed by value and hidden result buffers.
+% 因此，编译器、verifier 和 JIT 支持第六个参数寄存器、栈上传递的参数、按值传递的小型整数记录和隐藏结果缓冲区。
+Entries keep the native stack layout, and callers of a function that takes records containing pointers or SSE values compile to eBPF and call its native body.
+% 入口保留原生栈布局，对于接收含指针记录或 SSE 值的函数，其调用者编译为 eBPF 并调用该函数的原生函数体。
+Compiled and native functions thus call one another directly through one calling convention.
+% 编译后函数与原生函数因此通过同一调用约定直接相互调用。
 
 \paragraph{Stack frames.}
 % 栈帧。
-The compiler preserves Linux frames beyond the 512-byte BPF budget through LLVM's configurable frame limit, up to the 32~KiB range of BPF stack offsets.
-% 编译器通过 LLVM 可配置的栈帧上限，保留超过 BPF 512 字节预算的 Linux 栈帧，最大达到 BPF 栈偏移的 32~KiB 范围。
-A kernel option sets verifier and JIT budgets for individual frames and the combined call stack, with 8~KiB as the default.
-% 内核选项为单个栈帧和合并调用栈设置 verifier 与 JIT 预算，默认值为 8~KiB。
-Large local variables keep their source layout on the native stack.
-% 大型局部变量按源码布局保留在原生栈上。
+Linux stack frames can exceed the eBPF stack limit, so the compiler, verifier and JIT accept larger frames within configurable budgets for each frame and for the combined call stack.
+% Linux 栈帧可能超过 eBPF 栈上限，因此编译器、verifier 和 JIT 在可配置的单帧预算和合并调用栈预算内接受更大的栈帧。
+With these budgets, large local variables keep their source layout on the native stack.
+% 在这些预算下，大型局部变量按源码布局保留在原生栈上。
 
 \paragraph{Inline assembly.}
 % 内联汇编。
 Linux relies on inline assembly for atomics, per-CPU access and control registers, so compilation preserves these instructions and their patch sites.
 % Linux 依赖内联汇编实现原子操作、per-CPU 访问和控制寄存器访问，因此编译保留这些指令及其补丁位置。
-Each inline \texttt{asm} statement enters the eBPF program as native x86 bytes with operands bound to the JIT's fixed register mapping.
-% 每条内联 \texttt{asm} 语句以原生 x86 字节进入 eBPF 程序，操作数绑定到 JIT 固定的寄存器映射。
-To give the verifier semantics for these bytes, each supported instruction has a single-instruction \emph{KOperation} describing its register, flag and memory effects.
-% 为向 verifier 提供这些字节的语义，每条受支持指令具有一个单指令 \emph{KOperation}，描述其对寄存器、标志位和内存的影响。
-The verifier matches decoded bytes, operands and exception recovery to this description, then advances its abstract state as for the described eBPF sequence.
-% verifier 将解码后的字节、操作数和异常恢复与该描述匹配，再按所描述的 eBPF 序列推进抽象状态。
-Functions whose inline assembly is fully described can verify, while the remaining functions run in the trusted tier.
-% 内联汇编全部得到描述的函数可以通过验证，其余函数在 trusted 层级运行。
-Functions from assembly source files retain native code, and coverage uses C function definitions as its denominator.
-% 汇编源文件中的函数保留原生代码，覆盖率以 C 函数定义为分母。
+Each inline assembly statement enters the eBPF program as its native x86 bytes, with operands bound to the JIT's fixed register mapping.
+% 每条内联汇编语句以原生 x86 字节进入 eBPF 程序，操作数绑定到 JIT 固定的寄存器映射。
+Each supported instruction has an \emph{effect description} of its register, flag and memory effects, which gives the verifier semantics for these bytes.
+% 每条受支持的指令具有一份\emph{效果描述}，说明其对寄存器、标志位和内存的影响，为 verifier 提供这些字节的语义。
+The verifier matches the decoded bytes, operands and exception recovery against this description and then advances its abstract state as for the eBPF sequence that the description gives.
+% verifier 将解码后的字节、操作数和异常恢复与该描述匹配，再按描述给出的 eBPF 序列推进抽象状态。
+Functions whose inline assembly is fully described can verify, and the other functions with inline assembly run in the trusted tier.
+% 内联汇编全部得到描述的函数可以通过验证，其他含内联汇编的函数在 trusted 层级运行。
 
 \paragraph{Indirect calls.}
 % 间接调用。
-Linux's hot paths dispatch through function-pointer fields, and preserving their ordinary path requires preserving this indirect dispatch.
-% Linux 的热路径通过函数指针字段分派，保留普通路径需要保留这种间接分派。
-To preserve open dispatch, the BPF backend emits \texttt{callx} and the JIT emits the native kernel's call sequence at that site.
-% 为保留开放分派，BPF 后端生成 \texttt{callx}，JIT 在该位置生成原生内核的调用序列。
-The verifier uses the field's BTF prototype to type the call at load time, and runtime dispatch supports native, linked and trusted targets.
-% verifier 在加载时利用字段的 BTF 原型为调用定型，运行时分派支持原生、已链接和 trusted 目标。
-The verified tier records the open target set as option C (\S\ref{sec:safety}).
-% verified 层级将开放目标集合记录为选项 C（\S\ref{sec:safety}）。
+Linux's hot paths dispatch through fields that hold function pointers, so compiled code keeps this indirect dispatch on ordinary paths.
+% Linux 的热路径通过保存函数指针的字段分派，因此编译后代码在普通路径上保留这种间接分派。
+Each indirect call keeps its open target set, which lets the call execute the native kernel's call sequence directly.
+% 每个间接调用保留其开放目标集合，使调用能够直接执行原生内核的调用序列。
+The verifier types each call at load time from the field's BTF prototype, and the call's target at run time is native, linked or trusted code.
+% verifier 在加载时依据字段的 BTF 原型为调用定型，调用在运行时的目标为原生、已链接或 trusted 代码。
+The verified tier records the open target set as the open call target assumption (\S\ref{sec:safety}).
+% verified 层级将开放目标集合记录为开放调用目标假设（\S\ref{sec:safety}）。
 
 \paragraph{Globals and per-CPU data.}
 % 全局变量与 per-CPU 数据。
-Versions access globals in place through typed pointers, preserving the native code's aliases, locks and list links.
-% 各版本通过带类型指针原地访问全局变量，保留原生代码的别名关系、锁和链表链接。
-Keeping one instance in kernel memory preserves those relationships across versions.
-% 在内核内存中保留同一个实例，使这些关系跨版本保持一致。
-Per-CPU accesses use an existing KOperation or the stock BPF per-CPU path, which the JIT inlines as the same \texttt{\%gs}-relative computation, and otherwise retain native bytes.
-% per-CPU 访问使用已有 KOperation，或使用由 JIT 内联为相同 \texttt{\%gs} 相对计算的标准 BPF per-CPU 路径，其余情况保留原生字节。
+Native code and versions share global variables through aliases, locks and list links, so versions access globals in place through typed pointers.
+% 原生代码与各版本通过别名关系、锁和链表链接共享全局变量，因此各版本通过带类型指针原地访问全局变量。
+One instance of each global in kernel memory thus keeps these relationships across versions.
+% 每个全局变量在内核内存中保持单一实例，因此这些关系跨版本保持一致。
+Constants whose addresses the source may copy go into private pools, each with a native copy of its data.
+% 地址可能被源码复制的常量进入私有池，每个常量附带其数据的原生副本。
+Per-CPU accesses use an effect description or the eBPF per-CPU path, which the JIT inlines as the native address computation.
+% per-CPU 访问使用效果描述或 eBPF per-CPU 路径，JIT 将后者内联为原生的地址计算。
+Other per-CPU accesses keep their native instruction bytes.
+% 其他 per-CPU 访问保留原生指令字节。
 
-\paragraph{Early boot and constants.}
-% 早期启动与常量。
-Early C executes before virtual mappings exist, so the packager records source-module position independence and the JIT emits RIP-relative address loads for those functions.
-% 早期 C 代码在虚拟映射建立前执行，因此打包器记录源模块的位置无关性，JIT 为这些函数生成 RIP 相对地址加载。
-Source constants with copyable addresses go into private pools with native copies of their data.
-% 地址可复制的源码常量进入私有池，并附带其数据的原生副本。
-Linking preserves the BPF object's bytes, keeping the verifier input identical to the shipped object.
-% 链接保留 BPF 对象的字节，使 verifier 的输入与交付对象保持一致。
+\paragraph{Early boot code.}
+% 早期启动代码。
+Early boot code runs before virtual mappings exist, so the build records which source modules are position independent and the JIT emits address loads relative to the instruction pointer for their functions.
+% 早期启动代码在虚拟映射建立之前运行，因此构建过程记录哪些源模块采用位置独立代码，JIT 为其中的函数生成相对指令指针的地址加载。
 
-\paragraph{Recorded outcomes.}
-% 结果记录。
-The native tier records the forms that keep native code.
-% native 层级记录保留原生代码的形式。
-Each configuration retains one native C body, with \RoneNative{} on the minimal configuration and \RfourNative{} on the isolation configuration.
-% 每种配置保留一个原生 C 函数体，最小配置为 \RoneNative{} 个，隔离配置为 \RfourNative{} 个。
+Compilation thus gives every C function of the configured kernel an eBPF program or its native body, each with a recorded tier.
+% 编译因此为配置后内核的每个 C 函数给出 eBPF 程序或其原生函数体，并为每个函数记录层级。

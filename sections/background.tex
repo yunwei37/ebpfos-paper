@@ -1,36 +1,29 @@
-\section{Background and Goals}
-% 背景与目标
+\section{Background}
+% 背景
 \label{sec:background}
 
-\paragraph{eBPF.}
-% eBPF。
-Linux loads eBPF bytecode through a verifier and a just-in-time compiler.
-% Linux 通过 verifier 和即时编译器加载 eBPF 字节码。
-The verifier follows control flow and abstract register and memory states to establish memory safety and termination, using the kernel's compact type information, BTF, to type accesses and calls~\cite{bpfverifier}.
-% verifier 跟踪控制流以及抽象的寄存器和内存状态，以建立内存安全性和终止性，并利用内核的紧凑类型信息 BTF 为访问和调用定型~\cite{bpfverifier}。
-The JIT translates the bytecode to machine code instruction by instruction, and links attach programs to hooks with atomic updates.
-% JIT 逐条将字节码转换为机器码，link 则将程序附着到钩子上，并支持原子更新。
-This machinery supports small programs alongside the kernel, with five argument registers and a 512-byte stack, and provides the starting point for compiling the kernel itself.
-% 这套机制支持与内核协同的小程序，提供五个参数寄存器和 512 字节的栈，也构成了编译内核自身的起点。
+\subsection{eBPF Loading and Verification}
+% eBPF 的加载与验证
+Linux loads eBPF bytecode through a verifier and a just-in-time (JIT) compiler.
+% Linux 通过 verifier 和即时（JIT）编译器加载 eBPF 字节码。
+The verifier follows control flow and abstract register and memory states to establish memory safety and termination, and it types accesses and calls with the BPF Type Format (BTF), the kernel's compact type information~\cite{bpfverifier}.
+% verifier 跟踪控制流以及抽象的寄存器和内存状态，以建立内存安全性和终止性，并利用内核的紧凑类型信息 BPF 类型格式（BTF）为访问和调用定型~\cite{bpfverifier}。
+The JIT translates the bytecode to machine code instruction by instruction, and BPF link objects attach programs to hooks and replace them atomically.
+% JIT 逐条将字节码转换为机器码，BPF link 对象则将程序附着到钩子上，并原子地替换程序。
+The machinery targets small programs that run alongside the kernel, with five argument registers and a stack of 512 bytes.
+% 这套机制面向与内核协同运行的小程序，提供五个参数寄存器和 512 字节的栈。
+\sys{} takes this machinery as the starting point for compiling the kernel itself (\S\ref{sec:compile}).
+% \sys{} 以这套机制为起点编译内核自身（\S\ref{sec:compile}）。
 
-\paragraph{Existing Linux mechanisms.}
-% Linux 的现有机制。
-Linux dispatches work through operations pointers such as \texttt{file->f\_op} and through static calls patched at boot, while Linux 7.1 system calls use a switch of direct calls (\S\ref{sec:scope}).
-% Linux 通过 \texttt{file->f\_op} 等操作指针和启动时修补的静态调用分派工作，而 Linux 7.1 的系统调用采用直接调用组成的 switch（\S\ref{sec:scope}）。
-Its build records patch sites for alternatives, jump labels and exception tables and produces BTF and ORC unwinding data.
-% 其构建过程为 alternatives、跳转标签和异常表记录补丁位置，并生成 BTF 和 ORC 栈展开数据。
-Livepatch stack checks and RCU grace periods determine when pre-existing users have left code so that it can be retired~\cite{livepatch,rcu}.
-% Livepatch 的栈检查和 RCU 宽限期用于确定先前用户何时离开代码，从而允许回收代码~\cite{livepatch,rcu}。
-\sys{} builds on these existing mechanisms.
-% \sys{} 建立在这些现有机制之上。
-
-\paragraph{Whole-system composition.}
-% 整个系统的组合。
-Our goal is to bring the component model's composability~\cite{wasmcm} to the operating system, allowing applications to select and replace file systems, drivers, policies and system calls while they run.
-% 我们的目标是将组件模型的可组合性~\cite{wasmcm} 引入操作系统，使应用能够在运行时选择并替换文件系统、驱动、策略和系统调用。
-This goal spans the whole kernel and calls for a mathematical account of replacement guarantees (\S\ref{sec:safety}), extending the granularity of change beyond the individual decisions exposed by hooks such as \texttt{sched\_ext}.
-% 这一目标覆盖整个内核，并要求以数学方式刻画替换的保证（\S\ref{sec:safety}），将变更粒度从 \texttt{sched\_ext} 等钩子暴露的单项决策扩展到整个系统。
-Workload-specific versions make this goal concrete through a BPF map ID allocator change that shortens an LLVM build by \AgentLlvmGain{} (\S\ref{sec:eval-usecases}) and upstream ext4 published to nginx's cgroup so each service keeps its selected file system (\S\ref{sec:eval-compose}).
-% 面向特定负载的版本使这一目标具体化，包括将 LLVM 编译缩短 \AgentLlvmGain{} 的 BPF map ID 分配器改动（\S\ref{sec:eval-usecases}），以及向 nginx 的 cgroup 发布上游 ext4，使各服务保持所选文件系统（\S\ref{sec:eval-compose}）。
-Per-application selection makes each implementation a version chosen by the application it serves.
-% 按应用选择使每种实现都成为由其所服务应用选定的版本。
+\subsection{Linux Dispatch, Patching and Retirement}
+% Linux 的分派、修补与回收
+Linux dispatches, patches and retires its own code through three existing mechanisms.
+% Linux 通过三类现有机制分派、修补和回收自身代码。
+For dispatch, Linux calls through operations tables such as \texttt{file->f\_op} and through static calls patched at boot, and Linux 7.1.8 system calls use a switch of direct calls (\S\ref{sec:scope}).
+% 在分派方面，Linux 通过 \texttt{file->f\_op} 等操作表和启动时修补的静态调用进行调用，Linux 7.1.8 的系统调用则采用由直接调用组成的 switch（\S\ref{sec:scope}）。
+For patching, the Linux build records patch sites for alternatives, which replace instructions at boot, for jump labels and for exception tables, and it produces BTF and ORC unwinding data.
+% 在修补方面，Linux 构建过程为在启动时替换指令的 alternatives、跳转标签和异常表记录补丁位置，并生成 BTF 和 ORC 栈展开数据。
+For retirement, livepatch stack checks and RCU grace periods determine when earlier users have left code, so that the kernel can retire it~\cite{livepatch,rcu}.
+% 在回收方面，livepatch 的栈检查和 RCU 宽限期确定先前用户何时离开代码，使内核可以回收该代码~\cite{livepatch,rcu}。
+\sys{} builds its dispatch, patching and retirement on these mechanisms.
+% \sys{} 的分派、修补与回收建立在这些机制之上。

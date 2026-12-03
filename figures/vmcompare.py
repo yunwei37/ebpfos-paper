@@ -1,4 +1,4 @@
-"""Scoped configuration in one guest compared with two Native guests."""
+"""Case study 1 figure: one eBPF OS guest against two Native guests (jobs 3426 and 3429); python3 figures/vmcompare.py writes figures/vmcompare.pdf."""
 from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
@@ -14,13 +14,13 @@ MEMORY = ([958.31, 934.71, 879.38], [2347.21, 2352.60])
 TPS = ([9087.54, 7419.38], [5852.50, 3922.43])
 
 plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "Times", "DejaVu Serif"],
-                     "font.size": 7, "axes.linewidth": 0.5, "pdf.fonttype": 42})
+                     "font.size": 8, "axes.linewidth": 0.5, "pdf.fonttype": 42})
 
 def panel(ax, data, ylabel, title, log=False):
     one, two = data
     xs1 = list(range(len(one)))
     xs2 = [len(one) + 0.6 + i for i in range(len(two))]
-    ax.bar(xs1, one, width=0.7, color=ONE, label="one scoped guest", zorder=2)
+    ax.bar(xs1, one, width=0.7, color=ONE, label="one guest, scoped publication", zorder=2)
     ax.bar(xs2, two, width=0.7, color=TWO, label="two Native guests", zorder=2)
     if log:
         ax.set_yscale("log")

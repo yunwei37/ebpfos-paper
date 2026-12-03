@@ -4,43 +4,38 @@
 
 \paragraph{Goals.}
 % 目标。
-The motivation in \S\ref{sec:background} yields four design goals addressed by the evaluation.
-% \S\ref{sec:background} 的动机导出四个设计目标，评估分别考察这些目标。
+\sys{} brings the composability of the WebAssembly component model~\cite{wasmcm} to the whole operating system, and the observations of \S\ref{sec:motivation} turn this aim into four design goals that the evaluation tests.
+% \sys{} 将 WebAssembly 组件模型的可组合性~\cite{wasmcm} 带到整个操作系统，\S\ref{sec:motivation} 的观察将这一目标细化为四个设计目标，并由评估逐一检验。
 \begin{itemize}
 \setlength{\itemsep}{0pt}
-\item \textbf{Components from source as written.} The compiler targets every C function of the configured kernel on the \sys{} platform (\S\ref{sec:impl}), grouping private members with their component and handling each Linux C form with a generic rule (RQ1).
-% \textbf{从原样源码形成组件。}编译器面向 \sys{} 平台上配置后内核的每个 C 函数（\S\ref{sec:impl}），将私有成员纳入所属组件，并以通用规则处理各类 Linux C 形式（RQ1）。
-\item \textbf{Replacement during execution.} The running kernel supports publication and rollback of component implementations while applications run (RQ2, RQ5).
-% \textbf{执行期间替换。}运行中的内核支持在应用运行时发布和回滚组件实现（RQ2、RQ5）。
-\item \textbf{Ordinary calls as compiled.} After version resolution, calls execute as compiled, with resolution, linked-function entry jumps and the per-task system-call table defining the composition path (RQ1).
-% \textbf{普通调用保持编译形式。}版本解析后，调用按编译结果执行，解析、链接函数的入口跳转和每任务系统调用表构成组合路径（RQ1）。
-\item \textbf{Scoped versions over objects in place.} Versions operate on shared objects with common layouts in one memory, with admission through the kernel's own verifier (RQ3, RQ4, RQ5).
-% \textbf{在原地对象上按作用域选择版本。}各版本在同一内存中操作布局一致的共享对象，并通过内核自身的 verifier 准入（RQ3、RQ4、RQ5）。
+\item \textbf{Components from source as written.} Because Linux applies each kernel change to the whole machine (\S\ref{sec:motivation}), the compiler should turn every C function of the configured kernel into a component, grouping private members with their component and handling each Linux C form with a generic rule (RQ1).
+% \textbf{从原样源码形成组件。}由于 Linux 将每次内核变更施加于整机（\S\ref{sec:motivation}），编译器应将配置后内核的每个 C 函数转化为组件，将私有成员纳入所属组件，并以通用规则处理每种 Linux C 形式（RQ1）。
+\item \textbf{Replacement during execution.} Because a kernel for one workload currently takes a guest restart or a new kernel (\S\ref{sec:motivation}), the running kernel should publish and roll back component versions while applications run (RQ2, RQ5).
+% \textbf{执行期间替换。}由于目前为单个负载提供内核需要重启客户机或更换内核（\S\ref{sec:motivation}），运行中的内核应在应用运行时发布和回滚组件版本（RQ2、RQ5）。
+\item \textbf{Ordinary calls as compiled.} Because the selected code runs on the request paths of the applications in \S\ref{sec:motivation}, ordinary calls should execute as the compiled direct calls after version selection (RQ1).
+% \textbf{普通调用保持编译形式。}由于选定代码运行在 \S\ref{sec:motivation} 中各应用的请求路径上，版本选择之后，普通调用应按编译出的直接调用执行（RQ1）。
+\item \textbf{Scoped versions over objects in place.} Because applications on one machine gain from different kernel code over the same inodes, sockets and tasks (\S\ref{sec:motivation}), versions should operate on shared objects with common layouts in one memory and enter through the kernel's own verifier (RQ3, RQ4, RQ5).
+% \textbf{在原地对象上按作用域选择版本。}由于同一机器上的应用在相同的 inode、socket 和任务上受益于不同的内核代码（\S\ref{sec:motivation}），各版本应在同一内存中操作布局一致的共享对象，并经由内核自身的 verifier 准入（RQ3、RQ4、RQ5）。
 \end{itemize}
 
-\paragraph{Terms.}
-% 术语。
-A \emph{component} groups functions for replacement together, and a \emph{version} supplies one implementation of that group.
-% \emph{组件}将函数组织为一同替换的组，\emph{版本}提供该组的一种实现。
-A \emph{scope} selects versions for a machine, cgroup, process tree, container, object or request, and a \emph{version configuration} specifies one version per component.
-% \emph{作用域}为整机、cgroup、进程树、容器、对象或请求选择版本，\emph{版本配置}为每个组件指定一个版本。
-A \emph{binding point} is a location at which a rule selects a version, a \emph{kernel view} maps a scope's selected code, and a \emph{tier} records a function's compilation and verification outcome.
-% \emph{绑定点}是规则选择版本的位置，\emph{内核视图}映射某个作用域选定的代码，\emph{层级}记录函数的编译与验证结果。
-
-\paragraph{Build time and run time.}
-% 构建阶段与运行阶段。
-\sys{} separates compilation of the initial kernel from publication into the running system (Figures~\ref{fig:pipeline} and~\ref{fig:runtime}).
-% \sys{} 将初始内核的编译与向运行中系统的发布分开（图~\ref{fig:pipeline} 和~\ref{fig:runtime}）。
+\paragraph{Overview.}
+% 概览。
+\sys{} compiles the initial kernel at build time and publishes new versions into the running system (Figures~\ref{fig:pipeline} and~\ref{fig:runtime}).
+% \sys{} 在构建阶段编译初始内核，在运行阶段向运行中的系统发布新版本（图~\ref{fig:pipeline} 和~\ref{fig:runtime}）。
 At build time, the compiler converts configured Linux C functions to eBPF, the kernel's verifier and JIT process each program, and the resulting machine code replaces native bodies in the boot image (\S\ref{sec:compile}, \S\ref{sec:aot}).
 % 在构建阶段，编译器将配置后的 Linux C 函数转换为 eBPF，内核的 verifier 和 JIT 处理各个程序，生成的机器码在启动镜像中替换原生函数体（\S\ref{sec:compile}、\S\ref{sec:aot}）。
-At run time, a publisher loads a component version as programs for the same verifier and links them to selected functions for a scope (\S\ref{sec:scope}).
-% 在运行阶段，发布者将组件版本作为程序交给同一个 verifier 加载，并为某个作用域将程序链接到选定函数（\S\ref{sec:scope}）。
-An operation such as a system call pins its configuration at its outermost binding point, where a rule uses context such as the cgroup to choose versions that inner calls and deferred work inherit.
-% 系统调用等操作在最外层绑定点固定配置，规则在此依据 cgroup 等上下文选择版本，内部调用和延后工作继承这一选择。
-The scope's kernel view or the object's operations table caches this choice until the rule's generation number, its epoch, advances.
-% 作用域的内核视图或对象的操作表缓存这一选择，直到规则的代号，即 epoch，推进。
-Versions share the kernel's objects in one memory, and closing the link restores the previous bodies (\S\ref{sec:safety}).
-% 各版本在同一内存中共享内核对象，关闭 link 即恢复先前的函数体（\S\ref{sec:safety}）。
+At run time, a publisher loads a new \emph{version} of a \emph{component}, a group of functions replaced together, through the same verifier (\S\ref{sec:scope}).
+% 在运行阶段，发布者通过同一个 verifier 加载\emph{组件}的新\emph{版本}，组件即一同替换的一组函数（\S\ref{sec:scope}）。
+The publisher then links the version to its functions for a \emph{scope}, which is a cgroup, process tree, container or request.
+% 随后，发布者为某个\emph{作用域}将该版本链接到相应函数，作用域可以是 cgroup、进程树、容器或请求。
+An operation such as a system call selects its \emph{version configuration}, one version per component, at its outermost \emph{binding point}, a function entry or operations table field where versions are chosen.
+% 系统调用等操作在其最外层\emph{绑定点}选择\emph{版本配置}，即每个组件一个版本，绑定点是选择版本的函数入口或操作表字段。
+At that point, a \emph{binding rule}, a verified eBPF program, uses context such as the cgroup to choose the versions that inner calls and deferred work inherit.
+% 在该绑定点，\emph{绑定规则}，即一个经过验证的 eBPF 程序，依据 cgroup 等上下文选择版本，内部调用和延后工作继承这些版本。
+This choice stays cached in the scope's \emph{kernel view}, a mapping of its selected code, or in the object's operations table until the rule's generation number, its epoch, advances.
+% 这一选择缓存在作用域的\emph{内核视图}（即映射其选定代码的内核映射）或对象的操作表中，直到规则的世代编号 epoch 推进。
+Versions share the kernel's objects in one memory, and rollback restores the previous bodies (\S\ref{sec:safety}).
+% 各版本在同一内存中共享内核对象，回滚则恢复先前的函数体（\S\ref{sec:safety}）。
 
 \begin{figure}[t]
 \centering
@@ -51,8 +46,8 @@ Versions share the kernel's objects in one memory, and closing the link restores
   arr/.style={-{Latex[length=1.5mm]}}]
 \node[box] (pub) {component\\publisher};
 \node[box,right=of pub] (ver) {new version\\verifier + JIT};
-\node[box,right=of ver] (lnk) {replacement link\\publish, roll back};
-\node[box,below=of pub] (op) {system call, ops\\call or interrupt};
+\node[box,right=of ver] (lnk) {version publication\\publish, roll back};
+\node[box,below=of pub] (op) {system call, table\\call or interrupt};
 \node[box,right=of op] (res) {resolver runs\\the binding rule};
 \node[box,right=of res] (view) {kernel view or\\operations table};
 \node[wide,below=3mm of res] (obj) {shared inode, socket and task objects in one memory\\deferred work inherits the operation's versions};
@@ -61,8 +56,8 @@ Versions share the kernel's objects in one memory, and closing the link restores
 \draw[arr] (view.south) -- (view.south |- obj.north);
 \draw[arr] (op.south) -- (op.south |- obj.north);
 \end{tikzpicture}
-\caption{At run time, the image's verifier checks a new version before it is linked for a scope.
-% 图注：在运行阶段，镜像的 verifier 检查新版本，随后将其链接到作用域。
+\caption{At run time, the image's verifier checks each new version, and the publisher links it for a scope.
+% 图注：在运行阶段，镜像的 verifier 检查每个新版本，发布者随后将其链接到作用域。
 Each operation resolves versions at its outermost binding point, and the selected versions use shared kernel objects.}
 % 每个操作在最外层绑定点解析版本，选定版本使用共享内核对象。
 \label{fig:runtime}
@@ -70,22 +65,20 @@ Each operation resolves versions at its outermost binding point, and the selecte
 
 \paragraph{Tiers.}
 % 层级。
-The image records a tier for each function according to the compilation and verification outcome.
-% 镜像根据编译与验证结果，为每个函数记录层级。
-\tier{Verified} programs pass the verifier under their recorded contracts and scope options, which define the verifier safety claim (\S\ref{sec:safety}).
-% \tier{Verified} 程序在记录的契约和作用域选项下通过 verifier，这些条件界定了 verifier 的安全性结论（\S\ref{sec:safety}）。
-\tier{Trusted} programs compile and run through the verifier's rewriting and fixups, with their source, compiler and stack sizes under administrator trust as for a native kernel module.
-% \tier{Trusted} 程序经 verifier 的改写和修正后编译运行，其源码、编译器和栈大小与原生内核模块一样由管理员信任。
+Scopes can require verified code, so the image records a \emph{tier} for each function from its compilation and verification outcome.
+% 作用域可以要求 verified 代码，因此镜像根据编译与验证结果为每个函数记录\emph{层级}。
+\tier{Verified} programs pass the verifier under the recorded assumptions of \S\ref{sec:safety}, which define the verifier's safety claim.
+% \tier{Verified} 程序在 \S\ref{sec:safety} 记录的假设下通过 verifier，这些假设界定了 verifier 的安全性结论。
+\tier{Trusted} programs compile and run through the verifier's rewriting and fixups, and the administrator trusts their source, compiler and stack sizes as for a native kernel module.
+% \tier{Trusted} 程序经 verifier 的改写和修正后编译运行，管理员像对待原生内核模块一样信任其源码、编译器和栈大小。
 \tier{Native} functions keep their original machine code, with the reason recorded for each function.
 % \tier{Native} 函数保留原始机器码，并为每个函数记录原因。
 
 \paragraph{Threat model.}
 % 威胁模型。
-Admission checks components supplied by privileged, cooperative authors for implementation bugs.
-% 准入检查具有特权且愿意配合的作者所提供组件中的实现缺陷。
-The verifier establishes memory safety for verified programs.
-% verifier 为 verified 程序确立内存安全。
-Scopes select versions, and the guarantees in \S\ref{sec:safety} define their separation.
-% 作用域负责选择版本，其隔离关系由 \S\ref{sec:safety} 的保证界定。
-As for a native kernel and its modules, the trusted computing base comprises the compiler, the JIT, trusted-tier programs and native code.
-% 与原生内核及其模块相同，可信计算基包括编译器、JIT、trusted 层级程序和原生代码。
+The threat model covers bugs from a privileged, cooperative component author.
+% 威胁模型针对具有特权、愿意配合的组件作者所引入的缺陷。
+Against such bugs, the verifier establishes memory safety for verified programs, and the guarantees of \S\ref{sec:safety} separate scopes from one another.
+% 针对这类缺陷，verifier 为 verified 程序确立内存安全，\S\ref{sec:safety} 的保证使各作用域彼此隔离。
+The trusted computing base comprises the compiler, the JIT, programs in the trusted tier and native code, as for a native kernel and its modules.
+% 可信计算基包括编译器、JIT、trusted 层级中的程序和原生代码，与原生内核及其模块相同。

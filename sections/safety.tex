@@ -1,83 +1,77 @@
-\section{Safety and Formal Correspondence}
-% 安全性与形式对应关系
+\subsection{Guarantees and Formal Model}
+% 保证与形式模型
 \label{sec:safety}
+
+Versions run in the kernel's address space and share its objects, so \sys{} states its guarantees at two levels.
+% 各版本在内核地址空间中运行并共享其对象，因此 \sys{} 在两个层面上给出保证。
+The verifier establishes memory safety and termination for each verified program, and a mechanized model establishes four guarantees for concurrent operations across versions.
+% verifier 为每个 verified 程序确立内存安全与终止性，机械化模型为跨版本的并发操作确立四条保证。
 
 \paragraph{Verifier guarantees.}
 % verifier 保证。
-\sys{} extends the upstream verifier and JIT for a sixth argument register, stack-passed and by-value arguments, larger frames and relocatable output (\S\ref{sec:compile}, \S\ref{sec:aot}).
-% \sys{} 扩展上游 verifier 和 JIT，以支持第六个参数寄存器、栈传参、按值参数、更大的栈帧及可重定位输出（\S\ref{sec:compile}、\S\ref{sec:aot}）。
-It also adds semantics for single-instruction kernel operations and exposes options A--F, with per-function assumption notes in verifier logs.
-% 系统还增加单指令内核操作的语义，并提供选项 A--F，verifier 日志记录逐函数假设注记。
-For each supported native instruction, the verifier matches decoded bytes, operands and exception recovery against a fixed effect description (\S\ref{sec:compile}).
-% 对于每条受支持的原生指令，verifier 将解码字节、操作数和异常恢复与固定的效果描述匹配（\S\ref{sec:compile}）。
-A verified definition carries the upstream verifier's memory-safety and termination guarantees under its recorded assumptions, with admission decided statically and execution following the compiled code.
+A verified definition carries the upstream verifier's guarantees of memory safety and termination under its recorded assumptions, with admission decided statically and execution following the compiled code.
 % verified 定义在记录的假设下获得上游 verifier 的内存安全与终止性保证，准入由静态分析决定，执行遵循编译后代码。
+The extensions of \S\ref{sec:compile} and \S\ref{sec:aot} bring the native calling convention, larger frames, effect descriptions and relocatable output into the same verifier and JIT.
+% \S\ref{sec:compile} 和 \S\ref{sec:aot} 中的扩展将原生调用约定、更大的栈帧、效果描述和可重定位输出纳入同一 verifier 和 JIT。
+Six recorded assumptions define the meaning of the verified tier, and each function's verifier log records the assumptions that its proof uses.
+% 六项记录的假设界定 verified 层级的含义，每个函数的 verifier 日志记录其证明所用的假设。
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item \emph{Native pointer reads.} Reads through pointers with kernel types use plain loads as in the native build.
+% \emph{原生指针读取。}通过具有内核类型的指针进行的读取使用与原生构建相同的普通加载。
+\item \emph{Source pointer invariants.} Direct dereferences in the source trust the source's pointer invariant.
+% \emph{源码指针不变式。}源码中的直接解引用信任源码的指针不变式。
+\item \emph{Open call targets.} Indirect calls keep their original open target set as a proof assumption.
+% \emph{开放调用目标。}间接调用保留原有的开放目标集合，并将其作为证明假设。
+\item \emph{Typed per-CPU access.} Per-CPU accesses carry types, with CPU identity and preemption state following the source.
+% \emph{带类型的 per-CPU 访问。}per-CPU 访问具有类型，CPU 身份和抢占状态遵循源码。
+\item \emph{Protocol loop bounds.} Loops bounded by a kernel protocol, including lock retries, sequence retries and list walks, take their bound from that protocol.
+% \emph{协议循环界限。}由内核协议约束的循环，包括锁重试、序列重试和链表遍历，从该协议获得界限。
+\item \emph{Type write authority.} Write authority extends from the fields that the source writes to all fields of the written types.
+% \emph{类型写权限。}写权限从源码写入的字段扩展到所写类型的全部字段。
+\end{itemize}
+Lifetimes follow the source's locking and reference counting discipline, which compilation preserves and the verifier's proofs assume.
+% 生命周期遵循源码的加锁和引用计数规则，编译保持这些规则，verifier 的证明以其为前提。
 
-The recorded assumptions delimit the meaning of the verified tier through six options.
-% 记录的假设通过六个选项界定 verified 层级的含义。
-\begin{list}{}{\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}\setlength{\topsep}{1pt}\setlength{\leftmargin}{1.2em}\setlength{\labelwidth}{1em}\setlength{\labelsep}{0.2em}}
-\item[(A)] Reads through kernel-typed pointers use plain loads as in the native build.
-% 通过内核类型指针的读取使用与原生构建相同的普通加载。
-\item[(B)] Direct source dereferences trust the source's pointer invariant.
-% 源码中的直接解引用信任源码的指针不变式。
-\item[(C)] Indirect calls retain their original open target set as a proof assumption.
-% 间接调用保留原有的开放目标集合，并将其作为证明假设。
-\item[(D)] Per-CPU accesses carry types, with CPU identity and preemption state following the source.
-% per-CPU 访问具有类型，CPU 身份和抢占状态遵循源码。
-\item[(E)] Protocol-bounded loops, including lock retries, sequence retries and list walks, rely on the kernel protocol for their bound.
-% 由协议约束的循环，包括锁重试、序列重试和链表遍历，依赖内核协议提供界限。
-\item[(F)] Write authority extends from written fields to the fields of written types.
-% 写权限从源码写入的字段扩展到源码写入类型的字段。
-\end{list}
-Verbose logs sample every tenth verified function of the isolation and file-system configurations, covering 2,089 and 1,985 functions.
-% 详细日志对隔离配置和文件系统配置中每十个 verified 函数取一个，分别覆盖 2,089 和 1,985 个函数。
-The logs name A for 306 and 322, B for 829 and 767, C and D for 1,529 and 1,444 each and E for 247 and 215, with 370 in each carrying an empty A--E annotation set.
-% 日志中，记录 A 的为 306 和 322 个，B 为 829 和 767 个，C 和 D 各为 1,529 和 1,444 个，E 为 247 和 215 个，两者各有 370 个函数的 A--E 注记集合为空。
-Lifetimes follow the source's locking and reference-count discipline, which compilation preserves and the proofs assume.
-% 生命周期遵循源码的加锁和引用计数规则，编译保持这些规则，证明以其为前提。
-
-\paragraph{Tiers at load time.}
-% 加载时的层级。
-Every image definition uses the trusted load path, while separate verifier outcomes assign its tier and determine eligibility for scopes requiring verified code.
-% 镜像中的每个定义均使用 trusted 加载路径，独立的 verifier 结果为其分配层级，并决定其能否进入要求 verified 代码的作用域。
-
-\paragraph{Changed versions.}
-% 变更版本。
-New component versions face the image verifier's rules for its own definitions.
-% 新组件版本接受与镜像自身定义相同的 verifier 规则。
-A standalone checker additionally reads the component package and image bindings to report \LoaderObligations{} composition and lifecycle obligations covering dependencies, shared effects and invariants, type layouts, tier policy, operation-boundary publication, retirement, provider order, rollback and entry availability, and it reads four sets of real versions including whole upstream ext4 and virtio-net.
-% 独立检查器还读取组件包和镜像绑定，报告 \LoaderObligations{} 类组合与生命周期义务，涵盖依赖、共享效果与不变式、类型布局、层级策略、操作边界发布、退役、提供者顺序、回滚和入口可用性；它读取了包括完整上游 ext4 和 virtio-net 在内的四组真实版本。
+\paragraph{New versions.}
+% 新版本。
+New component versions pass the same verifier rules as the image's own definitions.
+% 新组件版本通过与镜像自身定义相同的 verifier 规则。
+An obligation checker reads the component package and the image's bindings and reports \LoaderObligations{} composition and lifecycle obligations for each version.
+% 义务检查器读取组件包和镜像绑定，为每个版本报告 \LoaderObligations{} 项组合与生命周期义务。
+The obligations cover dependencies, shared effects and invariants, type layouts, tier policy, publication at operation boundaries, retirement, the order of the programs that provide an entry, rollback and entry availability.
+% 这些义务涵盖依赖、共享效果与不变式、类型布局、层级策略、操作边界处的发布、退役、提供入口的程序的顺序、回滚和入口可用性。
 
 \paragraph{Concurrent switching model.}
 % 并发切换模型。
-Shared memory and concurrency require guarantees grounded in the behavior of operations, since versions share one address space and runtime and access memory directly.
-% 共享内存与并发要求以操作行为为基础建立保证，因为各版本共享同一地址空间和运行环境，并直接访问内存。
-Our Lean~4 model~\cite{lean4} represents components, versions, binding rules, invertible link transactions, logical operations and deferred work, and interleaving threads that migrate between CPUs.
-% 我们的 Lean~4 模型~\cite{lean4} 表示组件、版本、绑定规则、可逆 link 事务、逻辑操作和延后工作，以及在 CPU 之间迁移并交错执行的线程。
-Loads and stores follow x86-TSO memory with per-CPU store buffers~\cite{x86tso}.
-% 加载和存储遵循具有每 CPU 存储缓冲区的 x86-TSO 内存模型~\cite{x86tso}。
-The development contains 164 files, about 30K lines and 1,704 theorems and lemmas, using Lean's core library alone with zero \texttt{sorry} declarations or project axioms.
-% 该形式化开发包含 164 个文件、约 30K 行以及 1,704 条定理和引理，仅使用 Lean 核心库，\texttt{sorry} 声明与项目公理的数量均为零。
-Table~\ref{tab:formal} maps the four guarantees of \S\ref{sec:intro} to theorems on this concurrent model and their implementing code.
-% 表~\ref{tab:formal} 将 \S\ref{sec:intro} 的四条保证映射到该并发模型上的定理及其实现代码。
-Theorems name the well-formed initial state, a rule linked to its dispatched bindings and the concurrent history as premises, adding each version's private and declared shared footprint for scope guarantees.
-% 定理将良构初始状态、与分派绑定相连接的规则以及并发历史列为前提，作用域保证还要求各版本的私有及声明共享访问范围。
+Versions share one address space and access memory directly, so the guarantees for concurrent execution rest on the behavior of operations.
+% 各版本共享同一地址空间并直接访问内存，因此并发执行下的保证建立在操作行为之上。
+Our Lean~4 model~\cite{lean4} represents components, versions, binding rules, invertible link transactions, logical operations, deferred work and interleaving threads that migrate between CPUs.
+% 我们的 Lean~4 模型~\cite{lean4} 表示组件、版本、绑定规则、可逆 link 事务、逻辑操作、延后工作，以及在 CPU 之间迁移并交错执行的线程。
+Loads and stores follow x86-TSO memory with a store buffer for each CPU~\cite{x86tso}.
+% 加载和存储遵循每个 CPU 具有存储缓冲区的 x86-TSO 内存模型~\cite{x86tso}。
+Table~\ref{tab:formal} maps the four guarantees of \S\ref{sec:intro} to theorems on this concurrent model and to the mechanisms that implement them.
+% 表~\ref{tab:formal} 将 \S\ref{sec:intro} 的四条保证映射到该并发模型上的定理以及实现这些保证的机制。
+Every theorem takes a well-formed initial state, a rule linked to its dispatched bindings and the concurrent history as premises.
+% 每条定理以良构初始状态、与其分派绑定相链接的规则以及并发历史为前提。
+The scope guarantees also take each version's \emph{footprint}, the private and declared shared memory that the version accesses.
+% 作用域保证还以每个版本的\emph{访问范围}为前提，即该版本访问的私有内存和声明共享内存。
 
 \begin{table}[t]
 \centering
 \footnotesize
-\begin{tabular}{@{}p{28mm}p{50mm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{27mm}>{\raggedright\arraybackslash}p{52mm}@{}}
 \toprule
-Guarantee and theorem & Implementation and additional premises\\
+Guarantee & Implementing mechanism and added premises\\
 \midrule
-One configuration per operation (\texttt{claim\_1\_}\allowbreak\texttt{configuration}) & \texttt{kernel\_rule.c} and \texttt{rule\_tasks.c} resolve at the outermost binding point, and inner calls and queued work inherit the decision.\\
-Each scope as its own system (\texttt{claim\_2\_}\allowbreak\texttt{scope\_system}) & Rule selection over directly shared kernel memory with each version's footprint.\\
-Other scopes only through declared data (\texttt{claim\_3\_}\allowbreak\texttt{shared\_only}) & Rule operations and direct loads and stores with each version's footprint.\\
-Atomic publication and rollback (\texttt{claim\_4\_}\allowbreak\texttt{atomic\_rollback}) & \texttt{text-poke-epoch.c} publication and \texttt{component\_version.c} update and return with disjoint journals, the saved inverse and retained providers.\\
+One version configuration per operation & The resolver at the outermost binding point, with inner calls and queued work inheriting its choice\\
+Each scope as its own system & Binding rules over directly shared kernel memory, with each version's footprint\\
+Other scopes reached through declared shared data & Rule operations and direct loads and stores, with each version's footprint\\
+Atomic publication and rollback & Publication transactions and component version updates, with disjoint journals, the saved inverse transaction and the retained programs that provide each entry\\
 \bottomrule
 \end{tabular}
 \caption{The four guarantees correspond to theorems on one concurrent model with TSO memory, migrating threads and deferred work.
-% 图注：四条保证对应于同一并发模型上的定理，该模型包含 TSO 内存、迁移线程和延后工作。
+% 表注：四条保证对应于同一并发模型上的定理，该模型包含 TSO 内存、迁移线程和延后工作。
 Their common premises are a well-formed initial state, a linked rule and the concurrent history.}
 % 共同前提为良构初始状态、已链接规则和并发历史。
 \label{tab:formal}
@@ -85,11 +79,11 @@ Their common premises are a well-formed initial state, a linked rule and the con
 
 \paragraph{Model premises.}
 % 模型前提。
-The code correspondence in Table~\ref{tab:formal} rests on three classes of premises.
-% 表~\ref{tab:formal} 中的代码对应关系建立在三类前提之上。
-The trusted base comprises a correct stock verifier, JIT and compiler, hardware implementing x86-TSO and instruction synchronization, and native components honoring context-switch, locking and RCU contracts.
-% 可信基础包括正确的标准 verifier、JIT 和编译器，实现 x86-TSO 与指令同步的硬件，以及遵守上下文切换、加锁和 RCU 契约的原生组件。
-Each version supplies a footprint of private and declared shared memory, taken from source for image definitions, stated as contracts for trusted and native components, and reported by the obligation checker for changed versions.
-% 每个版本提供私有及声明共享内存的访问范围；镜像定义取自源码，trusted 与 native 组件以契约声明，变更版本则由义务检查器报告。
-Rollback restores code and bindings, and completed I/O remains in effect.
-% 回滚恢复代码和绑定，已完成的 I/O 保持有效。
+The correspondence between theorems and code rests on two classes of premises.
+% 定理与代码的对应关系建立在两类前提之上。
+The first is the trusted computing base, which comprises a correct upstream verifier, JIT and compiler, hardware that implements x86-TSO and instruction synchronization, and native components that follow the context switch, locking and RCU contracts.
+% 第一类是可信计算基，包括正确的上游 verifier、JIT 和编译器，实现 x86-TSO 与指令同步的硬件，以及遵守上下文切换、加锁和 RCU 契约的原生组件。
+The second is each version's footprint, which comes from the source for image definitions, from stated contracts for trusted and native components, and from the obligation checker for new versions.
+% 第二类是每个版本的访问范围，镜像定义的访问范围取自源码，trusted 与 native 组件的访问范围来自声明的契约，新版本的访问范围由义务检查器报告。
+Rollback restores the previous code and bindings for every later operation.
+% 回滚为此后的每个操作恢复先前的代码和绑定。

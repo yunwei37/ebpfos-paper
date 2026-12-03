@@ -3,11 +3,11 @@
 \label{sec:conclusion}
 Compiling a monolithic kernel's own source can make the operating system dynamically composable.
 % 编译整体内核自身的源码，可以使操作系统具备动态可组合性。
-\sys{} boots Linux with \RfourRunning{} of \RfourDefinitions{} C functions running as eBPF and demonstrates scoped replacement of whole upstream file-system and driver components while applications continue to run.
-% \sys{} 启动的 Linux 中，\RfourDefinitions{} 个 C 函数中有 \RfourRunning{} 个以 eBPF 运行，并展示了应用持续运行期间按作用域替换完整上游文件系统和驱动组件。
+\sys{} boots Linux with all C functions but one running as eBPF and demonstrates scoped replacement of whole upstream file-system and driver components while applications continue to run.
+% \sys{} 启动的 Linux 中，除一个之外的全部 C 函数以 eBPF 运行，并展示了应用持续运行期间按作用域替换完整上游文件系统和驱动组件。
 A Lean model proves four guarantees under component contracts, providing a mathematical basis for versions to coexist over shared kernel objects.
 % Lean 模型在组件契约下证明四条保证，为多个版本在共享内核对象上共存提供数学基础。
 These mechanisms open a path for Linux to become the bootloader of a kernel rebuilt from scratch.
 % 这些机制开辟了一条路径，使 Linux 有望成为从零重建的内核的启动加载器。
-The path is component-by-component replacement across file systems, drivers, policies and system calls as applications run and the kernel evolves toward their needs.
-% 这一路径是在应用持续运行时，逐个替换文件系统、驱动、策略和系统调用中的组件，使内核向应用所需的形态演进。
+Along that path, new file systems, drivers, policies and system calls would replace components as applications run and the kernel evolves toward their needs.
+% 沿着这一路径，全新的文件系统、驱动、策略和系统调用有望在应用持续运行时逐个替换组件，使内核向应用所需的形态演进。

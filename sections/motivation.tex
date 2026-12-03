@@ -1,0 +1,38 @@
+\section{Motivation}
+% 动机
+\label{sec:motivation}
+
+\paragraph{Applications gain from different kernel code.}
+% 应用受益于不同的内核代码。
+Applications that share one machine run best on different versions of the same kernel code.
+% 共享同一台机器的应用，在同一内核代码的不同版本上运行得最好。
+With one service per boot, a wakeup version that queues remote tasks directly raises PostgreSQL throughput by 15.6\%, a version that keeps synchronously woken tasks near their wakers raises Redis SET and GET throughput by 478\% and 91.3\%, and a version that keeps the previous CPU when another task shares the waker's CPU raises nginx throughput by 37.4\% (\S\ref{sec:eval-usecases}).
+% 每次启动测量一个服务时，直接将远程任务入队的唤醒版本使 PostgreSQL 吞吐提高 15.6\%，使同步唤醒的任务靠近唤醒者的版本使 Redis SET 和 GET 吞吐分别提高 478\% 和 91.3\%，在另一任务与唤醒者共享 CPU 时保留先前 CPU 的版本使 nginx 吞吐提高 37.4\%（\S\ref{sec:eval-usecases}）。
+Upstream ext4 suits nginx, which records 18,821 HTTP requests per second against 18,543 under the original ext4, and the original ext4 suits Redis, whose SET requests reach 4,370 per second against 3,706 under upstream ext4 (\S\ref{sec:eval-compose}).
+% 上游 ext4 适合 nginx，其 HTTP 请求为每秒 18,821 个，原始 ext4 下为 18,543 个，而原始 ext4 适合 Redis，其 SET 请求为每秒 4,370 个，上游 ext4 下为 3,706 个（\S\ref{sec:eval-compose}）。
+A BPF map ID allocator change likewise shortens an LLVM build by \AgentLlvmGain{} (\S\ref{sec:eval-usecases}).
+% 同样，BPF map ID 分配器的一处改动使 LLVM 编译缩短 \AgentLlvmGain{}（\S\ref{sec:eval-usecases}）。
+Each implementation therefore suits part of the applications that share it.
+% 因此，每种实现各自适合共享它的部分应用。
+
+\paragraph{Linux applies each change to the whole machine.}
+% Linux 将每次变更施加于整机。
+Linux delivers each kernel implementation to every application on the machine.
+% Linux 将每种内核实现交付给机器上的所有应用。
+File systems and drivers built into the image stay resident, module removal first unmounts its file systems or detaches its device, and livepatch replaces individual functions for the whole machine~\cite{livepatch}.
+% 内置于镜像的文件系统和驱动常驻内存，卸载模块要先卸下其文件系统或断开其设备，livepatch 则为整机替换单个函数~\cite{livepatch}。
+Settings follow the same pattern, as \texttt{init\_on\_free} zeroes freed objects for the whole machine from boot, \texttt{mmap\_min\_addr} is a sysctl for the whole machine, and PREEMPT\_RT is chosen when the whole kernel is built~\cite{preemptrt}.
+% 各类设置也遵循同样的方式，\texttt{init\_on\_free} 从启动起为整机清零释放对象，\texttt{mmap\_min\_addr} 是整机的 sysctl，PREEMPT\_RT 则在构建整个内核时选定~\cite{preemptrt}。
+Applications therefore receive another version of a whole file system, driver or scheduling class, or an upstream repair such as an EEVDF fix, as a new kernel for every service (\S\ref{sec:eval-replace}).
+% 因此，应用以为所有服务更换内核的方式，获得整个文件系统、驱动或调度类的另一版本，或 EEVDF 修复等上游修复（\S\ref{sec:eval-replace}）。
+
+\paragraph{Kernels for single workloads run in separate guests.}
+% 单个负载的专属内核运行在独立客户机中。
+A workload with a kernel of its own runs on a sandbox kernel such as gVisor or in a virtual machine with its own kernel~\cite{gvisor,firecracker}.
+% 拥有专属内核的负载，运行在 gVisor 等沙箱内核上，或运行在带有自身内核的虚拟机中~\cite{gvisor,firecracker}。
+Under gVisor, nginx reaches 7.3\% of the native build's throughput, and a guest of its own for PostgreSQL changes zeroing of freed objects through a guest restart of 71.3 and 171\,s (\S\ref{sec:eval-compose}).
+% 在 gVisor 下，nginx 的吞吐为原生构建的 7.3\%，而 PostgreSQL 独占客户机时，改变释放对象清零设置需要重启客户机，用时 71.3 和 171\,s（\S\ref{sec:eval-compose}）。
+A kernel for one workload thus takes a separate guest or sandbox with its own boot.
+% 因此，为单个负载提供内核需要独立的客户机或沙箱及其自身的启动过程。
+These observations motivate the design of \sys{} (\S\ref{sec:overview}).
+% 这些观察引出了 \sys{} 的设计（\S\ref{sec:overview}）。

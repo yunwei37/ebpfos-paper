@@ -1,20 +1,20 @@
 \begin{abstract}
 Software services evolve through components that can be composed and replaced during execution.
 % 软件服务通过可在执行期间组合与替换的组件持续演进。
-Their kernel binds file systems, drivers, policies and system calls into a machine-wide implementation, making kernel evolution a choice of implementation for each application.
-% 支撑这些服务的内核将文件系统、驱动、策略和系统调用绑定为整机共用的实现，使内核演化成为为每个应用选择实现的问题。
-Existing approaches place the boundary of change at declared extension interfaces, component services or instance updates.
-% 现有方法将变更边界设在声明的扩展接口、组件服务或实例更新处。
-We observe that compiling the kernel's own source to eBPF makes the kernel itself the surface for composition over shared kernel objects, opening a path for Linux to become the bootloader of a kernel rebuilt component by component beneath running applications.
-% 我们观察到，将内核自身的源码编译为 eBPF，可以使内核本身成为共享内核对象上的组合对象，开辟一条使 Linux 成为启动加载器的路径，从而在应用持续运行时逐个组件地重建其下的内核。
+Their kernel binds file systems, drivers, policies and system calls into a machine-wide implementation, updated through live patches or extended at declared hooks.
+% 支撑这些服务的内核将文件系统、驱动、策略和系统调用绑定为整机共用的实现，通过热补丁更新，或在声明的钩子处扩展。
+We observe that compiling the kernel's own source to eBPF makes the kernel itself the surface for composition, with versions selected for applications over shared kernel objects.
+% 我们观察到，将内核自身的源码编译为 eBPF，可以使内核本身成为组合的对象，并在共享内核对象上为应用选择版本。
 Realizing this principle requires a compiler for Linux C and a model of concurrent operations across versions.
 % 实现这一原则需要能够处理 Linux C 的编译器，以及描述跨版本并发操作的模型。
-We present \sys{}, which compiles Linux 7.1.8 into eBPF components, links build-time verifier and just-in-time compiler (JIT) output into the boot image, and publishes versions for a machine, process tree, cgroup or object at run time.
-% 我们提出 \sys{}，将 Linux 7.1.8 编译为 eBPF 组件，将构建时 verifier 和即时编译器（JIT）的输出链接进启动镜像，并在运行时为整机、进程树、cgroup 或对象发布版本。
-A Lean model proves four guarantees under stated component contracts.
-% Lean 模型在声明的组件契约下证明四条保证。
-In KVM, \RfourRunning{} of \RfourDefinitions{} C functions run as eBPF, \RfourVerifiedShare{} verify, and application execution ratios span \RealRedisGetCost{}--\RealNginxCost{} relative to Native.
-% 在 KVM 中，\RfourDefinitions{} 个 C 函数中有 \RfourRunning{} 个以 eBPF 运行，\RfourVerifiedShare{} 通过验证，应用相对 Native 的执行比为 \RealRedisGetCost{}--\RealNginxCost{}。
-Whole upstream file systems, drivers and a scheduler class replace running implementations under load, and verified service components reach 14.0 times Native throughput for BIND and 11.0 times for Apache.
-% 完整的上游文件系统、驱动和一个调度类在负载下替换运行中的实现，经过验证的服务组件使 BIND 和 Apache 的吞吐分别达到 Native 的 14.0 倍和 11.0 倍。
+We present \sys{}, which compiles Linux 7.1.8 into eBPF components, processes their programs with the kernel's verifier and JIT at build time, and links the output into the boot image.
+% 我们提出 \sys{}，将 Linux 7.1.8 编译为 eBPF 组件，在构建时通过内核的 verifier 和 JIT 处理组件程序，并将输出链接进启动镜像。
+At run time, it publishes component versions for a machine, process tree, cgroup or object, and a Lean model proves four guarantees under stated component contracts.
+% 在运行时，系统为整机、进程树、cgroup 或对象发布组件版本，并由 Lean 模型在声明的组件契约下证明四条保证。
+In KVM, all C functions but one run as eBPF and \RfourVerifiedShare{} verify.
+% 在 KVM 中，除一个之外的全部 C 函数都以 eBPF 运行，\RfourVerifiedShare{} 通过验证。
+Whole upstream file systems, drivers and a scheduler class replace running implementations under load, and verified service components reach 14.0 times native throughput for BIND and 11.0 times for Apache.
+% 完整的上游文件系统、驱动和一个调度类在负载下替换运行中的实现，经过验证的服务组件使 BIND 和 Apache 的吞吐分别达到原生的 14.0 倍和 11.0 倍。
+This design opens a path for Linux to become the bootloader of a kernel rebuilt from scratch, component by component, beneath running applications.
+% 这一设计开辟了一条路径，使 Linux 有望成为启动加载器，在应用持续运行期间，逐个组件地从零重建其下的内核。
 \end{abstract}
