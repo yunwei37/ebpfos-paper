@@ -1,7 +1,7 @@
 *.aux
 *.log
 *.out
-*.pdf
+/main.pdf
 *.fls
 *.fdb_latexmk
 *.bbl
