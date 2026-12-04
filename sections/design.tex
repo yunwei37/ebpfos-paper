@@ -216,7 +216,7 @@ Because every function receives the same JIT pipeline regardless of tier, scopes
 
 \paragraph{Relocatable JIT emission.}
 % 可重定位的 JIT 输出。
-Stock Linux's eBPF JIT bakes absolute addresses of the currently running kernel directly into its generated code, making the output unusable across a final kernel link.
+Upstream Linux's eBPF JIT bakes absolute addresses of the currently running kernel directly into its generated code, making the output unusable across a final kernel link.
 % 原版 Linux 的 eBPF JIT 会将当前运行内核的绝对地址直接硬编码进生成的机器码，导致输出无法参与最终内核链接。
 \sys{} adds an AOT emission mode to the \emph{exact same} x86-64 JIT instruction encoder so it outputs relocatable machine code instead.
 % 为此，\sys{} 为\emph{同一个} x86-64 JIT 指令编码器增加了 AOT 输出模式，使其直接生成可重定位机器码。

@@ -22,7 +22,7 @@ Forcing every workload onto a single global kernel implementation inevitably lea
 
 \paragraph{Linux evolves and configures core subsystems machine-wide.}
 % Linux 对核心子系统的演进与配置是整机全局生效的。
-In stock Linux, built-in file systems, device drivers, and scheduling classes remain pinned in the kernel image for the lifetime of a boot.
+In unmodified Linux, built-in file systems, device drivers, and scheduling classes remain pinned in the kernel image for the lifetime of a boot.
 % 在原生 Linux 中，内置的文件系统、设备驱动与调度类在启动后便常驻内核镜像，难以原地更换。
 Even loadable kernel modules cannot be unloaded without first unmounting active file systems or detaching live devices, while kernel live patching replaces functions globally for every task on the host~\cite{livepatch}.
 % 即便是可加载内核模块，卸载前也必须先卸载活跃文件系统或断开在线设备；而内核热补丁则会面向主机上的全部任务全局替换函数~\cite{livepatch}。

@@ -1,9 +1,10 @@
 \section{Conclusion}
 % 结论
 \label{sec:conclusion}
-Compiling the kernel's own source to eBPF can make the operating system dynamically composable and replaceable.
-% 将内核自身的源码编译为 eBPF，可以使操作系统动态可组合、可替换。
-\sys{} boots Linux with 31,691 of its 31,692 C functions running as eBPF, and it replaces whole upstream file system, driver and scheduler components for one cgroup or for the whole machine while applications continue to run.
-% \sys{} 启动的 Linux 中，31,692 个 C 函数中有 31,691 个以 eBPF 运行，并在应用持续运行期间为单个 cgroup 或整机替换完整的上游文件系统、驱动和调度器组件。
-Components chosen for one service raise its throughput up to 14.0 times native, and a Lean model proves four guarantees for versions that share kernel objects.
-% 为单个服务选择的组件使其吞吐最高达到原生的 14.0 倍，Lean 模型为共享内核对象的多个版本证明四条保证。
+
+We have shown that an unmodified monolithic operating system can become dynamically composable without rewriting the kernel or confining extensions to predefined hooks.
+% 本文证明，无需重写内核，也无需将扩展局限于预定义钩子，未经重写的单体操作系统同样可以实现动态可组合性。
+By compiling Linux's own C source code into eBPF components checked by Linux's verifier and linked via a relocatable AOT JIT, \sys{} turns 31,691 of 31,692 Linux 7.1.8 functions into eBPF JIT code (with 66.2\% statically verified) at 1.014$\times$ to 1.142$\times$ native application cost.
+% 通过将 Linux 自身的 C 源码编译为经内核 verifier 检查并由可重定位 AOT JIT 链接的 eBPF 组件，\sys{} 将 Linux 7.1.8 中 31,692 个函数里的 31,691 个转化为 eBPF JIT 代码（66.2\% 通过静态验证），应用基线开销仅为原生的 1.014 至 1.142 倍。
+At runtime, \sys{} live-replaces entire upstream file systems, device drivers, and scheduling classes under load with zero errors, lets co-located workloads select conflicting kernel implementations over shared objects, supports verified per-service in-kernel fast paths up to 14.0$\times$ native throughput, and backs concurrent multi-version execution with a 30K-line mechanized Lean~4 proof.
+% 在运行期，\sys{} 能在负载下零错误整块在线替换上游文件系统、设备驱动与调度类，允许混部负载在共享内核对象上并发选择互不冲突的内核实现，支持吞吐最高达原生 14.0 倍的经验证单服务内核态快路径，并以 30K 行机械化的 Lean~4 证明为并发多版本执行提供形式化保障。

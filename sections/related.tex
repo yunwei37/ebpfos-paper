@@ -2,86 +2,74 @@
 % 相关工作
 \label{sec:related}
 
-\paragraph{Extension interfaces.}
-% 扩展接口。
-SPIN links extensions in a language with type safety to events, VINO grafts methods onto objects within transactions, and exokernels expose resources to library operating systems~\cite{spin,vino,exokernel}.
-% SPIN 将以类型安全语言编写的扩展链接到事件，VINO 在事务内向对象嫁接方法，exokernel 则向库操作系统暴露资源~\cite{spin,vino,exokernel}。
-eBPF extensions in Linux include XDP for packets, BMC for Memcached GETs, \texttt{sched\_ext} for scheduling policy and BPF LSM for security checks~\cite{xdp,bmc,schedext,bpflsm}.
-% Linux 中的 eBPF 扩展包括处理数据包的 XDP、回答 Memcached GET 的 BMC、提供调度策略的 \texttt{sched\_ext}，以及执行安全检查的 BPF LSM~\cite{xdp,bmc,schedext,bpflsm}。
-XRP, Electrode, Syrup and ghOSt move storage lookups, protocol handling and scheduling decisions to eBPF hooks or agents in user space, and Bento builds file systems as safe kernel modules~\cite{xrp,electrode,syrup,ghost,bento}.
-% XRP、Electrode、Syrup 和 ghOSt 把存储查找、协议处理和调度决策移到 eBPF 钩子或用户态代理，Bento 则以安全内核模块构建文件系统~\cite{xrp,electrode,syrup,ghost,bento}。
-gpu\_ext brings eBPF policies to the resource management of GPUs in the operating system~\cite{gpuext}.
-% gpu\_ext 把 eBPF 策略引入操作系统对 GPU 资源的管理~\cite{gpuext}。
-hXDP, SPRIGHT, DINT, eTran, K2, Merlin, eNetSTL and NetEdit run, optimize and deploy eBPF for packet and transport processing~\cite{hxdp,spright,dint,etran,k2,merlin,enetstl,netedit}, and BPF for storage, ExtFUSE, SynCord, cache\_ext, FetchBPF and PageFlex customize storage, file systems, locks, the page cache, prefetching and paging~\cite{bpfstorage,extfuse,syncord,cacheext,fetchbpf,pageflex}.
-% hXDP、SPRIGHT、DINT、eTran、K2、Merlin、eNetSTL 和 NetEdit 运行、优化并部署用于数据包与传输处理的 eBPF~\cite{hxdp,spright,dint,etran,k2,merlin,enetstl,netedit}，BPF for storage、ExtFUSE、SynCord、cache\_ext、FetchBPF 和 PageFlex 定制存储、文件系统、锁、页缓存、预取与分页~\cite{bpfstorage,extfuse,syncord,cacheext,fetchbpf,pageflex}。
-Kernel offload moves application logic into BPF, bpftime runs eBPF extensions in user space, PEER makes eBPF programs preemptible, and KEN, PolicySmith and SchedCP use language models to write extensions~\cite{kerneloffload,bpftime,peer,kgent,policysmith,schedcp}.
-% 内核卸载把应用逻辑移入 BPF，bpftime 在用户态运行 eBPF 扩展，PEER 使 eBPF 程序可被抢占，KEN、PolicySmith 和 SchedCP 则用语言模型编写扩展~\cite{kerneloffload,bpftime,peer,kgent,policysmith,schedcp}。
-Surveys and studies describe eBPF applications, the work of eBPF developers and the kernel internals that eBPF programs depend on~\cite{xdpsurvey,ebpfapp,ebpfdev,depsurf}.
-% 综述与研究描述了 eBPF 的应用、eBPF 开发者的工作以及 eBPF 程序所依赖的内核内部结构~\cite{xdpsurvey,ebpfapp,ebpfdev,depsurf}。
-Proof-carrying code admits extensions through static proofs, and KFlex combines verification with checks that it inserts into the extension~\cite{pcc,kflex}.
-% 携带证明的代码通过静态证明准入扩展，KFlex 将验证与其插入扩展代码的检查相结合~\cite{pcc,kflex}。
-These systems fix where extensions attach, and \sys{} makes any kernel function replaceable under the kernel's own verifier.
-% 这些系统预先规定扩展的挂接位置，\sys{} 则使任意内核函数都可在内核自身的 verifier 检查下替换。
+\paragraph{Kernel extension interfaces and eBPF systems.}
+% 内核扩展接口与 eBPF 系统。
+Classic extensible operating systems pioneered safe in-kernel customization at dedicated extension points: SPIN links type-safe Modula-3 extensions to kernel events, VINO grafts C++ methods onto kernel objects inside transactions, and exokernels delegate resource abstractions to library operating systems~\cite{spin,vino,exokernel}.
+% 经典可扩展操作系统率先在专用扩展点处探索安全的内核定制：SPIN 将类型安全的 Modula-3 扩展链接至内核事件，VINO 在事务内将 C++ 方法嫁接到内核对象上，exokernel 则将资源抽象下放给库操作系统~\cite{spin,vino,exokernel}。
+In modern Linux, eBPF has powered a broad wave of hook-based extensions---including XDP for packet processing, BMC for in-kernel Memcached caching, \texttt{sched\_ext} for pluggable scheduling policies, BPF LSM for security enforcement, and \texttt{gpu\_ext} for OS-level GPU resource management~\cite{xdp,bmc,schedext,bpflsm,gpuext}.
+% 在现代 Linux 中，eBPF 催生了一大批基于钩子的扩展系统，涵盖数据包处理（XDP）、内核态 Memcached 缓存（BMC）、可插拔调度策略（\texttt{sched\_ext}）、安全策略强制（BPF LSM）以及操作系统级 GPU 资源管理（\texttt{gpu\_ext}）~\cite{xdp,bmc,schedext,bpflsm,gpuext}。
+Building on these hooks or user-space agents, systems such as XRP, Electrode, Syrup, ghOSt, and Bento offload storage lookups, distributed protocols, scheduling decisions, or safe file-system modules~\cite{xrp,electrode,syrup,ghost,bento}.
+% 依托这些钩子或用户态代理，XRP、Electrode、Syrup、ghOSt 与 Bento 将存储查找、分布式协议、调度决策或安全文件系统模块下沉或重构~\cite{xrp,electrode,syrup,ghost,bento}。
+Further work expands eBPF across networking and transport (hXDP, SPRIGHT, DINT, eTran, K2, Merlin, eNetSTL, NetEdit)~\cite{hxdp,spright,dint,etran,k2,merlin,enetstl,netedit}, storage and memory management (BPF for storage, ExtFUSE, SynCord, cache\_ext, FetchBPF, PageFlex)~\cite{bpfstorage,extfuse,syncord,cacheext,fetchbpf,pageflex}, general offload and user-space/preemptible runtimes (Kernel offload, bpftime, PEER)~\cite{kerneloffload,bpftime,peer}, LLM-assisted extension synthesis (KEN, PolicySmith, SchedCP)~\cite{kgent,policysmith,schedcp}, and empirical ecosystem studies~\cite{xdpsurvey,ebpfapp,ebpfdev,depsurf}.
+% 更多研究将 eBPF 拓展至网络与传输处理（hXDP、SPRIGHT、DINT、eTran、K2、Merlin、eNetSTL、NetEdit）~\cite{hxdp,spright,dint,etran,k2,merlin,enetstl,netedit}、存储与内存管理（BPF for storage、ExtFUSE、SynCord、cache\_ext、FetchBPF、PageFlex）~\cite{bpfstorage,extfuse,syncord,cacheext,fetchbpf,pageflex}、通用卸载与用户态/可抢占运行时（Kernel offload、bpftime、PEER）~\cite{kerneloffload,bpftime,peer}、大模型辅助扩展生成（KEN、PolicySmith、SchedCP）~\cite{kgent,policysmith,schedcp}，以及针对 eBPF 生态的实证研究~\cite{xdpsurvey,ebpfapp,ebpfdev,depsurf}。
+Proof-carrying code checks static safety proofs at load time, while KFlex blends static verification with runtime checks inserted into extensions~\cite{pcc,kflex}.
+% 携带证明的代码在加载时核验静态安全证明，KFlex 则将静态验证与插入扩展代码的运行时检查相结合~\cite{pcc,kflex}。
+All of these systems confine extensibility to predefined attachment points; \sys{} removes that restriction by compiling Linux's own functions into eBPF so any kernel function can be verified and replaced.
+% 上述系统均将扩展能力限制在预先定义的挂接点处；\sys{} 通过将 Linux 自身函数编译为 eBPF 打破这一束缚，使任意内核函数皆可经过 verifier 检查并替换。
 
 \paragraph{Verifier soundness and extension isolation.}
-% verifier 的可靠性与扩展隔离。
-Agni, tristate number analysis and later studies check the abstract operators of the eBPF verifier, and state embedding, BVF and BRF test its logic and runtime~\cite{agni,tnum,shachnai,statembed,bvf,brf}.
-% Agni、三态数分析及后续研究检查 eBPF verifier 的抽象算子，状态嵌入、BVF 和 BRF 则测试其逻辑与运行时~\cite{agni,tnum,shachnai,statembed,bvf,brf}。
-PREVAIL, ProveIt, VEP and proof carrying BPF refine what the verifier accepts, Jitterbug, Jitk and CertrBPF verify JITs and virtual machines, and Rex and related work argue for safety from the extension language~\cite{prevail,proveit,vep,pcbpf,verifiersafe,jitterbug,jitk,certrbpf,rex,untenable}.
-% PREVAIL、ProveIt、VEP 和携带证明的 BPF 改进 verifier 所能接受的程序，Jitterbug、Jitk 和 CertrBPF 验证 JIT 与虚拟机，Rex 及相关工作主张由扩展语言提供安全性~\cite{prevail,proveit,vep,pcbpf,verifiersafe,jitterbug,jitk,certrbpf,rex,untenable}。
-Moat, SafeBPF, HIVE, BeeBox, SandBPF and KrakenGuard isolate, harden or constrain eBPF programs, and security studies map the risks of the eBPF ecosystem~\cite{moat,safebpf,hive,beebox,sandbpf,krakenguard,sokebpf,ebpfsecurity}.
-% Moat、SafeBPF、HIVE、BeeBox、SandBPF 和 KrakenGuard 隔离、加固或约束 eBPF 程序，安全研究则梳理了 eBPF 生态的风险~\cite{moat,safebpf,hive,beebox,sandbpf,krakenguard,sokebpf,ebpfsecurity}。
-\sys{} runs the kernel's own functions through this verifier and JIT, so each of these advances carries over to its verified tier.
-% \sys{} 让内核自身的函数经过这一 verifier 和 JIT，因此这些进展都能直接用于其 verified 层级。
+% Verifier 可靠性与扩展隔离。
+A growing line of research strengthens the trustworthiness of the eBPF toolchain itself.
+% 越来越多的研究致力于增强 eBPF 工具链自身的可信度。
+Agni, tristate number (\texttt{tnum}) analyses, and follow-up work formally check the verifier's abstract operators, while state embedding, BVF, and BRF systematically fuzz its logic and runtime~\cite{agni,tnum,shachnai,statembed,bvf,brf}.
+% Agni、三态数（\texttt{tnum}）分析及后续研究形式化校验了 verifier 的抽象算子，而状态嵌入、BVF 与 BRF 则系统化模糊测试其逻辑与运行时~\cite{agni,tnum,shachnai,statembed,bvf,brf}。
+PREVAIL, ProveIt, VEP, and proof-carrying BPF improve verifier precision and soundness; Jitterbug, Jitk, and CertrBPF formally verify BPF JITs and interpreters; and Rex and related studies advocate language-level safety for extensions~\cite{prevail,proveit,vep,pcbpf,verifiersafe,jitterbug,jitk,certrbpf,rex,untenable}.
+% PREVAIL、ProveIt、VEP 与携带证明的 BPF 提升了 verifier 的精度与可靠性；Jitterbug、Jitk 与 CertrBPF 对 BPF JIT 和解释器进行了形式化验证；Rex 及相关研究则主张从扩展语言层面提供安全保证~\cite{prevail,proveit,vep,pcbpf,verifiersafe,jitterbug,jitk,certrbpf,rex,untenable}。
+Complementary efforts---including Moat, SafeBPF, HIVE, BeeBox, SandBPF, and KrakenGuard---harden or sandbox eBPF execution, alongside broader security analyses of the eBPF attack surface~\cite{moat,safebpf,hive,beebox,sandbpf,krakenguard,sokebpf,ebpfsecurity}.
+% Moat、SafeBPF、HIVE、BeeBox、SandBPF 与 KrakenGuard 等互补工作对 eBPF 执行进行隔离或加固，同时多项安全研究系统梳理了 eBPF 生态的攻击面~\cite{moat,safebpf,hive,beebox,sandbpf,krakenguard,sokebpf,ebpfsecurity}。
+Because \sys{} routes Linux's own kernel functions through this exact verifier and JIT, improvements in verifier soundness, JIT verification, and eBPF sandboxing carry over directly to our \tier{verified} tier.
+% 由于 \sys{} 让 Linux 自身函数直接经过同一 verifier 与 JIT，上述在验证器可靠性、JIT 验证与 eBPF 沙箱上的进展均可直接惠及我们的 \tier{verified} 层级。
 
-\paragraph{Component construction and isolation.}
-% 组件构建与隔离。
-Component operating systems decide, when the system is built, which parts can be replaced and how they are isolated.
-% 组件操作系统在构建系统时决定哪些部分可替换以及如何隔离。
-MINIX~3 restarts drivers, Genode composes components at user level on L4 and seL4, and OSKit packages Linux drivers for new kernels~\cite{minix3,genode,sel4,oskit}.
-% MINIX~3 重启驱动，Genode 在 L4 和 seL4 上于用户态组合组件，OSKit 为新内核打包 Linux 驱动~\cite{minix3,genode,sel4,oskit}。
-Singularity, RedLeaf and Theseus use safe languages to separate components, RedLeaf shares data based on ownership, Theseus replaces components while the system runs, and FlexOS selects isolation for each component when it builds the image~\cite{singularity,redleaf,theseus,flexos}.
-% Singularity、RedLeaf 和 Theseus 使用安全语言隔离组件，RedLeaf 基于所有权共享数据，Theseus 在系统运行时替换组件，FlexOS 则在构建镜像时为每个组件选择隔离方式~\cite{singularity,redleaf,theseus,flexos}。
-Unikraft assembles small libraries at build time, Asterinas implements the Linux ABI in Rust, and WebAssembly components each own their memory~\cite{unikraft,asterinas,wasmcm}.
-% Unikraft 在构建时组装小型库，Asterinas 在 Rust 中实现 Linux ABI，WebAssembly 组件则各自拥有内存~\cite{unikraft,asterinas,wasmcm}。
-Rump kernels and Linux/Wasm reuse kernel source to construct separate systems~\cite{rump,linuxwasm}.
-% Rump kernel 和 Linux/Wasm 复用内核源码来构建独立系统~\cite{rump,linuxwasm}。
-Barrelfish, Tock, Biscuit and NrOS rethink the structure of the kernel, Hyperkernel, Serval, CertiKOS, SeKVM, Spoq, Atmosphere and TickTock verify kernels and hypervisors, L4 and seL4 keep the microkernel minimal, and Rust for Linux brings a safe language into Linux~\cite{barrelfish,tock,biscuit,nros,hyperkernel,serval,certikos,sekvm,spoq,atmosphere,ticktock,liedtke,l3sel4,rustlinux}.
-% Barrelfish、Tock、Biscuit 和 NrOS 重新设计内核结构，Hyperkernel、Serval、CertiKOS、SeKVM、Spoq、Atmosphere 和 TickTock 验证内核与虚拟机监控器，L4 与 seL4 保持微内核精简，Rust for Linux 则把安全语言引入 Linux~\cite{barrelfish,tock,biscuit,nros,hyperkernel,serval,certikos,sekvm,spoq,atmosphere,ticktock,liedtke,l3sel4,rustlinux}。
-Nooks, LXFI, LXDs, LVDs, KSplit, VirtuOS, HAKC and driver reuse in virtual machines isolate drivers and modules, CubicleOS and LibrettOS isolate or switch library OS components, and Opal, Twizzler and $\mu$Fork build systems around a single address space~\cite{nooks,lxfi,lxds,lvd,ksplit,virtuos,hakc,ddreuse,cubicleos,librettos,opal,twizzler,mufork}.
-% Nooks、LXFI、LXDs、LVDs、KSplit、VirtuOS、HAKC 以及在虚拟机中复用驱动的工作隔离驱动与模块，CubicleOS 和 LibrettOS 隔离或切换库操作系统组件，Opal、Twizzler 和 $\mu$Fork 围绕单一地址空间构建系统~\cite{nooks,lxfi,lxds,lvd,ksplit,virtuos,hakc,ddreuse,cubicleos,librettos,opal,twizzler,mufork}。
-\sys{} composes components over Linux's existing kernel objects within one running kernel.
-% \sys{} 在同一运行中内核内、基于 Linux 现有的内核对象组合组件。
+\paragraph{Component operating systems and kernel isolation.}
+% 组件化操作系统与内核隔离。
+Clean-slate component OSes achieve modularity by fixing isolation boundaries when the OS is designed or built.
+% 从零设计的组件化操作系统通过在设计或构建期固定隔离边界来实现模块化。
+Microkernels such as L4, seL4, MINIX~3, and Genode isolate drivers and services across user-space address spaces, while OSKit repackages Linux drivers for new kernels~\cite{liedtke,l3sel4,minix3,genode,sel4,oskit}.
+% L4、seL4、MINIX~3 与 Genode 等微内核通过用户态地址空间隔离驱动与服务，OSKit 则为新内核重新打包 Linux 驱动~\cite{liedtke,l3sel4,minix3,genode,sel4,oskit}。
+Safe-language kernels---including Singularity, RedLeaf, Theseus, Tock, Biscuit, and Asterinas---leverage language-enforced isolation, ownership transfer, or live cell replacement, whereas Rust for Linux incrementally introduces Rust into Linux~\cite{singularity,redleaf,theseus,tock,biscuit,asterinas,rustlinux}.
+% Singularity、RedLeaf、Theseus、Tock、Biscuit 与 Asterinas 等安全语言内核依托语言级隔离、所有权转移或在线组件替换，Rust for Linux 则逐步将 Rust 引入 Linux~\cite{singularity,redleaf,theseus,tock,biscuit,asterinas,rustlinux}。
+Build-time modular systems such as FlexOS, Unikraft, Rump kernels, and Linux/Wasm assemble tailored images or separate runtimes from reusable code, while WebAssembly components enforce shared-nothing memory isolation~\cite{flexos,unikraft,rump,linuxwasm,wasmcm}.
+% FlexOS、Unikraft、Rump kernel 与 Linux/Wasm 等构建期模块化系统从可复用代码中静态拼装定制镜像或独立运行时，WebAssembly 组件模型则强制采用无共享内存隔离~\cite{flexos,unikraft,rump,linuxwasm,wasmcm}。
+Other work rethinks kernel structure and verification (Barrelfish, NrOS, Hyperkernel, Serval, CertiKOS, SeKVM, Spoq, Atmosphere, TickTock)~\cite{barrelfish,nros,hyperkernel,serval,certikos,sekvm,spoq,atmosphere,ticktock}, isolates legacy drivers and library-OS compartments (Nooks, LXFI, LXDs, LVDs, KSplit, VirtuOS, HAKC, VM driver reuse, CubicleOS, LibrettOS)~\cite{nooks,lxfi,lxds,lvd,ksplit,virtuos,hakc,ddreuse,cubicleos,librettos}, or explores single-address-space OSes (Opal, Twizzler, $\mu$Fork)~\cite{opal,twizzler,mufork}.
+% 其他工作重塑内核结构与形式化验证（Barrelfish、NrOS、Hyperkernel、Serval、CertiKOS、SeKVM、Spoq、Atmosphere、TickTock）~\cite{barrelfish,nros,hyperkernel,serval,certikos,sekvm,spoq,atmosphere,ticktock}，隔离遗留驱动与库操作系统隔舱（Nooks、LXFI、LXDs、LVDs、KSplit、VirtuOS、HAKC、虚拟机驱动复用、CubicleOS、LibrettOS）~\cite{nooks,lxfi,lxds,lvd,ksplit,virtuos,hakc,ddreuse,cubicleos,librettos}，或探索单地址空间操作系统（Opal、Twizzler、$\mu$Fork）~\cite{opal,twizzler,mufork}。
+In contrast to rewriting Linux or isolating components behind separate memories, \sys{} composes verified eBPF components directly over Linux's shared in-memory objects within one running kernel.
+% 与重写 Linux 或在独立内存之后隔离组件不同，\sys{} 直接在同一运行中内核内、基于 Linux 现有的共享内存对象动态组合经验证的 eBPF 组件。
 
-\paragraph{Versions over shared data.}
-% 共享数据上的版本。
-MultiK maps kernel text per application, FACE-CHANGE switches kernel views through nested page tables, WfPatch and Luci keep several code versions over writable data that the versions share in user space, and DynAMOS selects kernel functions prepared by hand according to context~\cite{multik,facechange,wfpatch,luci,dynamos}.
-% MultiK 按应用映射内核代码，FACE-CHANGE 通过嵌套页表切换内核视图，WfPatch 和 Luci 在用户态共享的可写数据上保留多个代码版本，DynAMOS 则按上下文选择手工准备的内核函数~\cite{multik,facechange,wfpatch,luci,dynamos}。
-Synthesis and Synthetix specialize kernel code under invariants and quasi-invariants, and Morpheus specializes eBPF and DPDK data planes during execution~\cite{synthesis,synthetix,morpheus}.
-% Synthesis 和 Synthetix 在不变式及准不变式下特化内核代码，Morpheus 在执行期间特化 eBPF 与 DPDK 数据平面~\cite{synthesis,synthetix,morpheus}。
-Split kernels and kMVX run several variants of kernel code over one kernel state, and vBPF virtualizes eBPF hooks so that tenants deploy their own programs~\cite{splitkernel,kmvx,vbpf}.
-% Split kernel 和 kMVX 在同一份内核状态上运行内核代码的多个变体，vBPF 则虚拟化 eBPF 钩子，使各租户部署自己的程序~\cite{splitkernel,kmvx,vbpf}。
-\sys{} fills views with kernel functions compiled to eBPF, and a selection rule that passes the verifier chooses versions once per operation.
-% \sys{} 以编译为 eBPF 的内核函数填充视图，由经过验证的选择规则为每个操作选择一次版本。
+\paragraph{Multi-version execution over shared state.}
+% 共享状态上的多版本执行。
+Several systems maintain multiple kernel code views or runtime specializations over shared state.
+% 多项研究在共享状态之上维护多个内核代码视图或运行时特化版本。
+MultiK maps tailored kernel text per application, FACE-CHANGE switches kernel views via nested page tables, Split kernels and kMVX run multiple kernel variants over shared state, DynAMOS selects hand-prepared kernel functions by context, and WfPatch and Luci support concurrent multi-version code over shared writable user-space state~\cite{multik,facechange,splitkernel,kmvx,dynamos,wfpatch,luci}.
+% MultiK 按应用映射定制内核代码段，FACE-CHANGE 通过嵌套页表切换内核视图，Split kernel 与 kMVX 在共享状态上运行多个内核变体，DynAMOS 按上下文选择手工准备的内核函数，WfPatch 与 Luci 则在用户态共享可写数据上支持并发多版本代码~\cite{multik,facechange,splitkernel,kmvx,dynamos,wfpatch,luci}。
+Synthesis, Synthetix, and Morpheus dynamically specialize kernel or eBPF/DPDK data paths under runtime invariants, while vBPF virtualizes eBPF hooks for multi-tenant deployment~\cite{synthesis,synthetix,morpheus,vbpf}.
+% Synthesis、Synthetix 与 Morpheus 在运行时不变式下动态特化内核或 eBPF/DPDK 数据路径，vBPF 则面向多租户部署虚拟化 eBPF 钩子~\cite{synthesis,synthetix,morpheus,vbpf}。
+\sys{} populates per-scope kernel views and BTF operations tables with Linux functions compiled to eBPF, governed by verified selection rules that pin versions once per operation.
+% \sys{} 以编译为 eBPF 的 Linux 函数填充按作用域内核视图与 BTF 操作表，并由经验证的选择规则为每个操作仅锁定一次版本。
 
-\paragraph{Live update and its theory.}
-% 在线更新及其理论。
-Ksplice and kpatch derive native patches from source changes, livepatch provides consistency per task, K42 swaps objects, PROTEOS transfers state and rolls back while the system runs, and Plugsched extracts the scheduler as a module~\cite{ksplice,kpatch,livepatch,k42,proteos,plugsched}.
-% Ksplice 从源码变更导出原生补丁，livepatch 提供按任务的一致性，K42 替换对象，PROTEOS 迁移状态并可在系统运行时回滚，Plugsched 将调度器提取为模块~\cite{ksplice,kpatch,livepatch,k42,proteos,plugsched}。
-KUP, KARMA, KShot, LUCOS and MVEDSUA update kernels and services through checkpoints, restricted patches, trusted hardware, virtualization and multiple versions, kGraft moves each task to new code lazily, and Enoki and Snap upgrade a Rust scheduler and a networking service while they run~\cite{kup,karma,kshot,lucos,mvedsua,kgraft,enoki,snap}.
-% KUP、KARMA、KShot、LUCOS 和 MVEDSUA 分别借助检查点、受限补丁、可信硬件、虚拟化和多版本执行更新内核与服务，kGraft 惰性地把每个任务切换到新代码，Enoki 和 Snap 则在运行时升级 Rust 调度器和网络服务~\cite{kup,karma,kshot,lucos,mvedsua,kgraft,enoki,snap}。
-The theory of live update covers type safety, when threads switch to new code, version consistency, correctness, safe unloading and revertible effects~\cite{proteus,ginseng,kitsune,stump,tvc,hayden,unloadable,cordis}.
-% 其理论覆盖类型安全、线程何时切换到新代码、版本一致性、正确性、安全卸载和可撤销效果~\cite{proteus,ginseng,kitsune,stump,tvc,hayden,unloadable,cordis}。
-\sys{} builds on this work to free old code, and its Lean model covers versions chosen per scope over memory that concurrent operations access directly.
-% \sys{} 借助这一系列工作释放旧代码，其 Lean 模型处理按作用域选择、作用于并发操作直接访问的内存之上的版本。
+\paragraph{Live kernel update and formal foundations.}
+% 内核热更新及其形式化理论。
+Practical live-update systems target global patching or specific subsystems: Ksplice, kpatch, kGraft, and Linux livepatch apply native function patches across tasks; K42 and PROTEOS swap objects or transfer state with rollback; Plugsched extracts Linux's scheduler into a hot-replaceable module; KUP, KARMA, KShot, LUCOS, and MVEDSUA update kernels via checkpoints, restricted patches, hardware trust, virtualization, or multi-version execution; and Enoki and Snap live-upgrade a Rust scheduler and a networking service~\cite{ksplice,kpatch,kgraft,livepatch,k42,proteos,plugsched,kup,karma,kshot,lucos,mvedsua,enoki,snap}.
+% 实用热更新系统多面向全局修补或特定子系统：Ksplice、kpatch、kGraft 与 Linux livepatch 在任务间应用原生函数补丁；K42 与 PROTEOS 支持对象替换或带回滚的状态迁移；Plugsched 将 Linux 调度器抽离为可热替换模块；KUP、KARMA、KShot、LUCOS 与 MVEDSUA 分别借助检查点、受限补丁、可信硬件、虚拟化或多版本执行更新内核；Enoki 与 Snap 则实现了 Rust 调度器与网络服务的在线升级~\cite{ksplice,kpatch,kgraft,livepatch,k42,proteos,plugsched,kup,karma,kshot,lucos,mvedsua,enoki,snap}。
+Formal studies of dynamic software update establish foundations for type safety, quiescence, version consistency, safe unloading, and revertible effects~\cite{proteus,ginseng,kitsune,stump,tvc,hayden,unloadable,cordis}.
+% 动态软件更新理论为类型安全、静默点切换、版本一致性、安全卸载与可撤销效果奠定了形式基础~\cite{proteus,ginseng,kitsune,stump,tvc,hayden,unloadable,cordis}。
+\sys{} builds on these reclamation principles while extending formal guarantees in Lean~4 to per-scope multi-version execution over shared x86-TSO kernel memory with deferred work.
+% \sys{} 沿用这些安全回收原则，并将 Lean~4 形式化保证拓展至含延后工作、共享 x86-TSO 内核内存的按作用域多版本并发执行。
 
-\paragraph{Kernels for individual workloads.}
-% 面向单个负载的内核。
-PREEMPT\_RT and Xenomai provide real-time execution, gVisor and Firecracker provide isolation through sandbox kernels and microVMs, Lupine, UKL and X-Containers specialize Linux for one application, SHARD specializes kernel code for each context, and BPF tokens delegate BPF operations~\cite{preemptrt,xenomai,gvisor,firecracker,lupine,ukl,xcontainers,shard,bpftoken}.
-% PREEMPT\_RT 和 Xenomai 提供实时执行，gVisor 和 Firecracker 通过沙箱内核及微型虚拟机提供隔离，Lupine、UKL 和 X-Containers 为单个应用特化 Linux，SHARD 按上下文特化内核代码，BPF token 则委托 BPF 操作~\cite{preemptrt,xenomai,gvisor,firecracker,lupine,ukl,xcontainers,shard,bpftoken}。
-Arrakis, IX, Demikernel and Junction move the kernel off the data path, MirageOS, EbbRT, Graphene, Drawbridge and Dune give applications library operating systems or privileged hardware, and Shenango, Caladan, Shinjuku and Skyloft schedule cores at microsecond scale~\cite{arrakis,ix,demikernel,junction,mirage,ebbrt,graphene,drawbridge,dune,shenango,caladan,shinjuku,skyloft}.
-% Arrakis、IX、Demikernel 和 Junction 把内核移出数据路径，MirageOS、EbbRT、Graphene、Drawbridge 和 Dune 为应用提供库操作系统或特权硬件，Shenango、Caladan、Shinjuku 和 Skyloft 以微秒粒度调度核心~\cite{arrakis,ix,demikernel,junction,mirage,ebbrt,graphene,drawbridge,dune,shenango,caladan,shinjuku,skyloft}。
-KASR, kernel tailoring and Cozart specialize the kernel configuration for a workload, XKernel tunes kernel constants in place, and container systems on microkernels and in coarse scheduling units serve tenants~\cite{kasr,tailoring,cozart,xkernel,metteagle,vboids}.
-% KASR、内核裁剪和 Cozart 为负载特化内核配置，XKernel 原地调整内核常量，基于微内核的容器系统和粗粒度调度单元则服务各租户~\cite{kasr,tailoring,cozart,xkernel,metteagle,vboids}。
-\sys{} makes kernel code selectable per cgroup, process tree, container or request within the running system.
-% \sys{} 使运行中系统的内核代码可按 cgroup、进程树、容器或请求选择。
+\paragraph{Workload-specialized kernels and OS bypass.}
+% 面向单负载特化的内核与 OS 旁路。
+Finally, numerous systems tailor OS behavior for individual workloads by deploying separate kernels, bypassing the kernel, or customizing configurations: PREEMPT\_RT and Xenomai provide real-time kernels; gVisor and Firecracker isolate workloads via sandbox kernels and microVMs; Lupine, UKL, X-Containers, KASR, kernel tailoring, Cozart, and XKernel specialize Linux images or tune constants for specific applications; SHARD specializes kernel code per context; BPF tokens delegate BPF privileges; and microkernel/coarse-unit containers serve multi-tenant isolation~\cite{preemptrt,xenomai,gvisor,firecracker,lupine,ukl,xcontainers,kasr,tailoring,cozart,xkernel,shard,bpftoken,metteagle,vboids}.
+% 最后，大量研究通过部署独立内核、旁路内核或裁剪配置来面向单个负载特化系统：PREEMPT\_RT 与 Xenomai 提供实时内核；gVisor 与 Firecracker 通过沙箱内核与微型虚拟机隔离负载；Lupine、UKL、X-Containers、KASR、内核裁剪、Cozart 与 XKernel 为特定应用特化 Linux 镜像或原地调优常量；SHARD 按上下文特化内核代码；BPF token 委托 BPF 权限；微内核与粗粒度调度单元容器则服务多租户隔离~\cite{preemptrt,xenomai,gvisor,firecracker,lupine,ukl,xcontainers,kasr,tailoring,cozart,xkernel,shard,bpftoken,metteagle,vboids}。
+Data-plane and library-OS systems---including Arrakis, IX, Demikernel, Junction, MirageOS, EbbRT, Graphene, Drawbridge, and Dune---bypass the kernel or expose hardware directly, while Shenango, Caladan, Shinjuku, and Skyloft schedule cores at microsecond timescales~\cite{arrakis,ix,demikernel,junction,mirage,ebbrt,graphene,drawbridge,dune,shenango,caladan,shinjuku,skyloft}.
+% Arrakis、IX、Demikernel、Junction、MirageOS、EbbRT、Graphene、Drawbridge 与 Dune 等数据面及库操作系统选择旁路内核或直接暴露硬件，Shenango、Caladan、Shinjuku 与 Skyloft 则在微秒级尺度调度核心~\cite{arrakis,ix,demikernel,junction,mirage,ebbrt,graphene,drawbridge,dune,shenango,caladan,shinjuku,skyloft}。
+\sys{} offers a complementary point in this design space: preserving a single shared Linux kernel and its objects while making arbitrary kernel code dynamically composable per cgroup, process tree, container, or request.
+% \sys{} 在该设计空间中开辟了一条互补路径：保留单一共享 Linux 内核及其内存对象，同时使任意内核代码能够按 cgroup、进程树、容器或请求动态组合。

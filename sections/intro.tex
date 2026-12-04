@@ -10,7 +10,7 @@
   lab/.style={anchor=east,inner sep=1pt},
   hd/.style={font=\small\bfseries}]
 % left panel: Linux today
-\node[hd] at (35,1) {One kernel image in stock Linux};
+\node[hd] at (35,1) {One kernel image in unmodified Linux};
 \node[cell,minimum width=42mm,draw=none] at (43,-5.5) {all applications};
 \foreach \r/\n in {0/file system,1/driver,2/scheduler,3/system calls}{
   \node[lab] at (25,{-11-4.8*\r}) {\n};
@@ -30,7 +30,7 @@
 }
 \node[cell,dashed,minimum width=70mm,minimum height=5.6mm] at (116,-31.5) {shared inode, socket and task objects};
 \end{tikzpicture}
-\caption{Stock Linux forces all workloads onto a single version of each kernel subsystem (left). In \sys{}, each cgroup, process tree, or container dynamically selects its own component versions while operating over the same shared kernel objects (right), with v1 denoting the baseline implementation.}
+\caption{Unmodified Linux forces all workloads onto a single version of each kernel subsystem (left). In \sys{}, each cgroup, process tree, or container dynamically selects its own component versions while operating over the same shared kernel objects (right), with v1 denoting the baseline implementation.}
 % 图注：原生 Linux 迫使所有负载共享每个内核子系统的同一版本（左）；而在 \sys{} 中，每个 cgroup、进程树或容器可在同一批共享内核对象上动态选择各自的组件版本（右），其中 v1 表示基础实现。
 \label{fig:idea}
 \end{figure*}
