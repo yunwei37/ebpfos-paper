@@ -29,7 +29,7 @@ def tidy(ax):
 
 
 fig, (a1, a2) = plt.subplots(1, 2, figsize=(3.33, 1.7), gridspec_kw={"width_ratios": [2.4, 1]})
-w = 0.2
+w = 0.19
 for wi, (name, color, hatch) in enumerate(zip(INTERVALS, COLORS, HATCH)):
     xs = [i + (wi - 1.5) * (w + 0.02) for i in range(len(EXT4))]
     a1.bar(xs, [v[wi] / v[0] for v in EXT4.values()], width=w, color=color, hatch=hatch,
@@ -37,6 +37,7 @@ for wi, (name, color, hatch) in enumerate(zip(INTERVALS, COLORS, HATCH)):
     xs2 = [i + (wi - 1.5) * (w + 0.02) for i in range(len(ALLOC))]
     a2.bar(xs2, list(v[wi] for v in ALLOC.values()), width=w, color=color, hatch=hatch,
            edgecolor="white", linewidth=0.3, zorder=2)
+a1.axhline(1.0, color="#52514e", linewidth=0.6, linestyle=(0, (3, 2)), zorder=3)
 a1.set_xticks(range(len(EXT4)), list(EXT4), fontsize=6)
 a1.set_ylabel("relative\nthroughput")
 a1.set_ylim(0, 1.15)

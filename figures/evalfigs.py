@@ -90,6 +90,7 @@ a1.bar(range(4), GAIN, color=[BLUE, ORANGE, ORANGE, GREEN], width=0.6, zorder=2)
 for x, g in enumerate(GAIN):
     a1.text(x, g * 1.15, f"+{g:g}%", ha="center", va="bottom", fontsize=7)
 a1.set_yscale("log")
+a1.set_xlim(-0.55, 3.55)
 a1.set_ylim(5, 2000)
 a1.set_xticks(range(4), WK, fontsize=6)
 a1.set_ylabel("gain (%)")
