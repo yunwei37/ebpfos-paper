@@ -60,18 +60,18 @@ Similarly, lightweight hooks attach per-object operations tables at VFS and sock
 \texttt{include/} & 33 (17) & +1,631 / --88 & Internal \& UAPI hdrs \\
 Subsystems \& tooling & 83 (9) & +5,330 / --228 & $<200$ core hooks + tools \\
 \midrule
-\textbf{Total (vs.\ v7.1.8)} & \textbf{250 (128)} & \textbf{+26,773 / --1,303} & \textbf{13,612 LoC in new files} \\
+\textbf{Total (vs.\ upstream)} & \textbf{250 (128)} & \textbf{+26,773 / --1,303} & \textbf{13,612 LoC in new files} \\
 \bottomrule
 \end{tabular}
-\caption{Breakdown of \sys{}'s modifications to Linux 7.1.8 (\texttt{git diff} across all 250 files). Nearly all kernel changes reside in standalone \texttt{kernel/ebpfos/} code, the BPF verifier/BTF layer, and the x86 JIT; core business subsystems contain zero specialization logic and under 200 LoC of lifecycle hooks (the remaining lines in the last row reside in \texttt{tools/} and \texttt{scripts/}).}
-% 表注：\sys{} 相对 Linux 7.1.8 的内核改动分布（全部 250 个文件的完整 \texttt{git diff}）。几乎全部内核改动集中于独立的 \texttt{kernel/ebpfos/}、BPF verifier/BTF 层与 x86 JIT；核心业务子系统不含任何特化逻辑，生命周期钩子不足 200 行（末行其余改动位于 \texttt{tools/} 与 \texttt{scripts/}）。
+\caption{Breakdown of \sys{}'s kernel modifications (\texttt{git diff} across all 250 files). Nearly all kernel changes reside in standalone \texttt{kernel/ebpfos/} code, the BPF verifier/BTF layer, and the x86 JIT; core business subsystems contain zero specialization logic and under 200 LoC of lifecycle hooks (the remaining lines in the last row reside in \texttt{tools/} and \texttt{scripts/}).}
+% 表注：\sys{} 的内核改动分布（全部 250 个文件的完整 \texttt{git diff}）。几乎全部内核改动集中于独立的 \texttt{kernel/ebpfos/}、BPF verifier/BTF 层与 x86 JIT；核心业务子系统不含任何特化逻辑，生命周期钩子不足 200 行（末行其余改动位于 \texttt{tools/} 与 \texttt{scripts/}）。
 \label{tab:kernel-diff}
 \end{table}
 
 \paragraph{Codebase breakdown.}
 % 代码规模统计。
-As Table~\ref{tab:kernel-diff} summarizes, our full kernel diff relative to Linux 7.1.8 spans 250 files (+26,773 / --1,303 LoC): 128 new files totaling 13,612 LoC and 122 modified files adding 13,161 and removing only 1,303 upstream lines.
-% 如表~\ref{tab:kernel-diff} 所示，相对 Linux 7.1.8 的完整内核改动共涉及 250 个文件（+26,773 / --1,303 行）：其中 128 个新增文件共 13,612 行，122 个修改文件新增 13,161 行且仅删除 1,303 行上游代码。
+As Table~\ref{tab:kernel-diff} summarizes, our full kernel diff relative to upstream spans 250 files (+26,773 / --1,303 LoC): 128 new files totaling 13,612 LoC and 122 modified files adding 13,161 and removing only 1,303 upstream lines.
+% 如表~\ref{tab:kernel-diff} 所示，相对上游内核的完整改动共涉及 250 个文件（+26,773 / --1,303 行）：其中 128 个新增文件共 13,612 行，122 个修改文件新增 13,161 行且仅删除 1,303 行上游代码。
 Nearly all kernel logic is self-contained inside \texttt{kernel/ebpfos/} (94 new files), \texttt{kernel/bpf/}, \texttt{arch/x86/}, and headers; core subsystems (\texttt{fs/}, \texttt{net/}, \texttt{io\_uring/}, \texttt{kernel/sched/}, \texttt{cgroup/}, and linker scripts) require under 200 LoC of lifecycle integration with zero subsystem-specific specialization hooks (the remaining changes in the last row of Table~\ref{tab:kernel-diff} belong to \texttt{tools/}/\texttt{scripts/} updates and one-line callback signature updates).
 % 几乎全部内核逻辑均收敛于 \texttt{kernel/ebpfos/}（94 个新增文件）、\texttt{kernel/bpf/}、\texttt{arch/x86/} 及头文件之中；核心业务子系统（\texttt{fs/}、\texttt{net/}、\texttt{io\_uring/}、\texttt{kernel/sched/}、\texttt{cgroup/} 与链接脚本）仅需不足 200 行生命周期接入代码，不含任何面向特定子系统的手工特化钩子（表~\ref{tab:kernel-diff} 末行其余改动主要属于 \texttt{tools/}/\texttt{scripts/} 配套更新与单行回调签名适配）。
 Outside the kernel, the compiler passes and drivers comprise 153K LoC of C++ and Python, the AOT image builder adds 18K LoC, the loader library and CLI add 53K LoC, measurement harnesses add 25K LoC, and a standalone user-space verifier adds 23K LoC.

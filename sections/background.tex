@@ -1,36 +1,89 @@
-\section{Background}
-% 背景
+\section{Background and Motivation}
+% 背景与动机
 \label{sec:background}
+\label{sec:motivation}
 
-\sys{} builds on two pillars already present in Linux: the eBPF verification and JIT pipeline, and the kernel's native mechanisms for dispatching, patching, and reclaiming executable code.
-% \sys{} 构建在 Linux 现有的两大基础设施之上：一是 eBPF 的验证与 JIT 流水线，二是内核原生的代码分发、二进制修补与安全回收机制。
+We motivate dynamic per-workload kernel composability from real multi-service conflicts (\S\ref{sec:mot-conflicts}), situate \sys{} against prior OS architectures (\S\ref{sec:mot-space}), and review the Linux verification and patching mechanisms on which \sys{} builds (\S\ref{sec:bg-linux}).
+% 本节首先从真实多服务混部冲突阐述按负载动态组合内核的必要性（\S\ref{sec:mot-conflicts}），随后将 \sys{} 置于既有操作系统架构谱系中对比（\S\ref{sec:mot-space}），最后回顾 \sys{} 所依托的 Linux 验证与代码修补基础（\S\ref{sec:bg-linux}）。
 
-\subsection{eBPF Verification and JIT Compilation}
-% eBPF 验证与 JIT 编译
-Linux admits untrusted or semi-trusted kernel extensions through an in-kernel eBPF verifier and a just-in-time (JIT) compiler.
-% Linux 通过内核内置的 eBPF verifier 和即时（JIT）编译器来准入内核扩展程序。
-Before any bytecode runs, the verifier performs abstract interpretation over the program's control-flow graph, tracking register and stack states to enforce memory safety and guaranteed termination~\cite{bpfverifier}.
-% 在任何字节码执行之前，verifier 会对程序的控制流图执行抽象解释，跟踪寄存器和栈状态以强制保证内存安全与终止性~\cite{bpfverifier}。
-It validates memory accesses and function calls against the BPF Type Format (BTF), Linux's compact representation of kernel data types and function prototypes.
-% 它依据内核紧凑的类型与函数原型描述——BPF 类型格式（BTF）——来校验内存访问与函数调用。
-Once verified, the JIT translates eBPF bytecode into native machine instructions, and BPF link objects attach programs to kernel hooks and support atomic replacement.
-% 通过验证后，JIT 将 eBPF 字节码翻译为原生机器指令，而 BPF link 对象则负责将程序挂载到内核钩子并支持原子替换。
+\subsection{Why Per-Workload Kernel Evolution Matters}
+% 为什么需要按负载动态演进内核
+\label{sec:mot-conflicts}
 
-However, this infrastructure was designed exclusively for small, hook-attached programs: the eBPF ISA exposes only five argument registers and enforces a strict 512-byte stack limit.
-% 然而，这套基础设施原本仅面向挂载在钩子上的小型程序：eBPF 指令集只提供五个参数寄存器，并强制限定 512 字节的栈大小上限。
-As we detail in \S\ref{sec:compile}, \sys{} extends these register, calling-convention, and stack limits so that Linux's own C functions can pass through the same verifier and JIT pipeline.
-% 正如 \S\ref{sec:compile} 所详述，\sys{} 扩展了这套机制的寄存器、调用约定和栈帧限制，使 Linux 自身的 C 函数也能经过同一个 verifier 与 JIT 流水线。
+\paragraph{Co-located workloads demand conflicting implementations.}
+% 混部负载对内核实现有着相互冲突的需求。
+Workloads sharing a host rarely agree on a single optimal kernel implementation.
+% 共享同一主机的负载很少能对单一最优内核实现达成一致。
+Deploying upstream ext4 machine-wide raises nginx throughput from 18,543 to 18,821 HTTP req/s, yet drops co-located Redis SET throughput from 4,370 to 3,706 req/s (\S\ref{sec:eval-compose}).
+% 整机部署上游 ext4 虽能将 nginx 吞吐从 18,543 提升至 18,821 HTTP req/s，却会使同机 Redis SET 吞吐从 4,370 跌至 3,706 req/s（\S\ref{sec:eval-compose}）。
+Scheduler wakeup policies diverge even more sharply: three variants of Linux's fair-class wakeup path boost standalone PostgreSQL (+15.6\%), Redis SET/GET (+478\%/+91.3\%), and nginx (+37.4\%), yet applying PostgreSQL's preferred variant to Redis degrades SET/GET by 14.1\% and 43.0\% (\S\ref{sec:eval-usecases}).
+% 调度器唤醒策略的分化更为剧烈：Linux 公平调度类唤醒路径的三个变体分别使单跑的 PostgreSQL（+15.6\%）、Redis SET/GET（+478\%/+91.3\%）与 nginx（+37.4\%）显著提速，但若将适合 PostgreSQL 的变体施加于 Redis，则会使其 SET/GET 反而倒退 14.1\% 与 43.0\%（\S\ref{sec:eval-usecases}）。
 
-\subsection{Code Dispatch, Patching, and Reclamation in Linux}
-% Linux 中的代码分发、修补与回收
-Linux already relies on three mature mechanisms to select, modify, and safely retire kernel code at runtime.
-% Linux 本身已具备三类成熟机制，用于在运行时选择、修改并安全释放内核代码。
-First, for code dispatch, core subsystems invoke implementations through operations tables (such as \texttt{file->f\_op}) and boot-patched static calls; in Linux 7.1.8, system call dispatch uses a \texttt{switch} statement whose cases directly invoke each handler (\S\ref{sec:scope}).
-% 首先，在代码分发方面，核心子系统通过操作表（如 \texttt{file->f\_op}）和启动期修补的静态调用来分派实现；在 Linux 7.1.8 中，系统调用分发则采用直接调用各处理函数的 \texttt{switch} 语句（\S\ref{sec:scope}）。
-Second, for binary patching and diagnostics, Kbuild preserves per-instruction metadata---including CPU alternatives, jump labels, exception tables, BTF, and ORC stack-unwinding tables---alongside compiled kernel code.
-% 其次，在二进制修补与诊断方面，Kbuild 会在编译产物旁保留逐指令元数据，包括 CPU alternatives、跳转标签、异常表、BTF 以及 ORC 栈展开表。
-Third, for safe reclamation, livepatch stack-unwinding checks and RCU grace periods establish when all active threads have exited retired code so its memory can be freed safely~\cite{livepatch,rcu}.
-% 第三，在安全回收方面，livepatch 的栈展开检查与 RCU 宽限期用于确认所有活跃线程均已离开旧代码，从而安全释放其内存~\cite{livepatch,rcu}。
+\paragraph{All-or-nothing kernel updates and settings.}
+% “非全即无”的整机更新与配置耦合。
+In unmodified Linux, built-in file systems, drivers, and scheduling classes remain fixed for the lifetime of a boot, module unloading requires unmounting active file systems or detaching live devices, and livepatch replaces functions globally across every task~\cite{livepatch}.
+% 在未修改的 Linux 中，内置文件系统、驱动与调度类在启动后即固定不变，卸载模块必须先卸载活跃文件系统或断开在线设备，而 livepatch 则面向所有任务全局替换函数~\cite{livepatch}。
+Security and real-time settings exhibit the same machine-wide coupling: \texttt{init\_on\_free} zeroes freed slab objects globally from boot, \texttt{mmap\_min\_addr} is a single host-wide sysctl, and \texttt{PREEMPT\_RT} is baked in at compile time~\cite{preemptrt}.
+% 安全与实时配置同样呈现整机耦合：\texttt{init\_on\_free} 从启动起全局清零释放的 slab 对象，\texttt{mmap\_min\_addr} 受整机单一 sysctl 控制，\texttt{PREEMPT\_RT} 则在编译期锁死~\cite{preemptrt}。
+Rolling out an upstream upgrade, mitigation, or bug fix for one critical service thus forces a global change or a host reboot (\S\ref{sec:eval-replace}).
+% 因此，为单个关键服务上线子系统升级、安全缓解或缺陷修复，往往不得不波及整机或等待宿主机重启（\S\ref{sec:eval-replace}）。
 
-\sys{} leverages all three mechanisms directly: it hooks per-scope version selection into Linux's existing dispatch points, preserves all patch and unwind metadata through relocatable AOT JIT compilation, and reuses stack checks and grace periods to retire superseded component versions (\S\ref{sec:aot}, \S\ref{sec:scope}).
-% \sys{} 直接复用了这三类机制：它将按作用域的版本选择接入 Linux 现有的分发点，在可重定位 AOT JIT 编译中完整保留补丁与栈展开元数据，并借助栈检查和宽限期来安全回收被替换的旧组件版本（\S\ref{sec:aot}、\S\ref{sec:scope}）。
+\subsection{Design Space and Existing Limitations}
+% 设计空间与既有架构局限
+\label{sec:mot-space}
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Architecture} & \begin{tabular}[b]{@{}c@{}}\textbf{Unmod.}\\ \textbf{Linux}\end{tabular} & \begin{tabular}[b]{@{}c@{}}\textbf{No Fixed}\\ \textbf{Hooks}\end{tabular} & \begin{tabular}[b]{@{}c@{}}\textbf{Per-Scope}\\ \textbf{Live}\end{tabular} & \begin{tabular}[b]{@{}c@{}}\textbf{Shared}\\ \textbf{Objects}\end{tabular} & \begin{tabular}[b]{@{}c@{}}\textbf{Verified}\\ \textbf{Safety}\end{tabular} \\
+\midrule
+Livepatch~\cite{livepatch} & $\checkmark$ & $\triangle$ & -- & $\checkmark$ & -- \\
+Hook eBPF~\cite{schedext,xrp} & $\checkmark$ & -- & $\triangle$ & $\checkmark$ & $\checkmark$ \\
+Microkernels~\cite{minix3,sel4} & -- & $\checkmark$ & -- & -- & $\triangle$ \\
+LibOS / Exokernel~\cite{exokernel,ebbrt,unikraft} & -- & $\checkmark$ & $\triangle$ & -- & -- \\
+Clean-slate OS~\cite{theseus,redleaf} & -- & $\checkmark$ & -- & $\triangle$ & $\checkmark$ \\
+Sandbox / VM~\cite{gvisor,firecracker} & $\checkmark$ & $\checkmark$ & $\triangle$ & -- & -- \\
+\midrule
+\textbf{\sys{}} & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\bottomrule
+\end{tabular}
+\caption{Design space of OS customization and evolution ($\checkmark$: full support; $\triangle$: partial, reboot/build-time only, or function-only without ops tables; --: unsupported).}
+% 表注：操作系统定制与演进的设计空间对比（$\checkmark$：完整支持；$\triangle$：部分支持、仅限构建/重启期或仅限单函数不含操作表；--：不支持）。
+\label{tab:design-space}
+\end{table}
+
+Table~\ref{tab:design-space} contrasts existing OS architectures across five requirements needed to resolve this tension:
+% 表~\ref{tab:design-space} 从化解上述矛盾所需的五项核心能力出发，横向对比了既有操作系统架构：
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item \emph{In-kernel patching and hooks:} Live patching~\cite{livepatch} cannot scope versions per workload or replace operations tables, while hook-based eBPF~\cite{schedext,xrp} cannot evolve arbitrary kernel functions or core subsystems outside predefined hooks.
+% \emph{内核热补丁与预埋钩子：}热补丁~\cite{livepatch} 无法按负载隔离版本或替换操作表，而基于钩子的 eBPF~\cite{schedext,xrp} 无法演进预定义钩子之外的任意内核函数或核心子系统。
+\item \emph{Microkernels and clean-slate OSes:} Microkernels~\cite{minix3,sel4} isolate servers across address spaces at the cost of IPC and typically run one server instance system-wide; safe-language OSes like Theseus and RedLeaf~\cite{theseus,redleaf} achieve live cell swapping via runtime-persistent bounds, but require rewriting the OS in Rust to eliminate cross-component state spill.
+% \emph{微内核与从零重写的组件化内核：}微内核~\cite{minix3,sel4} 通过跨地址空间服务隔离组件，但引入 IPC 开销且整机通常仍运行单一服务实例；Theseus 与 RedLeaf~\cite{theseus,redleaf} 借助持久组件边界实现了在线热换，却要求用 Rust 从头重写系统以消除跨组件状态溢出。
+\item \emph{Exokernels, LibOSes, and sandboxes:} Library OSes and unikernels~\cite{exokernel,ebbrt,unikraft} let each application link custom OS logic at build time, while sandboxes and microVMs~\cite{gvisor,firecracker} run separate kernels per tenant. Both forfeit in-place sharing of live \texttt{inode} and \texttt{socket} objects across unmodified Linux processes, and impose either steep mediation overhead (under gVisor, nginx reaches only 7.3\% of native throughput) or disruptive VM restarts (enabling \texttt{init\_on\_free} for a dedicated PostgreSQL guest takes 71.3--171\,s across reboots, \S\ref{sec:eval-compose}).
+% \emph{Exokernel、LibOS 与沙箱/微虚拟机：}库操作系统与 unikernel~\cite{exokernel,ebbrt,unikraft} 允许应用在构建期静态链接专属 OS 代码，沙箱与微虚拟机~\cite{gvisor,firecracker} 则为每个租户运行独立内核。二者均放弃了未修改 Linux 进程间对活跃 \texttt{inode} 与 \texttt{socket} 的原地共享，且要么付出高昂拦截开销（gVisor 下 nginx 吞吐仅为原生的 7.3\%），要么承受中断业务的重启代价（为独立 PostgreSQL 客户机开启 \texttt{init\_on\_free} 需重启耗时 71.3--171\,s，\S\ref{sec:eval-compose}）。
+\end{itemize}
+
+\subsection{Linux Verification and Patching Substrate}
+% Linux 现有的验证与代码修补底座
+\label{sec:bg-linux}
+
+Rather than building a new OS, \sys{} repurposes two mature mechanisms already inside Linux---while removing the restrictions that confine them today.
+% \sys{} 不另起炉灶重写操作系统，而是直接复用并扩展 Linux 内部已有的两套成熟机制，解除它们现有的局限。
+
+\paragraph{eBPF verification and JIT pipeline.}
+% eBPF 验证与 JIT 流水线。
+Linux loads eBPF bytecode through an in-kernel verifier that performs abstract interpretation over control flow, registers, and stack slots to establish memory safety and termination~\cite{bpfverifier}, checking memory accesses and calls against BTF type metadata before JIT-compiling bytecode to native instructions and attaching it via atomic BPF links.
+% Linux 通过内核内置 verifier 对控制流、寄存器和栈槽执行抽象解释以确立内存安全与终止性~\cite{bpfverifier}，依据 BTF 类型元数据校验内存访问与调用，再经 JIT 编译为原生指令并由 BPF link 原子挂载。
+However, upstream eBPF targets tiny hook scripts---exposing only five argument registers, a 512-byte stack, and no inline assembly---making it incapable of compiling Linux's own C codebase without the compiler, verifier, and AOT JIT extensions in \S\ref{sec:compile}--\S\ref{sec:aot}.
+% 然而，上游 eBPF 仅面向小型钩子脚本——只提供五个参数寄存器、512 字节栈且不支持内联汇编——若无 \S\ref{sec:compile}--\S\ref{sec:aot} 的编译器、verifier 与 AOT JIT 扩展，根本无法编译 Linux 自身的 C 代码库。
+
+\paragraph{Dispatch, patching, and code reclamation.}
+% 代码分发、修补与回收。
+Linux dispatches subsystem code through operations tables (e.g., \texttt{file->f\_op}), boot-patched static calls, and a \texttt{switch}-based syscall dispatcher; records per-instruction metadata for CPU alternatives, jump labels, exception tables, BTF, and ORC stack unwinding during Kbuild; and safely reclaims retired code via livepatch stack checks and RCU grace periods~\cite{livepatch,rcu}.
+% Linux 通过操作表（如 \texttt{file->f\_op}）、启动期静态调用及 \texttt{switch} 系统调用分发器分派代码；在 Kbuild 期间记录 alternatives、跳转标签、异常表、BTF 与 ORC 栈展开元数据；并借助 livepatch 栈检查与 RCU 宽限期安全回收旧代码~\cite{livepatch,rcu}。
+\sys{} preserves all of this metadata across AOT compilation and reuses these dispatch and reclamation primitives to support scoped multi-version execution (\S\ref{sec:scope}).
+% \sys{} 在 AOT 编译中完整保留这些元数据，并直接复用这套分发与回收原语来支撑按作用域的多版本执行（\S\ref{sec:scope}）。

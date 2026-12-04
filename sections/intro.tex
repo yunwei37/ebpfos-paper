@@ -31,93 +31,74 @@
 \node[cell,dashed,minimum width=70mm,minimum height=5.6mm] at (116,-31.5) {shared inode, socket and task objects};
 \end{tikzpicture}
 \caption{Unmodified Linux forces all workloads onto a single version of each kernel subsystem (left). In \sys{}, each cgroup, process tree, or container dynamically selects its own component versions while operating over the same shared kernel objects (right), with v1 denoting the baseline implementation.}
-% 图注：原生 Linux 迫使所有负载共享每个内核子系统的同一版本（左）；而在 \sys{} 中，每个 cgroup、进程树或容器可在同一批共享内核对象上动态选择各自的组件版本（右），其中 v1 表示基础实现。
+% 图注：未修改的 Linux 迫使所有负载共享每个内核子系统的同一版本（左）；而在 \sys{} 中，每个 cgroup、进程树或容器可在同一批共享内核对象上动态选择各自的组件版本（右），其中 v1 表示基线实现。
 \label{fig:idea}
 \end{figure*}
 
-Modern user-space software evolves continuously through dynamically composable components.
-% 现代用户态软件通过可动态组合的组件持续演进。
-Microservices roll forward independently, managed language runtimes hot-swap modules on the fly, and the WebAssembly component model composes typed, memory-isolated components behind stable interfaces~\cite{wasmcm}.
-% 微服务可以独立灰度升级，托管语言运行时支持在运行中热替换模块，WebAssembly 组件模型则在稳定接口之后组合各自带有类型与独立内存的组件~\cite{wasmcm}。
-Operating system kernels, however, remain stubbornly monolithic.
-% 然而，操作系统内核依然顽固地保持着单体结构。
-Every workload co-located on a Linux host---whether a latency-sensitive database, a real-time control loop, a build farm, or a third-party container---is bound to the same compiled implementation of file systems, device drivers, schedulers, and system calls.
-% 混部在同一台 Linux 主机上的所有负载——无论是延迟敏感的数据库、实时控制环、编译集群还是第三方容器——都被绑定在同一份编译好的文件系统、设备驱动、调度器和系统调用实现上。
-Because an implementation or tuning choice that accelerates one workload frequently penalizes another, co-located applications are forced into an unsatisfactory one-size-fits-all compromise.
-% 由于适合某一负载的实现或调优策略往往会拖累另一负载，同机混部的应用被迫接受低效的“一刀切”折中方案。
+Modern user-space software evolves continuously through dynamically composable components: microservices roll forward independently, language runtimes hot-swap modules, and component frameworks compose typed units behind stable interfaces~\cite{wasmcm}.
+% 现代用户态软件通过可动态组合的组件持续演进：微服务可独立灰度升级，语言运行时支持在线热换模块，组件框架则在稳定接口之后组合带类型的模块~\cite{wasmcm}。
+Monolithic operating system kernels, however, remain coupled to a single machine-wide implementation.
+% 然而，单体操作系统内核依然被绑定在整机唯一的静态实现上。
+Every workload co-located on a Linux host---whether a latency-sensitive database, a real-time control loop, a build farm, or a container---shares the exact same compiled file systems, device drivers, schedulers, and system calls, even when an implementation that accelerates one workload degrades another.
+% 混部在同一台 Linux 主机上的所有负载——无论是延迟敏感的数据库、实时控制环、编译集群还是容器——都不得不共享同一份文件系统、设备驱动、调度器和系统调用实现，哪怕加速某一负载的实现会明显拖慢另一负载。
 
-Existing kernel extensibility mechanisms cannot resolve this mismatch.
-% 现有的内核扩展机制无法解决这一矛盾。
-Adopting a new file system, device driver, or scheduling class normally requires deploying a new kernel image and rebooting the machine.
-% 启用新版文件系统、设备驱动或调度类通常意味着部署新内核镜像并重启机器。
-Live patching avoids a reboot by redirecting individual functions once tasks reach safe transition points~\cite{livepatch,ksplice}, but every patch takes effect globally across all tasks.
-% 热补丁在任务到达安全切换点后重定向单个函数，避免了重启~\cite{livepatch,ksplice}，但每次修补都会对整机所有任务全局生效。
-Meanwhile, hook-based eBPF interfaces such as \texttt{struct\_ops} and \texttt{sched\_ext} allow safe runtime customization~\cite{tcpstructops,schedext}, yet confine extensions to a narrow set of callbacks predefined by kernel developers; they cannot replace arbitrary kernel functions or upgrade an entire core subsystem in place.
-% 与此同时，\texttt{struct\_ops} 和 \texttt{sched\_ext} 等基于钩子的 eBPF 接口虽能实现安全的运行时定制~\cite{tcpstructops,schedext}，却将扩展限制在内核开发者预先留好的少数回调点内，既无法替换任意内核函数，也不能原地演进整个核心子系统。
+For decades, OS architectures have treated monolithic compatibility and fine-grained runtime composability as mutually exclusive.
+% 数十年来，操作系统架构一直将“单体内核的共享生态”与“细粒度的运行时动态组合”视为鱼与熊掌。
+Within Linux, live patching~\cite{livepatch,ksplice} updates individual functions without rebooting, but applies every change globally across all tasks and cannot swap whole subsystems or operations tables; hook-based eBPF extensions (\texttt{XDP}, \texttt{struct\_ops}, \texttt{sched\_ext}, XRP)~\cite{tcpstructops,schedext,xrp} provide verified customization, yet remain confined to narrow callback points fixed in advance by kernel developers.
+% 在 Linux 内部，热补丁~\cite{livepatch,ksplice} 虽免去了重启，但每次函数替换均对所有任务全局生效，无法替换完整子系统或操作表；基于钩子的 eBPF 扩展（\texttt{XDP}、\texttt{struct\_ops}、\texttt{sched\_ext}、XRP）~\cite{tcpstructops,schedext,xrp} 虽支持验证定制，却被限制在内核开发者预先写死的少数回调点内。
+Conversely, architectures that decompose the OS sacrifice either shared kernel state or the Linux ecosystem: microkernels~\cite{minix3,genode,sel4} isolate subsystems in separate address-space servers at the cost of IPC overhead and global server instances; exokernels, library OSes, and unikernels~\cite{exokernel,ebbrt,unikraft} let each application link its own OS code at build time, but partition state per application rather than sharing live \texttt{inode} and \texttt{socket} objects across unmodified processes; and clean-slate safe-language OSes such as Singularity, RedLeaf, and Theseus~\cite{singularity,redleaf,theseus} achieve runtime cell swapping only by rewriting the entire OS from scratch to eliminate cross-component state sharing (\S\ref{sec:background}, \S\ref{sec:related}).
+% 反过来，拆分操作系统的架构则不得不牺牲共享内核状态或 Linux 生态：微内核~\cite{minix3,genode,sel4} 将子系统隔离在独立地址空间服务中，引入 IPC 开销且通常仍由单一全局服务管理状态；exokernel、库操作系统与 unikernel~\cite{exokernel,ebbrt,unikraft} 虽允许应用在构建期链接专属 OS 库，却将状态按应用割裂，无法在未修改进程间原地共享活跃的 \texttt{inode} 与 \texttt{socket}；Singularity、RedLeaf 和 Theseus~\cite{singularity,redleaf,theseus} 等安全语言内核则必须从零重写整个系统以消除跨组件状态共享，才能换取运行期组件热换（\S\ref{sec:background}、\S\ref{sec:related}）。
 
-Prior research operating systems have pursued finer-grained composability, but only by fixing replacement boundaries in advance or abandoning Linux altogether.
-% 既往研究型操作系统虽然探索过更细粒度的可组合性，但代价要么是预先写死替换边界，要么是彻底放弃 Linux 生态。
-Extensible kernels such as SPIN, VINO, and exokernels admit extensions only at specialized interfaces~\cite{spin,vino,exokernel}.
-% SPIN、VINO 和 exokernel 等可扩展内核只在特定扩展接口处接纳代码~\cite{spin,vino,exokernel}。
-Microkernels and safe-language kernels---including MINIX~3, Genode, seL4, Singularity, RedLeaf, and Theseus---achieve component replacement by rewriting the OS from scratch around rigid address-space or language-level isolation boundaries~\cite{minix3,genode,sel4,singularity,redleaf,theseus}.
-% MINIX~3、Genode、seL4、Singularity、RedLeaf 和 Theseus 等微内核与安全语言内核，则是围绕固定的地址空间或语言级隔离边界从头重写整个系统来实现组件替换~\cite{minix3,genode,sel4,singularity,redleaf,theseus}。
-Dynamic software update systems such as K42, PROTEOS, and DynAMOS likewise require developers to explicitly structure objects or functions for hot-swapping ahead of time~\cite{k42,proteos,dynamos} (\S\ref{sec:related}).
-% K42、PROTEOS 和 DynAMOS 等动态更新系统同样依赖开发者预先为热更新专门组织对象或函数结构~\cite{k42,proteos,dynamos}（\S\ref{sec:related}）。
-To make a production monolithic OS dynamically composable without forfeiting the Linux ecosystem, the kernel's existing C functions themselves---across file systems, drivers, policies, and system calls---must serve as the natural boundaries for composition and replacement.
-% 要在不牺牲 Linux 生态的前提下使生产级单体内核具备动态可组合性，就必须直接以内核现有的 C 函数——覆盖文件系统、驱动、策略与系统调用——作为天然的组合与替换边界。
+This paper asks a fundamental question: \emph{can an unmodified, shared-memory monolithic kernel itself become dynamically composable at runtime---allowing co-located workloads to evolve and run different subsystem versions concurrently over the same in-memory kernel objects?}
+% 本文提出一个基础性的系统问题：\emph{未经重写的共享内存单体内核自身能否在运行期变得动态可组合——让同机混部负载在同一批内存内核对象上并发演进并运行不同版本的内核子系统？}
 
-Our key insight is that \emph{compiling Linux's own C source code into eBPF} turns the monolithic kernel itself into dynamically composable components.
-% 我们的核心洞察在于：\emph{将 Linux 自身的 C 源码编译为 eBPF}，就能直接把单体内核本身转化为可动态组合的组件集合。
-Linux already ships an in-kernel verifier, the BPF Type Format (BTF) type system, a JIT compiler, and atomic link machinery for admitting and attaching eBPF programs.
-% Linux 已经内置了用于准入和挂载 eBPF 程序的内核 verifier、BPF 类型格式（BTF）、JIT 编译器以及原子链接机制。
-By lowering Linux's own functions into this same pipeline, every kernel function becomes a first-class replaceable component with a uniform, BTF-typed interface, allowing individual applications to verify, publish, and select their own versions of kernel code at runtime.
-% 将 Linux 自身函数送入同一条流水线后，每个内核函数都成为具有统一 BTF 类型接口的一等可替换组件，使不同应用得以在运行时按需验证、发布并选择各自的内核代码版本。
+Our core insight is a paradigm inversion in how extensible kernels are built.
+% 我们的核心洞察是对可扩展内核构建范式的反转。
+For the past decade, eBPF has been treated as small extensions attached \emph{beside} a static C kernel at predefined hooks.
+% 过去十年间，eBPF 一直被视为挂载在静态 C 内核\emph{外部}预定义钩子上的小型受限扩展。
+We observe instead that \emph{the monolithic kernel itself can be compiled into dynamically composable components with runtime-persistent bounds}: Linux's existing C functions, BTF type graph, and whole-program IR already encode natural replacement boundaries and verifiable pointer/type contracts, while its in-kernel verifier, JIT, and link infrastructure provide a uniform substrate for admitting and swapping component versions over shared state.
+% 我们反其道而行之，指出\emph{单体内核自身即可编译为具有持久运行时边界（runtime-persistent bounds）的可动态组合组件集合}：Linux 现有的 C 函数、BTF 类型图与全程序 IR 本就隐含了天然的替换边界和可推导的指针/类型契约，而其内置的 verifier、JIT 与 link 机制恰好构成了在共享状态上准入并热换组件版本的统一底座。
 
-Realizing this vision raises two fundamental technical challenges.
-% 将这一洞察落为实用系统面临两大核心技术挑战。
-First, Linux's C codebase violates almost every constraint of standard eBPF, which targets small hook programs with five argument registers and a 512-byte stack.
-% 首先，标准 eBPF 面向仅有五个参数寄存器和 512 字节栈的小型钩子程序，而 Linux 的 C 代码库几乎触碰了它的所有限制。
-Real kernel functions rely pervasively on inline assembly, per-CPU storage, indirect calls through operations tables, large stack frames, and position-independent early boot code; compiling the whole kernel without per-subsystem manual rewrites---and without degrading native direct-call performance---requires systematic compiler lowering and ahead-of-time (AOT) relocatable JIT linking.
-% 真实内核函数广泛使用内联汇编、per-CPU 存储、操作表间接调用、大栈帧以及位置无关的早期启动代码；要在不对子系统做手工重写、且不损失原生直接调用性能的前提下编译整个内核，必须设计系统性的编译降级规则与提前（AOT）可重定位 JIT 链接机制。
-Second, unlike user-space component models such as WebAssembly where each component owns private linear memory~\cite{wasmcm}, coexisting kernel versions must concurrently manipulate the \emph{same} in-memory \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects.
-% 其次，与 WebAssembly 等各组件独占线性内存的用户态组件模型不同~\cite{wasmcm}，内核中共存的多个组件版本必须并发操作内存中的\emph{同一批} \texttt{inode}、\texttt{socket} 和 \texttt{task\_struct} 对象。
-The system must therefore ensure that each operation and its deferred work observe a single consistent set of component versions, bound cross-scope interference through shared objects, and make version publication and rollback atomic under concurrent execution.
-% 因此，系统必须保证每个操作及其延后工作始终看到一致的组件版本集合，界定不同作用域经由共享对象产生的相互影响，并确保版本发布与回滚在并发执行下具备原子性。
+Realizing this architecture requires overcoming three core systems challenges:
+% 将这一架构变为现实需要攻克三大核心系统挑战：
+\begin{enumerate}
+\setlength{\itemsep}{0pt}
+\item \textbf{Zero-annotation extraction from legacy kernel C:} Linux's 31,000+ C functions use six-register and by-value struct ABIs, large stack frames, inline assembly, indirect calls, and unchecked pointer dereferences. Turning every function into a direct-callable, verifiable component---without modifying subsystem source or manually adding annotations---requires whole-kernel contract inference and ahead-of-time (AOT) relocatable JIT linking.
+% \textbf{存量内核 C 代码的零注解组件提取：}Linux 的 3.1 万余个 C 函数广泛使用六寄存器与结构体按值传参 ABI、大栈帧、内联汇编、间接调用及未判空指针解引用。要在不修改子系统源码、不手写注解的前提下将每个函数转化为保持直接调用的可验证组件，必须实现整核自动契约推导与提前（AOT）可重定位 JIT 链接。
+\item \textbf{Tracking service execution boundaries in a shared kernel:} Without per-service address spaces, a workload's kernel execution crosses system calls, VFS/socket operations tables, interrupts, timers, workqueues, and \texttt{io\_uring} workers. Routing each service to its chosen versions---without per-function \texttt{cgroup} checks or lazy-TLB leakage into kernel threads---requires hardware- and pointer-cached execution scopes.
+% \textbf{共享内核中的服务执行边界追踪：}在缺乏独立服务地址空间的内核中，一次负载执行横跨系统调用、VFS/socket 操作表、中断、定时器、工作队列与 \texttt{io\_uring} 工作线程。要在不插入逐函数 \texttt{cgroup} 检查、且防止内核线程通过 lazy-TLB 串页表的前提下精确路由版本，必须构建硬件与指针级缓存的执行作用域。
+\item \textbf{Concurrent multi-version consistency over shared state:} Unlike shared-nothing user-space components~\cite{wasmcm}, coexisting kernel versions directly mutate the same \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects while live updates occur mid-workload. Preventing torn operations and cross-scope state corruption requires operation-level version pinning, explicit shared-layout contracts, and mechanized concurrency proofs.
+% \textbf{共享可变状态上的并发多版本一致性：}不同于无共享内存的用户态组件~\cite{wasmcm}，共存的内核版本会原地并发修改同一批 \texttt{inode}、\texttt{socket} 和 \texttt{task\_struct} 对象。为防止在途操作撕裂与跨作用域状态破坏，必须建立单操作版本锁定、显式共享布局契约以及机械化并发证明。
+\end{enumerate}
 
-We present \sys{}, which compiles a configured Linux kernel into eBPF components and dynamically publishes or rolls back versions scoped to individual cgroups, process trees, containers, or requests while applications run (Figure~\ref{fig:idea}).
-% 我们提出 \sys{}：它将按某一配置构建的 Linux 内核编译为 eBPF 组件，并在应用运行时为单个 cgroup、进程树、容器或请求动态发布与回滚版本（图~\ref{fig:idea}）。
-At build time, \sys{} systematically lowers kernel C idioms into eBPF, checks every function through the kernel's verifier to assign an explicit trust tier (\tier{verified}, \tier{trusted}, or \tier{native}) with logged assumptions (\S\ref{sec:compile}), and links relocatable JIT machine code into the boot image so ordinary direct calls remain native direct calls (\S\ref{sec:aot}).
-% 在构建期，\sys{} 系统性地将各类内核 C 写法降级为 eBPF，令每个函数经过内核 verifier 检查以赋予明确的信任层级（\tier{verified}、\tier{trusted} 或 \tier{native}）并记录验证前提（\S\ref{sec:compile}），随后将可重定位的 JIT 机器码链接进启动镜像，使普通直接调用保持为原生直接调用（\S\ref{sec:aot}）。
-At runtime, each operation selects its component versions once via a verified \emph{selection rule}---cached in a per-scope \emph{kernel view} or BTF-derived operations table---and propagates that version binding across all callees and queued deferred work (\S\ref{sec:scope}).
-% 在运行期，每个操作通过经过验证的\emph{选择规则}仅选定一次组件版本（缓存在按作用域划分的\emph{内核视图}或基于 BTF 生成的操作表中），并将该版本绑定沿调用链和排队的延后工作向后传递（\S\ref{sec:scope}）。
-To reason rigorously about concurrent multi-version execution over shared memory, we mechanize a formal model in Lean~4 that proves four core guarantees under explicit component contracts (\S\ref{sec:safety}): per-operation version consistency, scope-local execution equivalence, footprint-bounded cross-scope interference, and atomic publication and rollback.
-% 为严谨刻画共享内存上的并发多版本执行，我们在 Lean~4 中构建了机械化形式模型，并在显式组件契约下证明了四条核心保证（\S\ref{sec:safety}）：单操作版本一致性、作用域内独立执行等价性、受访问范围约束的跨作用域干扰隔离，以及原子发布与回滚。
+We design and implement \sys{} for Linux to address all three challenges (Figure~\ref{fig:idea}).
+% 我们面向 Linux 设计并实现了 \sys{} 以解决上述全部挑战（图~\ref{fig:idea}）。
+At build time, \sys{} runs whole-kernel LLVM LTO passes to infer BTF pointer and ownership contracts automatically, lowers inline assembly through verifier semantic summaries, classifies every function into explicit \tier{verified}, \tier{trusted}, or \tier{native} tiers (\S\ref{sec:compile}), and links relocatable JIT code into the boot image so ordinary direct calls stay native direct calls (\S\ref{sec:aot}).
+% 在构建期，\sys{} 通过整核 LLVM LTO 分析自动推导 BTF 指针与所有权契约，经 verifier 语义摘要降级验证内联汇编，将每个函数显式划分为 \tier{verified}、\tier{trusted} 或 \tier{native} 层级（\S\ref{sec:compile}），并将可重定位 JIT 机器码链接进启动镜像，使普通直接调用保持原生直接调用（\S\ref{sec:aot}）。
+At runtime, a verified \emph{selection rule} binds component versions once at the entry of each operation---cached in sparse per-scope \emph{kernel views} or BTF-synthesized per-object operations tables---and propagates that binding across callees and asynchronous continuations (\S\ref{sec:scope}).
+% 在运行期，经验证的\emph{选择规则}在每个操作入口仅绑定一次组件版本——固化在稀疏的按作用域\emph{内核视图}或按 BTF 合成的对象级操作表中——并将该绑定沿调用链与异步延后工作传递（\S\ref{sec:scope}）。
+Finally, a 30K-line Lean~4 model over x86-TSO memory proves per-operation version consistency, scope-local equivalence, footprint-bounded interference, and atomic publication and rollback (\S\ref{sec:safety}).
+% 最后，基于 x86-TSO 内存的 30K 行 Lean~4 模型证明了单操作版本一致性、作用域独立执行等价性、受访问范围约束的干扰隔离，以及原子发布与回滚（\S\ref{sec:safety}）。
 
-We implement \sys{} on Linux 7.1.8 and evaluate it in KVM on real workloads (\S\ref{sec:eval}).
-% 我们在 Linux 7.1.8 上实现了 \sys{}，并在 KVM 中使用真实负载对其进行了评估（\S\ref{sec:eval}）。
-On a full-featured configuration with cgroups, namespaces, networking, and ext4, \sys{} compiles and links 31,691 of 31,692 C functions as eBPF JIT code in a bootable image---with 66.2\% passing the verifier---and matches native Linux across all 214 LTP and 125 kselftest programs (\S\ref{sec:eval-coverage}).
-% 在启用 cgroup、namespace、网络和 ext4 的完整配置下，\sys{} 将 31,692 个 C 函数中的 31,691 个编译链接为启动镜像中的 eBPF JIT 代码（其中 66.2\% 通过 verifier），并在全部 214 个 LTP 和 125 个 kselftest 测试程序上与原生 Linux 结果一致（\S\ref{sec:eval-coverage}）。
-Applications incur only 1.014$\times$ to 1.142$\times$ their native cost on the baseline \sys{} image (\S\ref{sec:eval-perf}).
-% 在基线 \sys{} 镜像上，应用的开销仅为原生的 1.014 至 1.142 倍（\S\ref{sec:eval-perf}）。
-Under continuous application load, \sys{} live-replaces and rolls back the entire upstream ext4 file system, the Linux v7.2-rc1 virtio-net driver, and the v7.2 fair scheduling class with zero client errors (\S\ref{sec:eval-replace}).
-% 在持续应用负载下，\sys{} 零错误地在线整块替换并回滚了上游 ext4 文件系统、Linux v7.2-rc1 virtio-net 驱动与 v7.2 公平调度类（\S\ref{sec:eval-replace}）。
-When PostgreSQL, Redis, and nginx run concurrently, scoping upstream ext4 exclusively to nginx preserves Redis SET throughput at 4,801 req/s, compared to 3,706 req/s when upstream ext4 is deployed globally (\S\ref{sec:eval-compose}).
-% 当 PostgreSQL、Redis 与 nginx 同机混部时，仅对 nginx 启用上游 ext4 可将 Redis SET 吞吐保持在 4,801 req/s，而整机切换上游 ext4 时则会降至 3,706 req/s（\S\ref{sec:eval-compose}）。
-Finally, alongside a co-located nginx server, verified in-kernel fast paths scoped to individual services reach up to 14.0$\times$, 11.6$\times$, and 11.0$\times$ native throughput for BIND, Unbound, and Apache, respectively (\S\ref{sec:eval-usecases}).
-% 最后，在与 nginx 同机混部时，面向单个服务发布的经验证内核态快路径使 BIND、Unbound 和 Apache 的吞吐分别最高达到原生的 14.0 倍、11.6 倍和 11.0 倍（\S\ref{sec:eval-usecases}）。
+Across a full-featured Linux configuration with cgroups, namespaces, networking, and ext4, \sys{} compiles and links 31,691 of 31,692 C functions as eBPF JIT code---with 66.2\% passing the verifier---matches native Linux across all 214 LTP and 125 kselftest programs (\S\ref{sec:eval-coverage}), and incurs only 1.014$\times$ to 1.142$\times$ native runtime cost (\S\ref{sec:eval-perf}).
+% 在启用 cgroup、namespace、网络和 ext4 的完整 Linux 配置下，\sys{} 将 31,692 个 C 函数中的 31,691 个编译链接为 eBPF JIT 代码（66.2\% 通过 verifier），在全部 214 个 LTP 与 125 个 kselftest 程序上与原生 Linux 完全一致（\S\ref{sec:eval-coverage}），基线运行开销仅为原生的 1.014 至 1.142 倍（\S\ref{sec:eval-perf}）。
+Under continuous load, \sys{} live-replaces and rolls back entire upstream subsystems---the ext4 file system, the \texttt{virtio-net} driver, and the fair scheduling class---with zero errors (\S\ref{sec:eval-replace}).
+% 在持续负载下，\sys{} 零错误在线整块替换并回滚了完整的上游子系统——包括 ext4 文件系统、\texttt{virtio-net} 驱动与公平调度类（\S\ref{sec:eval-replace}）。
+Evaluating real-world workloads including PostgreSQL, Redis, Memcached, nginx, Apache, HAProxy, BIND, Unbound, Wine, and Bazel, scoping upstream ext4 to nginx alone preserves co-located Redis SET throughput at 4,801 req/s versus 3,706 req/s under a machine-wide upgrade (\S\ref{sec:eval-compose}), while verified per-service fast paths deliver 2.5$\times$ to 14.0$\times$ native throughput (including 14.0$\times$ for BIND, 11.6$\times$ for Unbound, and 11.0$\times$ for Apache alongside nginx, \S\ref{sec:eval-usecases}).
+% 在涵盖 PostgreSQL、Redis、Memcached、nginx、Apache、HAProxy、BIND、Unbound、Wine 与 Bazel 等真实应用负载的评估中，仅对 nginx 启用上游 ext4 可将同机 Redis SET 保持在 4,801 req/s（整机升级则降至 3,706 req/s，\S\ref{sec:eval-compose}），而经验证的单服务快路径实现了原生的 2.5 至 14.0 倍吞吐（包括与 nginx 混部时 BIND 14.0 倍、Unbound 11.6 倍、Apache 11.0 倍，\S\ref{sec:eval-usecases}）。
 
 \paragraph{Contributions.}
 % 贡献。
 This paper makes four contributions:
-% 本文的主要贡献包括以下四个方面：
+% 本文做出以下四项贡献：
 \begin{itemize}
 \setlength{\itemsep}{0pt}
-\item \textbf{Whole-kernel eBPF compilation and AOT linking:} A systematic compiler and relocatable JIT pipeline that derives replaceable eBPF components directly from Linux's C source with explicit verification tiers and native direct-call performance (\S\ref{sec:overview}--\S\ref{sec:aot}).
-% \textbf{全内核 eBPF 编译与 AOT 链接：}提出一套系统性的编译器与可重定位 JIT 流水线，直接从 Linux C 源码导出带显式验证层级的可替换 eBPF 组件，并保持原生直接调用性能（\S\ref{sec:overview}--\S\ref{sec:aot}）。
-\item \textbf{Scoped multi-version composition over shared objects:} Runtime mechanisms---combining verified selection rules, per-scope kernel views, and BTF-derived operations tables---that let each cgroup, process tree, container, or request run its own kernel component versions concurrently over shared kernel state (\S\ref{sec:scope}).
-% \textbf{共享对象上的按作用域多版本组合：}设计融合经验证选择规则、按作用域内核视图与 BTF 操作表的运行时机制，使每个 cgroup、进程树、容器或请求得以在共享内核状态上并发运行各自的组件版本（\S\ref{sec:scope}）。
-\item \textbf{Formal concurrency and isolation guarantees:} A mechanized Lean~4 model proving four end-to-end properties for multi-version kernels operating concurrently on shared memory (\S\ref{sec:safety}).
-% \textbf{形式化并发与隔离保证：}构建机械化的 Lean~4 模型，为在共享内存上并发运行多版本组件的内核证明了四条端到端安全与一致性性质（\S\ref{sec:safety}）。
-\item \textbf{Prototype and end-to-end evaluation:} An implementation on Linux 7.1.8 demonstrating whole-kernel eBPF compilation, live replacement of entire upstream subsystems, coexisting per-service kernel versions, and verified per-service optimizations on real applications (\S\ref{sec:impl}, \S\ref{sec:eval}).
-% \textbf{原型实现与端到端评估：}在 Linux 7.1.8 上实现系统原型，并在真实应用上验证了全内核 eBPF 编译、完整上游子系统在线替换、多服务内核版本共存以及单服务经验证优化的效果（\S\ref{sec:impl}、\S\ref{sec:eval}）。
+\item \textbf{In-place monolithic kernel componentization:} Turning an unmodified Linux kernel into verifiable, direct-callable components via automatic BTF contract inference and relocatable AOT JIT linking (\S\ref{sec:overview}--\S\ref{sec:aot}).
+% \textbf{单体内核原地组件化：}通过自动 BTF 契约推导与可重定位 AOT JIT 链接，将未修改的 Linux 内核转化为可验证、保持直接调用的组件集合（\S\ref{sec:overview}--\S\ref{sec:aot}）。
+\item \textbf{Operation-scoped multi-version runtime:} Enforcing per-service execution boundaries over shared kernel objects via verified selection rules, sparse kernel views, per-object operations tables, and deferred-work binding (\S\ref{sec:scope}).
+% \textbf{按操作作用域的多版本运行时：}借助经验证选择规则、稀疏内核视图、按对象操作表与延后工作绑定，在共享内核对象上强制执行单服务边界（\S\ref{sec:scope}）。
+\item \textbf{Mechanized concurrency and isolation proofs:} A 30K-line Lean~4 model proving four safety and consistency guarantees for concurrent multi-version execution over x86-TSO shared memory (\S\ref{sec:safety}).
+% \textbf{机械化并发与隔离证明：}构建 30K 行 Lean~4 模型，在 x86-TSO 共享内存上证明并发多版本执行的四条安全与一致性保证（\S\ref{sec:safety}）。
+\item \textbf{End-to-end Linux implementation and evaluation:} Demonstrating whole-kernel compilation, live replacement of entire upstream subsystems, conflict-free multi-version coexistence, and verified per-service fast paths (\S\ref{sec:impl}, \S\ref{sec:eval}).
+% \textbf{Linux 端到端实现与评估：}验证了全内核编译、完整上游子系统在线替换、无冲突多版本共存与经验证单服务快路径（\S\ref{sec:impl}、\S\ref{sec:eval}）。
 \end{itemize}
