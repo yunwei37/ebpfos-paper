@@ -37,8 +37,10 @@
 
 Modern user-space software evolves continuously through dynamically composable components: microservices roll forward independently, language runtimes hot-swap modules, and component frameworks compose typed units behind stable interfaces~\cite{wasmcm}.
 % 现代用户态软件通过可动态组合的组件持续演进：微服务可独立灰度升级，语言运行时支持在线热换模块，组件框架则在稳定接口之后组合带类型的模块~\cite{wasmcm}。
-Monolithic operating system kernels, however, remain coupled to a single static kernel image: upgrading core subsystems or adding new in-kernel functionality requires host reboots or global changes, and all workloads sharing a Linux kernel (from latency-sensitive databases and real-time control loops to build farms and containers) share the exact same compiled file systems, device drivers, schedulers, and system calls even when an implementation that accelerates one workload degrades another.
-% 然而，单体操作系统内核依然被绑定在单一静态镜像上：升级核心子系统或引入新的内核态功能往往需要重启宿主机或改动全局，而共享同一 Linux 内核的所有负载（无论是延迟敏感的数据库、实时控制环，还是编译集群与容器）都不得不共享同一份文件系统、设备驱动、调度器与系统调用实现，哪怕加速某一负载的实现会拖慢另一负载。
+Monolithic operating system kernels, however, remain coupled to a single static kernel image: upgrading file systems, drivers, or schedulers requires disruptive reboots that drain stateful services, global patches risk the entire host without canarying on a single service, and custom fast paths or automated optimizations cannot safely modify paths outside predefined hooks.
+% 然而，单体操作系统内核依然被绑定在单一静态镜像上：升级文件系统、驱动或调度器需要中断有状态服务的宿主机重启，全局补丁无法先在单个服务上灰度验证而波及整机，定制快路径与自动化优化也无法在预定义钩子之外安全修改内核路径。
+Meanwhile, all workloads sharing a Linux kernel, from latency-sensitive databases, caches, and web tiers to real-time control loops, legacy binaries, and batch builds, remain locked onto one global choice of subsystem implementations, security hardening, and compatibility settings, even when a version or policy that benefits one service degrades or exposes another.
+% 与此同时，共享同一 Linux 内核的所有负载（涵盖延迟敏感的数据库、缓存、Web 服务以及实时控制环、遗留二进制程序与批处理编译）都受困于同一套子系统实现、安全加固与兼容配置，哪怕有益于某一服务的版本或策略会拖慢其他负载或扩大暴露面。
 
 For decades, OS architectures have treated monolithic compatibility and fine-grained runtime composability as mutually exclusive.
 % 数十年来，操作系统架构一直将“单体内核的共享生态”与“细粒度的运行时动态组合”视为鱼与熊掌。
