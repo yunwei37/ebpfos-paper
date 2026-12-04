@@ -272,8 +272,8 @@ Once published, versions are routed to workloads without per-call checks by deco
 % \emph{按作用域稀疏内核视图：}针对函数替换（如 nginx 的 \texttt{ext4} 内部例程），内核将所选版本物化进作用域的\emph{内核视图}——仅沿修改路径将代码页表拆分至 4\,KiB 页，其余代码与数据页保持共享。视图内直接调用直连目标版本，每个复制的 4\,KiB 页通过逐字节修改位图保护同页相邻函数并将整机代码修补（如跳转标签与静态调用）同步至未修改字节区间。从私有视图切换至内核线程时，调度器禁止 lazy-TLB 借用并切回共享内核页表，防止内核线程误入私有代码（\S\ref{sec:impl}）。
 \item \emph{Per-object operations tables:} For indirect calls through function-pointer tables, \sys{} synthesizes version-specific operations tables from kernel type metadata and attaches them at object lifecycle points (\texttt{inode} allocation, \texttt{file} open/clone, and \texttt{socket} creation/\texttt{accept}). Two open files on the same \texttt{inode} can thus run nginx's and Redis's \texttt{ext4} \texttt{f\_op} methods concurrently, while \texttt{accept()} resolves new sockets from the original \texttt{proto\_ops} rather than inheriting a listener override.
 % \emph{按对象操作表：}针对函数指针表间接调用，\sys{} 依据内核类型元数据构建特定版本操作表并在对象生命周期点（\texttt{inode} 分配、\texttt{file} 打开/克隆及 \texttt{socket} 创建/\texttt{accept}）挂载。由此，同一 \texttt{inode} 上的两个打开文件可并发运行 nginx 与 Redis 各自的 \texttt{ext4} \texttt{f\_op} 方法，且 \texttt{accept()} 基于原始 \texttt{proto\_ops} 解析新连接以避免误继承监听覆写。
-\item \emph{Per-task system call tables:} On a task's first system call, \sys{} builds a per-task syscall dispatch table caching system call bindings at kernel entry.
-% \emph{每任务系统调用表：}在任务首次发起系统调用时构建专属分发表，在内核入口缓存系统调用级版本绑定。
+\item \emph{Per-task system call tables:} Whereas Linux dispatches system calls through a fixed \texttt{switch} of direct calls, \sys{} builds a per-task dispatch table on a task's first system call to cache bindings at kernel entry.
+% \emph{每任务系统调用表：}不同于 Linux 7.1.8 通过固定直接调用 \texttt{switch} 语句分派系统调用，\sys{} 在任务首次发起系统调用时构建专属分发表，在内核入口缓存系统调用级版本绑定。
 \end{itemize}
 Lightweight hooks on \texttt{fork}, \texttt{exec}, exit, and \texttt{cgroup} migration lazily refresh or reclaim cached bindings when scope membership changes.
 % 挂接在 \texttt{fork}、\texttt{exec}、退出与 \texttt{cgroup} 迁移处的轻量钩子在任务作用域变化时惰性刷新或回收缓存绑定。

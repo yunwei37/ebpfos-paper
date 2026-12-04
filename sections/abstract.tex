@@ -1,8 +1,8 @@
 \begin{abstract}
-Monolithic operating system kernels achieve high performance and ecosystem compatibility by sharing mutable kernel objects in a single address space, yet bind every co-located workload onto one static implementation of each subsystem.
-% 单体操作系统内核通过在同一地址空间内共享可变内核对象获得了高性能与生态兼容性，却将同机混部的所有负载绑定在每个子系统的单一静态实现上。
-Existing designs force a trade-off: live patches and hook-based eBPF extensions either update the kernel globally or remain confined to predefined callbacks, whereas microkernels, library OSes, and clean-slate OSes gain modularity only by giving up in-place shared state or rewriting Linux.
-% 现有设计迫使系统做出妥协：热补丁与基于钩子的 eBPF 扩展要么对整机全局生效，要么受限于预定义回调；而微内核、库操作系统与从零重写的操作系统则必须放弃原地共享状态或重写 Linux 才能换取模块化。
+Monolithic operating system kernels achieve high performance and ecosystem compatibility through direct calls over shared kernel objects in a single address space, yet compile all subsystems into one static image that cannot evolve or specialize per workload at runtime.
+% 单体操作系统内核通过在单一地址空间内对共享内核对象执行直接调用获得了高性能与生态兼容性，却将所有子系统编译进单一静态镜像，无法在运行期按负载动态演进或特化。
+Existing approaches force a trade-off: live patches apply unverified function updates globally and hook-based eBPF extensions remain confined to predefined callbacks, whereas microkernels, library OSes, virtual machines, and safe-language OSes gain modularity or per-workload isolation only by giving up in-place shared state or rewriting Linux.
+% 现有方案迫使系统做出妥协：热补丁仅对整机应用未经验证的单函数更新，基于钩子的 eBPF 扩展受限于预定义回调；而微内核、库操作系统、虚拟机与安全语言操作系统则必须放弃原地共享状态或重写 Linux 才能换取模块化或按负载隔离。
 We invert eBPF's conventional role---from small extensions attached \emph{beside} a static kernel to the substrate of the kernel \emph{itself}---shifting modular boundaries and safety checks into compile- and load-time verification so an unmodified monolithic kernel retains shared objects and direct function calls while evolving per workload.
 % 我们反转了 eBPF 的传统定位——从挂接在静态内核\emph{外部}的小型扩展，转变为构建内核\emph{本体}的底座——将模块边界与安全检查前移至编译期与加载期验证，使未经重写的单体内核在保留共享对象与直接函数调用的同时支持按负载演进。
 Realizing this vision poses three challenges: compiling unmodified kernel C into verifiable components without manual annotations; tracking each workload's execution boundary across system calls, operations tables, and asynchronous work without per-call checks; and preserving consistency when concurrent operations run different versions over shared state.
