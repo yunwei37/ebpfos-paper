@@ -26,12 +26,12 @@ Every guest boots Linux 7.1.8 compiled with Clang, LLVM, and LLD 18.1.3, driven 
 % 每台客户机均启动由 Clang、LLVM 与 LLD 18.1.3 构建的 Linux 7.1.8 镜像，并由 \texttt{wrk}、\texttt{pgbench}、\texttt{redis-benchmark}、\texttt{memtier} 与 \texttt{dnsperf} 施加负载~\cite{wrk,pgbench,redisbench,memtier,dnsperf}。
 We evaluate four kernel configurations built progressively atop Kbuild's \texttt{tinyconfig}: \emph{minimal} (BusyBox with virtio console and block devices), \emph{network} (adding virtio-net, TCP, and Unix sockets), \emph{file systems} (adding ext4 and other file systems), and \emph{isolation} (combining networking, ext4, OverlayFS, cgroups, namespaces, high-resolution timers, and a 1\,kHz tick).
 % 我们在 Kbuild 的 \texttt{tinyconfig} 之上逐步扩展出四种内核配置：\emph{minimal}（运行于 virtio 控制台与块设备的 BusyBox）、\emph{network}（增加 virtio-net、TCP 与 Unix socket）、\emph{file systems}（增加 ext4 等文件系统）以及 \emph{isolation}（集成网络、ext4、OverlayFS、cgroup、namespace、高精度定时器与 1\,kHz 时钟节拍）。
-Our baseline, \emph{Native}, is the standard native Clang build of the exact same source and configuration, whereas the \sys{} image boots with its compiled eBPF JIT code linked in place (\S\ref{sec:aot}).
-% 基线 \emph{Native} 是同一源码与配置的标准原生 Clang 构建，而 \sys{} 镜像则将编译生成的 eBPF JIT 代码原地链接后启动（\S\ref{sec:aot}）。
+Our baseline is the standard native Clang build of the exact same source and configuration, whereas the \sys{} image boots with its compiled eBPF JIT code linked in place (\S\ref{sec:aot}).
+% 基线为同一源码与配置的标准原生 Clang 构建，而 \sys{} 镜像则将编译生成的 eBPF JIT 代码原地链接后启动（\S\ref{sec:aot}）。
 Table~\ref{tab:setup} summarizes guest sizing, workloads, and measurement protocols across all experiments.
 % 表~\ref{tab:setup} 汇总了全部实验组的客户机规格、负载与测量流程。
-Throughout, a measurement \emph{interval} denotes a steady-state window under one kernel version within a single boot, and a \emph{round} pairs a Native interval with an immediately following interval running a published component.
-% 全文中，测量\emph{区间}指同一次启动内某一版本下的稳态窗口，一\emph{轮}则由一个 Native 区间紧接一个发布组件后的区间配对组成。
+Throughout, a measurement \emph{interval} denotes a steady-state window under one kernel version within a single boot, and a \emph{round} pairs a native baseline interval with an immediately following interval running a published component.
+% 全文中，测量\emph{区间}指同一次启动内某一版本下的稳态窗口，一\emph{轮}则由一个原生基线区间紧接一个发布组件后的区间配对组成。
 
 \begin{table*}[t]
 \centering
@@ -43,7 +43,7 @@ Throughout, a measurement \emph{interval} denotes a steady-state window under on
 Baseline cost (RQ2) & 4 vCPU & \texttt{wrk} on nginx, \texttt{pgbench}, \texttt{redis-benchmark} (1M reqs) & 10 alternating rounds, 5\,s warmup, 30\,s\\
 Whole subsystems (RQ3) & 4 vCPU, 2\,GiB & HTTP, Redis, \texttt{pgbench} (scale 1, 16 clients, 4 jobs) & 1 boot, 5 rounds across 11 intervals of 30\,s\\
 Three services co-located (RQ4) & 4 vCPU, 2\,GiB & PostgreSQL, Redis, and HTTP in one guest & 1 boot, 30--40\,s interval per version\\
-Port-scoped congestion control (RQ4) & 4 vCPU, 4\,GiB & nginx on target port, Redis on another & 1 boot (Native, BBR, restored), 3$\times$30\,s\\
+Congestion control by port (RQ4) & 4 vCPU, 4\,GiB & nginx on target port, Redis on another & 1 boot (native, BBR, restored), 3$\times$30\,s\\
 EEVDF fix \& slab zeroing (RQ4) & 8 vCPU, 4\,GiB & PostgreSQL, Redis, and HTTP in one guest & 1 boot, 30--40\,s interval per version\\
 Scoped allocator tuning (RQ4) & 4 vCPU, 12\,GiB & LLVM build and npm test suite & 1 boot, 1 interval per version\\
 Scheduler wakeup variants (RQ4) & 4 vCPU, 2\,GiB & \texttt{pgbench} (16 clients), \texttt{redis-benchmark}, \texttt{wrk} & 1 boot per service, 5\,s warmup + 30\,s\\
@@ -64,8 +64,8 @@ We first test whether Linux's C codebase compiles into eBPF JIT code and passes 
 % 我们首先检验 Linux 的 C 代码库能否大规模编译为 eBPF JIT 代码并通过静态验证（RQ1，对应第一与第三项设计目标）。
 Unlike conventional eBPF deployments that attach small programs beside native kernel functions, \sys{} compiles Linux's own functions into relocatable JIT output linked into the bootable image.
 % 与在原生内核函数旁挂接小型程序的常规 eBPF 部署不同，\sys{} 直接将 Linux 自身函数编译为可重定位 JIT 输出并链接进启动镜像。
-We count a function as covered from boot when its JIT output is linked into a bootable image that matches Native across every deterministic output.
-% 若某函数的 JIT 输出链接进可正常启动的镜像，并在全部确定性输出上与 Native 构建完全一致，则计为从启动起覆盖。
+We count a function as covered from boot when its JIT output is linked into a bootable image that matches the native build across every deterministic output.
+% 若某函数的 JIT 输出链接进可正常启动的镜像，并在全部确定性输出上与原生构建完全一致，则计为从启动起覆盖。
 
 \paragraph{Compilation, correctness, and hot-path execution.}
 % 编译覆盖、正确性与热路径执行。
@@ -73,8 +73,8 @@ Across all four configurations in Figure~\ref{fig:coverage}, every function in t
 % 在图~\ref{fig:coverage} 的全部四种配置中，\tier{verified} 与 \tier{trusted} 层级的全部函数（22,216 至 31,691 个）均编译链接为 eBPF JIT 代码。
 In the largest \emph{isolation} configuration, 31,691 of 31,692 C functions enter the image as eBPF JIT code, with only a single function retained as \tier{native}.
 % 在规模最大的 \emph{isolation} 配置下，31,692 个 C 函数中有 31,691 个以 eBPF JIT 代码进入镜像，仅有 1 个函数保留为 \tier{native}。
-Functional correctness matches Native across all 214 LTP programs and 125 kselftest programs tested~\cite{ltp,kselftest}.
-% 在全部测试的 214 个 LTP 程序与 125 个 kselftest 程序上，功能正确性与 Native 完全一致~\cite{ltp,kselftest}。
+Functional correctness matches native Linux across all 214 LTP programs and 125 kselftest programs tested~\cite{ltp,kselftest}.
+% 在全部测试的 214 个 LTP 程序与 125 个 kselftest 程序上，功能正确性与原生 Linux 完全一致~\cite{ltp,kselftest}。
 Between 66.2\% and 70.0\% of all functions pass static verification (\tier{verified}), while 91.5\% (\emph{file systems}) and 91.8\% (\emph{isolation}) support live runtime replacement and restoration.
 % 全部函数中 66.2\% 至 70.0\% 通过静态验证（\tier{verified}），且 \emph{file systems} 与 \emph{isolation} 配置分别有 91.5\% 与 91.8\% 的函数支持运行期动态替换与恢复。
 To confirm that eBPF-compiled code actually executes on real workload hot paths---and preserves direct calls---we sampled the instruction pointer while running nginx, Redis, PostgreSQL, ROS~2, and an LLVM build, observing 1,165 distinct eBPF-compiled functions actively executing; disassembly of the \emph{isolation} image confirms native direct calls along these paths, including 24 direct calls in \texttt{ext4\_file\_write\_iter} and 3 in \texttt{tcp\_sendmsg}.
@@ -83,7 +83,7 @@ To confirm that eBPF-compiled code actually executes on real workload hot paths-
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/coverage.pdf}
-\caption{eBPF compilation and verification coverage across four kernel configurations. Between 66.2\% and 70.0\% of C functions enter the \tier{verified} tier, the remainder (except one function in \emph{isolation}) run as \tier{trusted} eBPF JIT code, and vertical markers denote live-replaceable functions.}
+\caption{eBPF compilation and verification coverage across four kernel configurations. Between 66.2\% and 70.0\% of C functions enter the \tier{verified} tier, the remainder (except one function in \emph{isolation}) run as \tier{trusted} eBPF JIT code, and vertical markers denote functions replaceable while running.}
 % 图注：四种内核配置下的 eBPF 编译与验证覆盖情况。66.2\% 至 70.0\% 的 C 函数进入 \tier{verified} 层级，其余函数（除 \emph{isolation} 中的 1 个函数外）均以 \tier{trusted} eBPF JIT 代码运行，黑色竖线标示支持运行期热替换的函数数量。
 \label{fig:coverage}
 \end{figure}
@@ -101,8 +101,8 @@ This ranking is identical across all four configurations, showing that untracked
 % 基线时间与空间代价
 \label{sec:eval-perf}
 
-To measure the inherent overhead of executing Linux compiled as eBPF without any custom acceleration components (RQ2, testing our third design goal), we compare the baseline \sys{} boot image against Native in both execution time and memory/image footprint (Table~\ref{tab:cost}).
-% 为衡量在不加载任何定制加速组件时以 eBPF 运行 Linux 的固有开销（RQ2，检验第三项设计目标），我们从执行时间与镜像/内存空间两方面将基线 \sys{} 启动镜像与 Native 进行对比（表~\ref{tab:cost}）。
+To measure the inherent overhead of executing Linux compiled as eBPF without any custom acceleration components (RQ2, testing our second design goal), we compare the baseline \sys{} boot image against the native build in both execution time and memory/image footprint (Table~\ref{tab:cost}).
+% 为衡量在不加载任何定制加速组件时以 eBPF 运行 Linux 的固有开销（RQ2，检验第二项设计目标），我们从执行时间与镜像/内存空间两方面将基线 \sys{} 启动镜像与原生构建进行对比（表~\ref{tab:cost}）。
 
 \begin{table}[t]
 \centering
@@ -110,7 +110,7 @@ To measure the inherent overhead of executing Linux compiled as eBPF without any
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lr@{}}
 \toprule
-\textbf{Workload / Metric} & \textbf{\sys{} vs.\ Native} \\
+\textbf{Workload / Metric} & \textbf{\sys{} vs.\ native} \\
 \midrule
 \multicolumn{2}{@{}l}{\emph{Execution time (10 alternating rounds, zero errors)}} \\
 Redis GET (1M reqs) & 1.014$\times$ \\
@@ -123,25 +123,25 @@ nginx (\texttt{wrk}) & 1.142$\times$ \\
 \texttt{bzImage} size & 6.7 vs.\ 5.0\,MB (1.34$\times$) \\
 \texttt{vmlinux} size & 177 vs.\ 153\,MB (1.16$\times$) \\
 Booted kernel memory delta & +15,128\,KiB \\
-Live-published upstream ext4 (842 progs) & +24.2\,MB JIT code \\
+Published upstream ext4 (842 progs) & +24.2\,MB JIT code \\
 \bottomrule
 \end{tabular}
-\caption{Baseline time and space overhead of \sys{} relative to Native across ten alternating rounds (zero request errors).}
-% 表注：十轮交替测量中 \sys{} 相对 Native 的基线时间与空间开销（请求错误数为零）。
+\caption{Baseline time and space overhead of \sys{} relative to native Linux across ten alternating rounds (zero request errors).}
+% 表注：十轮交替测量中 \sys{} 相对原生 Linux 的基线时间与空间开销（请求错误数为零）。
 \label{tab:cost}
 \end{table}
 
 \paragraph{Runtime overhead.}
 % 运行时开销。
-Across ten alternating rounds between \sys{} and Native with zero request errors, application cost ratios range from 1.014$\times$ (Redis GET) and 1.030$\times$ (building \texttt{libbpf}) to 1.058$\times$ (PostgreSQL), 1.067$\times$ (Redis SET), and 1.142$\times$ (nginx).
-% 在 \sys{} 与 Native 交替进行的十轮零错误测试中，应用开销比分布在 1.014 倍（Redis GET）与 1.030 倍（\texttt{libbpf} 构建），到 1.058 倍（PostgreSQL）、1.067 倍（Redis SET）和 1.142 倍（nginx）之间。
+Across ten alternating rounds between \sys{} and native Linux with zero request errors, application cost ratios range from 1.014$\times$ (Redis GET) and 1.030$\times$ (building \texttt{libbpf}) to 1.058$\times$ (PostgreSQL), 1.067$\times$ (Redis SET), and 1.142$\times$ (nginx).
+% 在 \sys{} 与原生 Linux 交替进行的十轮零错误测试中，应用开销比分布在 1.014 倍（Redis GET）与 1.030 倍（\texttt{libbpf} 构建），到 1.058 倍（PostgreSQL）、1.067 倍（Redis SET）和 1.142 倍（nginx）之间。
 Because intra-kernel calls remain native direct calls (\S\ref{sec:aot}, \S\ref{sec:scope}), this modest 1.4\%--14.2\% overhead reflects the combined effect of eBPF JIT code generation compared to full native x86 optimization and per-task system call table dispatch.
 % 由于内核内部调用保持为原生直接调用（\S\ref{sec:aot}、\S\ref{sec:scope}），这一 1.4\% 至 14.2\% 的适度开销主要来自 eBPF JIT 代码生成相对原生全优化的差异以及每任务系统调用表分发。
 
 \paragraph{Image and memory overhead.}
 % 镜像与内存开销。
-The \sys{} \texttt{bzImage} is 1.34$\times$ the size of Native (6.7 vs.\ 5.0\,MB), \texttt{vmlinux} is 1.16$\times$ (177 vs.\ 153\,MB), and booted kernel memory totals differ by 15,128\,KiB ($\approx$14.8\,MiB).
-% \sys{} 的 \texttt{bzImage} 为 Native 的 1.34 倍（6.7 对 5.0\,MB），\texttt{vmlinux} 为 1.16 倍（177 对 153\,MB），启动后总内存占用相差 15,128\,KiB（约 14.8\,MiB）。
+The \sys{} \texttt{bzImage} is 1.34$\times$ the size of the native image (6.7 vs.\ 5.0\,MB), \texttt{vmlinux} is 1.16$\times$ (177 vs.\ 153\,MB), and booted kernel memory totals differ by 15,128\,KiB ($\approx$14.8\,MiB).
+% \sys{} 的 \texttt{bzImage} 为原生镜像的 1.34 倍（6.7 对 5.0\,MB），\texttt{vmlinux} 为 1.16 倍（177 对 153\,MB），启动后总内存占用相差 15,128\,KiB（约 14.8\,MiB）。
 At runtime, publishing the entire upstream ext4 subsystem (842 programs) consumes 24.2\,MB of additional JIT memory, which is reclaimed once rolled back and superseded frames drain.
 % 运行期整块发布上游 ext4 子系统（842 个程序）额外占用 24.2\,MB JIT 代码内存，回滚并待旧栈帧退出后即可安全回收。
 
@@ -178,21 +178,21 @@ Across four intervals---baseline, v7.2 machine-wide, v7.2 scoped to nginx's cgro
 % 在原始版本、整机 v7.2、仅 nginx cgroup 使用 v7.2 以及恢复原始版本四个区间中，全部客户端错误数为零，吞吐分别稳定在 430/405/411/394 TPS（PostgreSQL）、18,943/18,651/18,693/19,889 req/s（HTTP）、4,219/4,122/4,319/4,190 req/s（Redis SET）与 4,844/4,777/4,715/4,847 req/s（Redis GET）。
 Under continuous three-service load, \sys{} executes 100 publications and 100 restorations over 410\,s at a median latency of 0.21\,ms per switch.
 % 在三服务持续负载下，\sys{} 在 410\,s 内连续完成 100 次发布与 100 次恢复，每次切换的中位耗时仅为 0.21\,ms。
-Within 100\,ms of each switch, p99 latencies for PostgreSQL (218\,ms), nginx (8.6\,ms), and Redis SET (34.2\,ms) remain below those observed during a steady Native run (281, 12.9, and 57.1\,ms; Figure~\ref{fig:switching}), and nginx returns 16 HTTP $\ge$400 responses near switches versus 183 away from switches and 165 on Native.
-% 在每次切换前后 100\,ms 窗口内，PostgreSQL（218\,ms）、nginx（8.6\,ms）与 Redis SET（34.2\,ms）的 p99 延迟均未出现尖刺，低于 Native 稳态运行水平（281、12.9 与 57.1\,ms，图~\ref{fig:switching}），且 nginx 在切换窗口内的 $\ge$400 响应仅 16 个，远低于远离切换窗口的 183 个与 Native 的 165 个。
+Within 100\,ms of each switch, p99 latencies for PostgreSQL (218\,ms), nginx (8.6\,ms), and Redis SET (34.2\,ms) remain below those observed during a steady native run (281, 12.9, and 57.1\,ms; Figure~\ref{fig:switching}), and nginx returns 16 HTTP $\ge$400 responses near switches versus 183 away from switches and 165 on native Linux.
+% 在每次切换前后 100\,ms 窗口内，PostgreSQL（218\,ms）、nginx（8.6\,ms）与 Redis SET（34.2\,ms）的 p99 延迟均未出现尖刺，低于原生稳态运行水平（281、12.9 与 57.1\,ms，图~\ref{fig:switching}），且 nginx 在切换窗口内的 $\ge$400 响应仅 16 个，远低于远离切换窗口的 183 个与原生基线的 165 个。
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/switching.pdf}
-\caption{Tail latency during 100 live switches of the entire fair scheduling class under concurrent PostgreSQL, Redis, and nginx load. Within 100\,ms of each switch, p99 latency stays below a Native baseline run.}
-% 图注：在 PostgreSQL、Redis 与 nginx 并发负载下连续 100 次在线切换完整公平调度类的尾延迟表现。切换前后 100\,ms 窗口内的 p99 延迟保持在 Native 基线运行之下。
+\caption{Tail latency during 100 live switches of the entire fair scheduling class under concurrent PostgreSQL, Redis, and nginx load. Within 100\,ms of each switch, p99 latency stays below a native baseline run.}
+% 图注：在 PostgreSQL、Redis 与 nginx 并发负载下连续 100 次在线切换完整公平调度类的尾延迟表现。切换前后 100\,ms 窗口内的 p99 延迟保持在原生基线运行之下。
 \label{fig:switching}
 \end{figure}
 
 \paragraph{Whole upstream file system (\texttt{ext4}) and rolling fixes.}
 % 完整上游文件系统（\texttt{ext4}）与连续热修。
-Upstream ext4 compiles into 692 component versions comprising 842 eBPF programs, which \sys{} publishes atomically over 800 running functions and 36 operations tables on both the Native and \sys{} images with zero errors.
-% 上游 ext4 编译为包含 842 个 eBPF 程序的 692 个组件版本，\sys{} 在 Native 与 \sys{} 两种镜像上均零错误地原子替换了运行中 ext4 的 800 个函数与 36 张操作表。
+Upstream ext4 compiles into 692 component versions comprising 842 eBPF programs, which \sys{} publishes atomically over 800 running functions and 36 operations tables on both the native and \sys{} images with zero errors.
+% 上游 ext4 编译为包含 842 个 eBPF 程序的 692 个组件版本，\sys{} 在原生与 \sys{} 两种镜像上均零错误地原子替换了运行中 ext4 的 800 个函数与 36 张操作表。
 Across five rounds within one boot, machine-wide upstream ext4 increases HTTP throughput by 1.3\%, whereas PostgreSQL and Redis run 5.8\% and 3.4\%--4.0\% faster on the original ext4---directly motivating per-service version selection (\S\ref{sec:eval-compose}).
 % 同一次启动的五轮测试中，整机启用上游 ext4 使 HTTP 吞吐提高 1.3\%，而 PostgreSQL 与 Redis 在原始 ext4 上分别快 5.8\% 与 3.4\%--4.0\%，这直接印证了按服务选择版本的必要性（\S\ref{sec:eval-compose}）。
 Beyond whole-subsystem swaps, \sys{} also rolls out 12 consecutive upstream ext4 fixes compiled directly from upstream source functions: across individual guests, median publication latency is 87\,ms, and applying all 12 versions sequentially in a single guest under continuous PostgreSQL load completes 200,179 transactions with zero failures.
@@ -205,8 +205,8 @@ Beyond whole-subsystem swaps, \sys{} also rolls out 12 consecutive upstream ext4
 
 We now examine what co-located workloads gain when each service runs its own kernel component versions over shared kernel objects (RQ4, testing our fourth design goal).
 % 下面考察同机混部负载在共享内核对象上各自运行专属内核组件版本时所获得的收益（RQ4，对应第四项设计目标）。
-To demonstrate the breadth of \sys{} across the kernel stack, Table~\ref{tab:usecases} summarizes 14 use cases spanning four themes: resolving conflicting subsystem needs, scoped hardening and compatibility, fine-grained per-service specialization, and agent-driven kernel adaptation.
-% 为展示 \sys{} 覆盖内核全栈的通用能力，表~\ref{tab:usecases} 按四大主题汇总了 14 个代表性用例：化解混部冲突、按作用域安全加固与兼容、细粒度单服务特化，以及 agent 驱动的内核自适应。
+To demonstrate the breadth of \sys{} across the kernel stack, Table~\ref{tab:usecases} summarizes 14 use cases spanning four themes: resolving conflicting subsystem needs, scoped hardening and compatibility, fine-grained per-service specialization, and automated kernel adaptation.
+% 为展示 \sys{} 覆盖内核全栈的通用能力，表~\ref{tab:usecases} 按四大主题汇总了 14 个代表性用例：化解混部冲突、按作用域安全加固与兼容、细粒度单服务特化，以及自动化内核调优。
 
 \begin{table*}[t]
 \centering
@@ -226,15 +226,15 @@ Build vs.\ test allocator & BPF map ID alloc & cgroup & LLVM build --40.9\,s (--
 Slab memory zeroing & Slab free path & cgroup & 0.30--1.03\,s live publish vs.\ 71--171\,s VM reboot; $<$50\% guest memory \\
 Upstream ext4 / EEVDF fixes & \texttt{ext4}, EEVDF & cgroup & ext4 writes 9,942 vs.\ 9,075/9,680; PG +2.7\%/+1.0\% alongside 3 services \\
 Per-process \texttt{mmap\_min\_addr} & VM mmap check & process & Runs Windows 7-Zip under Wine (7/7 boots); peers keep machine limit \\
-Verified container kernel view & 1,368 verified funcs & container & PG 93.3\%, nginx 69.9\% of Native (gVisor: 7.3\%); scoped \texttt{clone\_mnt}/BTF fixes \\
+Verified container kernel view & 1,368 verified funcs & container & PG 93.3\%, nginx 69.9\% of native (gVisor: 7.3\%); scoped \texttt{clone\_mnt}/BTF fixes \\
 \midrule
 \multicolumn{4}{@{}l}{\emph{Theme C: Fine-grained specialization \& verified in-kernel fast paths}} \\
 Verified TCP/DNS/HTTP fast paths & TCP receive path & service & BIND 14.0$\times$, Unbound 11.6$\times$, Apache 11.0$\times$, nginx 5.7$\times$, Memcached 2.9$\times$, Redis 2.5$\times$ \\
-Request- \& instance-level paths & VFS / TCP path & req / inst & 4\,KiB nginx path +297\% (994K verified); 1 of 2 Redis insts 24,035 vs.\ 5,379 GET/s \\
+Per-request \& per-instance paths & VFS / TCP path & req / inst & 4\,KiB nginx path +297\% (994K verified); 1 of 2 Redis insts 24,035 vs.\ 5,379 GET/s \\
 Block index \& real-time loop & Block / sched+timer & disk / proc & 5-level index in completion callback (64/64 exact); 1\,ms overruns 0.76\% $\to$ 0.35--0.59\% \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{Theme D: Agent-driven kernel customization}} \\
-Agent-authored kernel components & VFS / PID / lookup & cgroup & Verified \texttt{filemap\_get\_entry}/\texttt{alloc\_pid}; 46.2K vs.\ 25.9K workspaces/s; Bazel --15.1\% \\
+\multicolumn{4}{@{}l}{\emph{Theme D: Automated synthesis of kernel components}} \\
+Synthesized kernel components & VFS / PID / lookup & cgroup & Verified \texttt{filemap\_get\_entry}/\texttt{alloc\_pid}; 46.2K vs.\ 25.9K workspaces/s; Bazel --15.1\% \\
 \bottomrule
 \end{tabular}
 \caption{Overview of per-service kernel composition use cases evaluated in \sys{}, spanning file systems, networking, scheduling, memory safety, storage, containers, and real-time control.}
@@ -245,32 +245,29 @@ Agent-authored kernel components & VFS / PID / lookup & cgroup & Verified \textt
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/compose.pdf}
-\caption{Four-interval execution within one boot (original, machine-wide, single-cgroup, restored original): (a) relative throughput when scoping upstream ext4 to nginx's cgroup, and (b) build/test duration when scoping the BPF map ID allocator change to the build's cgroup.}
+\caption{Execution across four intervals within one boot (original, machine-wide, one cgroup, restored original): (a) relative throughput when scoping upstream ext4 to nginx's cgroup, and (b) build/test duration when scoping the BPF map ID allocator change to the build's cgroup.}
 % 图注：同一次启动内四个测量区间（原始、整机、单 cgroup、恢复原始）的表现：(a) 将上游 ext4 限定于 nginx 所在 cgroup 时各服务的相对吞吐，(b) 将 BPF map ID 分配器改动限定于编译 cgroup 时的构建与测试用时。
 \label{fig:compose}
 \end{figure}
 
 \paragraph{Theme A: Resolving conflicting subsystem and policy demands.}
 % 主题 A：化解混部负载的内核子系统与策略冲突。
-When co-located services pull kernel design in opposite directions, scoping versions per cgroup or port eliminates forced compromises:
-% 当混部服务对内核实现提出相反需求时，按 cgroup 或端口限定版本即可消除“一刀切”折中：
-\begin{itemize}
-\setlength{\itemsep}{0pt}
-\item \emph{File system per service:} Scoping upstream ext4 exclusively to nginx (redirecting and restoring 730 functions via 772 programs) while PostgreSQL and Redis keep the original ext4 yields zero client errors and intact files (Figure~\ref{fig:compose}a). Across the four intervals (original, machine-wide, nginx-only, restored), PostgreSQL records 404, 408, 410, and 445 TPS, HTTP records 18,543, 18,821, 18,465, and 20,367 req/s, and Redis SET records 4,370, 3,706, 4,801, and 4,799 req/s---confirming that scoping upstream ext4 to nginx spares Redis the machine-wide drop to 3,706 req/s and matches the restored baseline (4,799 req/s).
-% \emph{每服务独立文件系统：}仅对 nginx 启用上游 ext4（经 772 个程序重定向并恢复 730 个函数），同时 PostgreSQL 与 Redis 保持原始 ext4，三服务并发读写各自文件零错误且文件完整（图~\ref{fig:compose}a）。在四个区间（原始、整机、仅 nginx、恢复）中，PostgreSQL 吞吐为 404/408/410/445 TPS，HTTP 为 18,543/18,821/18,465/20,367 req/s，Redis SET 为 4,370/3,706/4,801/4,799 req/s，可见将上游 ext4 限定给 nginx 避免了整机切换导致的 3,706 req/s 下滑，并与恢复基线（4,799 req/s）完全持平。
-\item \emph{Port-scoped congestion control:} Rather than requiring per-socket application changes or routing edits, \sys{} publishes Linux's own BBR and CUBIC~\cite{bbr,cubic} as components and selects them by port under periodic link buffering. All 48 measured connections select their port's algorithm (HTTP uses BBR, Redis keeps CUBIC, and restoration returns new connections to CUBIC), cutting HTTP p99 latency from 10.8\,s to 1.2\,s.
-% \emph{按端口拥塞控制：}无需修改应用 socket 选项或路由表，\sys{} 直接将 Linux 自带的 BBR 与 CUBIC~\cite{bbr,cubic} 发布为组件并在周期性链路缓冲下按端口选择。全部 48 条实测连接均命中所属端口算法（HTTP 走 BBR、Redis 保 CUBIC，恢复后新连接回到 CUBIC），将 HTTP p99 延迟从 10.8\,s 降至 1.2\,s。
-\item \emph{Per-service scheduler wakeup variants:} Modifying Linux's fair-class wakeup path directly (within task affinity masks) via three variants---synchronous waker-locality placement, lock-held direct target enqueue, and sticky previous-CPU placement when the waker CPU is busy---improves standalone service throughput: variant~2 raises PostgreSQL by 15.6\%, variant~1 raises Redis SET and GET by 478\% and 91.3\%, and variant~3 raises nginx by 37.4\% (Figure~\ref{fig:usecases}a). Yet these variants conflict across workloads: variant~2 degrades Redis SET/GET by 14.1\% and 43.0\%, while variant~1 degrades nginx by 21.6\%, demonstrating why per-cgroup selection is needed. (Running all three services together under machine-wide variant~2 raised PostgreSQL by 84.7\%/54.2\% and nginx by 30.5\%/34.0\% across two runs.)
-% \emph{按服务调度器唤醒变体：}在任务亲和性掩码内直接定制公平调度类的唤醒路径（变体一：同步唤醒优先就近放置；变体二：持目标队列锁时直接入队；变体三：唤醒核繁忙时保持先前 CPU），单独测量各服务时收益显著：变体二使 PostgreSQL 提升 15.6\%，变体一使 Redis SET/GET 分别提升 478\% 与 91.3\%，变体三使 nginx 提升 37.4\%（图~\ref{fig:usecases}a）。关键在于各变体存在明显跨服务冲突：变体二使 Redis SET/GET 反而下降 14.1\% 与 43.0\%，变体一使 nginx 下降 21.6\%，这凸显了按 cgroup 独立选择的价值。（三服务混部时整机启用变体二在两次运行中分别使 PostgreSQL 提升 84.7\%/54.2\%、nginx 提升 30.5\%/34.0\%。）
-\item \emph{Scoped allocator tuning:} Co-locating an LLVM build and an npm test suite in separate cgroups of a 12\,GiB guest (Figure~\ref{fig:compose}b), a BPF map ID allocator change shortens full kernel builds by 1.57\,s (0.84\%) and LLVM builds by 40.9\,s (4.9\%) over five paired rounds, but slows the npm suite by 19.2\,s when applied globally. Scoping it to the build cgroup keeps outputs identical across all four intervals (LLVM: 355.7/242.9/266.2/244.3\,s; npm: 128.2/91.4/88.5/89.5\,s) while insulating the npm workload.
-% \emph{按 cgroup 分配器调优：}在 12\,GiB 客户机的两个 cgroup 中混部 LLVM 编译与 npm 测试套件（图~\ref{fig:compose}b），一项 BPF map ID 分配器改动在五轮配对中分别缩短完整内核编译 1.57\,s（0.84\%）与 LLVM 编译 40.9\,s（4.9\%），但全局启用会拖慢 npm 测试 19.2\,s。将其限定在编译 cgroup 内既保证了四个区间输出完全一致（LLVM：355.7/242.9/266.2/244.3\,s；npm：128.2/91.4/88.5/89.5\,s），又避免拖累 npm 负载。
-\end{itemize}
+When co-located services pull kernel design in opposite directions, scoping versions per cgroup or port eliminates forced compromises.
+% 当混部服务对内核实现提出相反需求时，按 cgroup 或端口限定版本即可消除“一刀切”折中。
+Scoping upstream ext4 exclusively to nginx (redirecting and restoring 730 functions via 772 programs) while PostgreSQL and Redis keep the original ext4 yields zero client errors and intact files (Figure~\ref{fig:compose}a): across the four intervals (original, machine-wide, nginx-only, restored), PostgreSQL records 404, 408, 410, and 445 TPS, HTTP records 18,543, 18,821, 18,465, and 20,367 req/s, and Redis SET records 4,370, 3,706, 4,801, and 4,799 req/s, sparing Redis the machine-wide drop to 3,706 req/s and matching the restored baseline (4,799 req/s).
+% 仅对 nginx 启用上游 ext4（经 772 个程序重定向并恢复 730 个函数）、同时 PostgreSQL 与 Redis 保持原始 ext4 时，三服务并发读写各自文件零错误且文件完整（图~\ref{fig:compose}a）：在四个区间（原始、整机、仅 nginx、恢复）中，PostgreSQL 吞吐为 404/408/410/445 TPS，HTTP 为 18,543/18,821/18,465/20,367 req/s，Redis SET 为 4,370/3,706/4,801/4,799 req/s，避免了整机切换导致的 3,706 req/s 下滑并与恢复基线持平。
+Similarly, publishing Linux's own BBR and CUBIC~\cite{bbr,cubic} as components and selecting them by port under periodic link buffering---without application socket edits or routing changes---routes all 48 measured connections to their port's algorithm (HTTP uses BBR, Redis keeps CUBIC, and restoration returns new connections to CUBIC), cutting HTTP p99 latency from 10.8\,s to 1.2\,s.
+% 类似地，无需修改应用 socket 选项或路由表，直接将 Linux 自带的 BBR 与 CUBIC~\cite{bbr,cubic} 发布为组件并在周期性链路缓冲下按端口选择，全部 48 条实测连接均命中所属端口算法（HTTP 走 BBR、Redis 保 CUBIC，恢复后新连接回到 CUBIC），将 HTTP p99 延迟从 10.8\,s 降至 1.2\,s。
+On the CPU path, three variants of Linux's fair-class wakeup code (within task affinity masks)---placing synchronous wakeups on the waker's CPU, enqueuing directly onto the target runqueue while holding its lock, and keeping a task's previous CPU when the waker's CPU is busy---boost standalone throughput for PostgreSQL (+15.6\% under variant~2), Redis SET and GET (+478\% and +91.3\% under variant~1), and nginx (+37.4\% under variant~3; Figure~\ref{fig:usecases}a), yet conflict sharply across services: variant~2 degrades Redis SET/GET by 14.1\% and 43.0\%, and variant~1 degrades nginx by 21.6\% (while machine-wide variant~2 under three-service co-location raises PostgreSQL by 84.7\%/54.2\% and nginx by 30.5\%/34.0\% across two runs).
+% 在调度路径上，公平调度类唤醒代码的三个变体（变体一将同步唤醒优先放至唤醒核，变体二在持有目标队列锁时直接入队，变体三在唤醒核繁忙时保留原 CPU）分别提升了单服务吞吐：变体二使 PostgreSQL 提升 15.6\%，变体一使 Redis SET/GET 提升 478\% 与 91.3\%，变体三使 nginx 提升 37.4\%（图~\ref{fig:usecases}a）；但跨服务冲突明显：变体二使 Redis SET/GET 下降 14.1\% 与 43.0\%，变体一使 nginx 下降 21.6\%（三服务混部整机运行变体二时，两次运行分别使 PostgreSQL 提升 84.7\%/54.2\%、nginx 提升 30.5\%/34.0\%）。
+Finally, when co-locating an LLVM build and an npm test suite in separate cgroups of a 12\,GiB guest (Figure~\ref{fig:compose}b), a BPF map ID allocator change shortens full kernel builds by 1.57\,s (0.84\%) and LLVM builds by 40.9\,s (4.9\%) over five paired rounds but slows the npm suite by 19.2\,s when applied globally; scoping it to the build cgroup keeps outputs identical across all four intervals (LLVM: 355.7/242.9/266.2/244.3\,s; npm: 128.2/91.4/88.5/89.5\,s) while insulating the npm workload.
+% 最后，在 12\,GiB 客户机的两个 cgroup 中混部 LLVM 编译与 npm 测试套件时（图~\ref{fig:compose}b），一项 BPF map ID 分配器改动在五轮配对中分别缩短完整内核编译 1.57\,s（0.84\%）与 LLVM 编译 40.9\,s（4.9\%），但全局启用会拖慢 npm 测试 19.2\,s；将其限定于编译 cgroup 既保证了四个区间输出一致（LLVM：355.7/242.9/266.2/244.3\,s；npm：128.2/91.4/88.5/89.5\,s），又隔离了对 npm 的干扰。
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/vmcompare.pdf}
-\caption{Enabling slab memory zeroing for PostgreSQL alone in one \sys{} guest versus isolating PostgreSQL in a dedicated Native VM (same total 8 vCPUs, 4\,GiB): (a) activation time, (b) mean resident memory, and (c) PostgreSQL TPS.}
-% 图注：在一台 \sys{} 客户机中仅为 PostgreSQL 的 cgroup 开启 slab 内存清零，对比将其拆入独立 Native 虚拟机（总计同为 8 vCPU、4\,GiB）：(a) 开启耗时，(b) 客户机平均驻留内存，(c) PostgreSQL TPS。
+\caption{Enabling slab memory zeroing for PostgreSQL alone in one \sys{} guest versus isolating PostgreSQL in a dedicated native VM across repeated runs (same total 8 vCPUs, 4\,GiB): (a) activation time, (b) mean resident memory, and (c) PostgreSQL TPS.}
+% 图注：在一台 \sys{} 客户机中仅为 PostgreSQL 的 cgroup 开启 slab 内存清零，对比在重复运行中将其拆入独立原生虚拟机（总计同为 8 vCPU、4\,GiB）：(a) 开启耗时，(b) 客户机平均驻留内存，(c) PostgreSQL TPS。
 \label{fig:vm}
 \end{figure}
 
@@ -284,48 +281,42 @@ When co-located services pull kernel design in opposite directions, scoping vers
 
 \paragraph{Theme B: Scoped hardening, hot fixes, and compatibility.}
 % 主题 B：按作用域安全加固、缺陷热修与兼容性。
-\sys{} decouples security policy, bug remediation, and legacy compatibility from machine-wide kernel configuration:
-% \sys{} 将安全加固策略、缺陷修复与遗留兼容性从整机内核配置中解耦：
-\begin{itemize}
-\setlength{\itemsep}{0pt}
-\item \emph{Per-cgroup slab memory zeroing vs.\ multi-VM isolation:} Instead of enabling \texttt{init\_on\_free} globally at boot, \sys{} publishes a zeroing slab-free component exclusively for PostgreSQL's cgroup alongside nginx and Redis (8 vCPUs, 4\,GiB). Within the shared guest, PostgreSQL achieves 10,843 TPS (58.7\,ms p99) versus 9,585 TPS (214.7\,ms p99) under the original free path, while nginx and Redis SET sustain 1,384 and 1,364 req/s (versus 1,364 and 1,272). Compared to splitting the same 8 vCPUs and 4\,GiB across two Native VMs so PostgreSQL can enable zeroing via boot parameters (Figure~\ref{fig:vm}), live publication activates zeroing two orders of magnitude faster (0.35, 0.30, and 1.03\,s vs.\ 71.3 and 171\,s guest restarts), consumes less than half the resident memory, and delivers higher PostgreSQL TPS.
-% \emph{按 cgroup slab 内存清零对比双 VM 隔离：}无需在启动期为整机开启 \texttt{init\_on\_free}，\sys{} 在混部 nginx 与 Redis 的 8 vCPU/4\,GiB 客户机中仅为 PostgreSQL 的 cgroup 发布带清零的 slab 释放组件。共享客户机内 PostgreSQL 达到 10,843 TPS（p99 58.7\,ms，原释放路径为 9,585 TPS / 214.7\,ms），nginx 与 Redis SET 保持 1,384 与 1,364 req/s（原为 1,364 与 1,272）。相比将同样 8 vCPU 与 4\,GiB 拆分为两台 Native 客户机并通过重启启用清零（图~\ref{fig:vm}），在线发布快两个数量级（0.35/0.30/1.03\,s 对比 71.3/171\,s 重启），驻留内存不到一半，且 PostgreSQL TPS 更高。
-\item \emph{Scoped upstream bug fixes:} Publishing an upstream \texttt{ext4\_block\_write\_begin} fix solely for one \texttt{libMicro} write cgroup completes 9,942 write calls versus 9,075 and 9,680 in surrounding Native intervals. Similarly, deploying an upstream EEVDF scheduler repair (released 2026-09-10 after v7.1.8) for PostgreSQL's cgroup beside two HTTP servers and Redis (8 vCPUs, 4\,GiB) yields 11,749 TPS (+2.7\% over pre-fix and +1.0\% over post-removal Native intervals), while co-located HTTP services (+3.5\%/+3.0\% and +7.5\%/+3.8\%) and Redis GET (+0.4\%/+1.8\%) remain unharmed.
-% \emph{单负载上游缺陷热修：}仅为单个 \texttt{libMicro} 写负载的 cgroup 发布上游 \texttt{ext4\_block\_write\_begin} 修复后，区间内完成 9,942 次写调用（前后 Native 区间分别为 9,075 与 9,680 次）。类似地，在 8 vCPU/4\,GiB 客户机中仅为 PostgreSQL cgroup 部署一项 v7.1.8 之后（2026-09-10）发布的上游 EEVDF 调度修复，PostgreSQL 达到 11,749 TPS（较修复前与移除后 Native 区间分别高 2.7\% 与 1.0\%），同机两个 HTTP 服务（+3.5\%/+3.0\%、+7.5\%/+3.8\%）与 Redis GET（+0.4\%/+1.8\%）均保持良好。
-\item \emph{Per-process \texttt{mmap\_min\_addr} compatibility:} While standard Linux enforces \texttt{mmap\_min\_addr} globally (and BPF LSM hooks can only tighten it~\cite{bpflsm}), \sys{} lowers the threshold for one unprivileged process while keeping the machine-wide limit intact for all peers. Across 7 boots per image, the scoped process maps page zero in 7/7 runs while a peer process remains blocked in 7/7 runs. With the machine-wide limit raised to 8\,MiB, Windows 7-Zip 16.04 (whose binary loads at 4\,MiB) runs under Wine inside the lowered scope---exiting with status 0 across all 7 boots and extracting every 90,112-byte file identically---whereas outside the scope all commands fail with status 24.
-% \emph{单进程 \texttt{mmap\_min\_addr} 兼容：}标准 Linux 仅支持全局配置 \texttt{mmap\_min\_addr}（BPF LSM 钩子也只能收紧限制~\cite{bpflsm}），\sys{} 则在保持整机限制不变的前提下为单个普通权限进程放宽下限。在每个镜像的 7 次启动中，作用域内进程 7/7 次成功映射零页，同机其他进程 7/7 次被阻断。将整机下限升至 8\,MiB 后，加载地址在 4\,MiB 的 Windows 版 7-Zip 16.04 在放宽作用域内的 Wine 中 7/7 次以状态 0 正常退出并逐字节准确解压 90,112 字节文件，而作用域外全部以状态 24 失败。
-\item \emph{Verified-only container kernel views:} Publishing \tier{verified} machine code into a container's kernel view for 1,368 of the 2,218 functions exercised by its workload preserves 93.3\% of Native throughput for PostgreSQL and 69.9\% for nginx. (By comparison, interposing a separate user-space sandbox kernel such as gVisor~\cite{gvisor}---which targets a stronger adversarial-tenant threat model---reduces nginx to 7.3\% of Native.) Two additional container views isolate targeted bug fixes: a verified \texttt{clone\_mnt} version passes 6/6 upstream mount assertions inside the view (vs.\ 1/6 outside), and a BTF name-check fix (verified plus two \tier{trusted} programs) passes 3/3 upstream BTF tests inside (vs.\ 2/3 outside).
-% \emph{容器级 \tier{verified} 内核视图：}为容器负载实际执行的 2,218 个函数中的 1,368 个向其内核视图发布 \tier{verified} 机器码后，PostgreSQL 与 nginx 分别保持 Native 吞吐的 93.3\% 与 69.9\%。（相比之下，面向更强恶意租户威胁模型的独立用户态沙箱内核 gVisor~\cite{gvisor} 使 nginx 仅保留 7.3\% 的原生吞吐。）另有两个容器视图验证了按视图隔离的缺陷修复：经验证的 \texttt{clone\_mnt} 版本在视图内通过 6/6 项上游挂载断言（视图外仅 1/6），一项 BTF 名称检查修复（由 verified 与两个 \tier{trusted} 程序组成）在视图内通过 3/3 项上游 BTF 测试（视图外为 2/3）。
-\end{itemize}
+\sys{} also decouples security policy, bug remediation, and legacy compatibility from machine-wide kernel configuration.
+% \sys{} 还将安全加固策略、缺陷热修与遗留兼容性从整机内核配置中解耦。
+Instead of enabling \texttt{init\_on\_free} globally at boot, publishing a slab-freeing component that zeroes memory exclusively for PostgreSQL's cgroup alongside nginx and Redis (8 vCPUs, 4\,GiB) yields 10,843 PostgreSQL TPS (58.7\,ms p99) versus 9,585 TPS (214.7\,ms p99) on the original path while nginx and Redis SET sustain 1,384 and 1,364 req/s (vs.\ 1,364 and 1,272); compared to splitting those 8 vCPUs and 4\,GiB across two native VMs so PostgreSQL can enable zeroing via boot parameters (Figure~\ref{fig:vm}), live publication activates zeroing two orders of magnitude faster (0.35, 0.30, and 1.03\,s vs.\ 71.3 and 171\,s guest restarts), uses less than half the resident memory, and delivers higher PostgreSQL TPS.
+% 无需在启动期全局开启 \texttt{init\_on\_free}，在混部 nginx 与 Redis 的 8 vCPU/4\,GiB 客户机中仅为 PostgreSQL 的 cgroup 发布带清零的 slab 释放组件，PostgreSQL 达到 10,843 TPS（p99 58.7\,ms，原路径为 9,585 TPS / 214.7\,ms），nginx 与 Redis SET 保持 1,384 与 1,364 req/s（原为 1,364 与 1,272）；相比将同样资源拆分为两台原生虚拟机以重启开启清零（图~\ref{fig:vm}），在线发布快两个数量级（0.35/0.30/1.03\,s 对比 71.3/171\,s 重启），驻留内存不到一半，且 PostgreSQL TPS 更高。
+For targeted upstream fixes, publishing an \texttt{ext4\_block\_write\_begin} fix solely for one \texttt{libMicro} write cgroup completes 9,942 write calls versus 9,075 and 9,680 in surrounding native intervals, and deploying an upstream EEVDF scheduler repair (released 2026-09-10 after v7.1.8) for PostgreSQL's cgroup beside two HTTP servers and Redis (8 vCPUs, 4\,GiB) yields 11,749 TPS (+2.7\% over pre-fix and +1.0\% over post-removal native intervals) while co-located HTTP services (+3.5\%/+3.0\% and +7.5\%/+3.8\%) and Redis GET (+0.4\%/+1.8\%) remain unharmed.
+% 在定向热修方面，仅为单个 \texttt{libMicro} 写 cgroup 发布上游 \texttt{ext4\_block\_write\_begin} 修复完成 9,942 次写调用（前后原生区间为 9,075 与 9,680 次）；在 8 vCPU/4\,GiB 客户机中仅为 PostgreSQL cgroup 部署一项 v7.1.8 之后（2026-09-10）发布的上游 EEVDF 调度修复达到 11,749 TPS（较修复前与移除后原生区间高 2.7\% 与 1.0\%），同机两个 HTTP 服务（+3.5\%/+3.0\%、+7.5\%/+3.8\%）与 Redis GET（+0.4\%/+1.8\%）均未受损。
+For legacy binary compatibility---where standard Linux enforces \texttt{mmap\_min\_addr} globally and BPF LSM hooks can only tighten it~\cite{bpflsm}---\sys{} lowers the threshold for one unprivileged process while keeping the machine-wide limit for all peers: across 7 boots per image, the scoped process maps page zero in 7/7 runs while peers stay blocked in 7/7 runs, and with the host limit raised to 8\,MiB, Windows 7-Zip 16.04 (loading at 4\,MiB) runs under Wine inside the lowered scope across all 7 boots (extracting every 90,112-byte file identically) while failing with status 24 outside.
+% 在遗留兼容性方面——标准 Linux 全局强制 \texttt{mmap\_min\_addr} 且 BPF LSM 钩子只能收紧该限制~\cite{bpflsm}——\sys{} 在保持整机限制不变的前提下为单个普通权限进程放宽下限：在每个镜像的 7 次启动中，作用域内进程 7/7 次成功映射零页而外部进程 7/7 次被阻断；将整机下限升至 8\,MiB 后，加载于 4\,MiB 的 Windows 版 7-Zip 16.04 在作用域内 Wine 中 7/7 次正常退出并逐字节一致解压 90,112 字节文件，而在作用域外全部以状态 24 失败。
+Finally, publishing \tier{verified} machine code into a container's kernel view for 1,368 of the 2,218 functions exercised by its workload preserves 93.3\% of native throughput for PostgreSQL and 69.9\% for nginx (whereas gVisor~\cite{gvisor}, which targets mutually distrusting tenants via a separate user-space kernel, reduces nginx to 7.3\% of native); two further container views isolate a verified \texttt{clone\_mnt} fix (passing 6/6 upstream mount assertions inside vs.\ 1/6 outside) and a BTF name-validation fix comprising one \tier{verified} and two \tier{trusted} programs (passing 3/3 upstream BTF tests inside vs.\ 2/3 outside).
+% 最后，为容器负载执行的 2,218 个函数中的 1,368 个向其内核视图发布 \tier{verified} 机器码后，PostgreSQL 与 nginx 分别保持原生吞吐的 93.3\% 与 69.9\%（面向互不信任租户的独立用户态内核 gVisor~\cite{gvisor} 下 nginx 仅为原生的 7.3\%）；另外两个容器视图分别隔离了经验证的 \texttt{clone\_mnt} 修复（视图内通过 6/6 项上游挂载断言，视图外 1/6）以及由一个 \tier{verified} 与两个 \tier{trusted} 程序组成的 BTF 名称校验修复（视图内通过 3/3 项上游 BTF 测试，视图外 2/3）。
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/fastpath.pdf}
-\caption{Median throughput ratios (over five paired rounds) for per-service in-kernel fast paths running alongside a co-located nginx server. Initial \tier{trusted} versions reach 2.2--11.1$\times$ Native, and bounds/pointer-checked \tier{verified} versions reach 2.5--14.0$\times$.}
-% 图注：在与 nginx 同机混部时，单服务内核态快路径在五轮配对测试中的中位吞吐倍数。初版 \tier{trusted} 组件达到 Native 的 2.2--11.1 倍，补齐边界与指针检查进入 \tier{verified} 层级后达到 2.5--14.0 倍。
+\caption{Median throughput ratios (over five paired rounds) for per-service in-kernel fast paths running alongside a co-located nginx server. Initial \tier{trusted} versions reach 2.2--11.1$\times$ native throughput, and \tier{verified} versions checked for bounds and pointers reach 2.5--14.0$\times$.}
+% 图注：在与 nginx 同机混部时，单服务内核态快路径在五轮配对测试中的中位吞吐倍数。初版 \tier{trusted} 组件达到原生的 2.2--11.1 倍，补齐边界与指针检查进入 \tier{verified} 层级后达到 2.5--14.0 倍。
 \label{fig:fastpath}
 \end{figure}
 
 \paragraph{Theme C: Fine-grained specialization and verified in-kernel fast paths.}
 % 主题 C：细粒度特化与经验证的内核态快路径。
-Because \sys{} exposes arbitrary TCP, VFS, block, and scheduler functions as selectable components, services can install verified fast paths without modifying applications or relying on fixed XDP hooks~\cite{xdp,bmc}:
-% 由于 \sys{} 将任意 TCP、VFS、块层与调度函数暴露为可选组件，服务无需修改应用代码或依赖固定 XDP 钩子~\cite{xdp,bmc} 即可安装经验证的快路径：
-\begin{itemize}
-\setlength{\itemsep}{0pt}
-\item \emph{Verified per-service network fast paths:} Components scoped to one service answer cacheable TCP requests (such as TCP DNS queries, static HTTP GETs, and Memcached/Redis GETs) directly inside Linux's TCP receive functions while forwarding all other traffic to user space (Figure~\ref{fig:fastpath}). Across five paired rounds alongside a co-located nginx server, initial \tier{trusted} versions achieve 2.2--11.1$\times$ Native throughput, and adding source-level bounds and pointer checks moves every program into the \tier{verified} tier while reaching 2.5--14.0$\times$ Native (14.0$\times$ BIND, 11.6$\times$ Unbound, 11.0$\times$ Apache, 2.9$\times$ Memcached GET, 2.5$\times$ Redis GET). Notably, offloading Apache in-kernel also frees CPU cycles for its neighbor, raising the co-located nginx server's throughput by 97.7\%. Standalone Apache reaches 13.5$\times$ Native (249,369 vs.\ 18,539 req/s); Redis GET p99 drops from 2.6--2.9\,ms to 0.58--0.85\,ms; nginx's hot-file receive component hits 5.7$\times$ median throughput with byte-exact responses; standalone 16-connection DNS components lower median latency from 0.14--0.24\,ms to 0.005--0.019\,ms; and a pass-through variant forwarding one query every 50\,ms per connection preserves visibility at 14,733/15,687 vs.\ 13,125/11,884 qps with zero dropped queries. A \tier{trusted} in-kernel HAProxy relay achieves 1.44$\times$ Native across 32,000 verified responses, and a 91\,s live-switch test on nginx (published at 30\,s, restored at 60\,s) transitions across 27,438 $\to$ 216,307 $\to$ 31,923 req/s without errors.
-% \emph{经验证的单服务网络快路径：}面向单个服务发布的组件直接在 Linux TCP 接收函数内回应可缓存请求（如 TCP DNS 查询、静态 HTTP GET 以及 Memcached/Redis GET），同时将其余流量正常交回用户态（图~\ref{fig:fastpath}）。在与 nginx 混部的五轮配对测试中，初版 \tier{trusted} 组件达到 Native 的 2.2--11.1 倍吞吐；在源码中补齐边界与指针检查进入 \tier{verified} 层级后，达到 Native 的 2.5--14.0 倍（BIND 14.0 倍、Unbound 11.6 倍、Apache 11.0 倍、Memcached GET 2.9 倍、Redis GET 2.5 倍）。值得注意的是，将 Apache 快路径下沉内核还释放了 CPU 资源，使同机混部的 nginx 吞吐同步提高 97.7\%。单服务独占客户机时，Apache 达 Native 的 13.5 倍（249,369 对 18,539 req/s）；Redis GET p99 从 2.6--2.9\,ms 降至 0.58--0.85\,ms；nginx 热门静态文件接收组件中位吞吐达 5.7 倍且响应逐字节一致；16 连接单机 DNS 组件将中位延迟从 0.14--0.24\,ms 降至 0.005--0.019\,ms；每连接每 50\,ms 透传一次查询以保持应用可观测性的版本在零丢查询下实现 14,733/15,687 对 13,125/11,884 qps。另有一款 \tier{trusted} 内核态 HAProxy 转发组件在 32,000 个逐一核对的响应上达到 1.44 倍吞吐；91\,s 的 nginx 在线热切换测试（30\,s 发布、60\,s 恢复）平稳跃迁于 27,438 $\to$ 216,307 $\to$ 31,923 req/s。
-\item \emph{Request-level and instance-level scoping:} Within a single nginx process, a request-scoped component accelerates only 4,096-byte file reads while 8,192-byte requests stay on the baseline path, delivering 994,872 byte-checked responses and raising throughput on served requests by 297\% in a dedicated run. Across two identical Redis instances sharing one kernel, scoping the in-kernel GET component to one instance alone yields 24,035 GET/s versus 5,379 GET/s on its unmodified peer.
-% \emph{请求级与实例级作用域：}在同一个 nginx 进程内，请求级组件仅接管 4,096 字节文件读请求而 8,192 字节请求保留基线路径，逐字节核对 994,872 个响应并在独立运行中使所服务请求吞吐提升 297\%。在共享同一内核的两个 Redis 实例中，仅为其中一个实例启用内核态 GET 组件使其达到 24,035 GET/s，而未启用实例保持 5,379 GET/s。
-\item \emph{Block-layer index traversal and real-time control:} For a process owning a dedicated disk with a five-level index over 2,097,152 keys, \sys{} executes pointer chasing directly inside the block read-completion callback---completing 64 lookups across 320 block reads with exact value matches while leaving other disks untouched. Separately, for a 1\,ms real-time control loop co-located with PostgreSQL and a kernel build, scoping custom scheduler and timer components to the loop alone reduces 1\,ms period overruns from 0.76\% to 0.35\%--0.59\% without compiling a machine-wide \texttt{PREEMPT\_RT} kernel~\cite{preemptrt}.
-% \emph{块层索引下沉与实时控制环：}针对在专用磁盘上维护 2,097,152 键五层索引的进程，\sys{} 直接在块读完成回调中完成逐层指针追踪，在 320 次块读中精确完成 64 次查找且不影响其他磁盘。此外，针对与 PostgreSQL 和内核编译混部的 1\,ms 实时控制环，仅为其发布定制调度器与定时器组件即可将超过 1\,ms 周期的迭代比例从 0.76\% 降至 0.35\%--0.59\%，无需整机编译 \texttt{PREEMPT\_RT} 内核~\cite{preemptrt}。
-\end{itemize}
+Because \sys{} exposes arbitrary TCP, VFS, block, and scheduler functions as selectable components, services can install verified fast paths without modifying applications or relying on fixed XDP hooks~\cite{xdp,bmc}.
+% 由于 \sys{} 将任意 TCP、VFS、块层与调度函数暴露为可选组件，服务无需修改应用代码或依赖固定 XDP 钩子~\cite{xdp,bmc} 即可安装经验证的快路径。
+Components scoped to one service answer cacheable TCP requests (TCP DNS queries, static HTTP GETs, and Memcached/Redis GETs) directly inside Linux's TCP receive functions while forwarding all other traffic to user space (Figure~\ref{fig:fastpath}): across five paired rounds alongside a co-located nginx server, initial \tier{trusted} versions achieve 2.2--11.1$\times$ native throughput, and adding source-level bounds and pointer checks moves every program into the \tier{verified} tier at 2.5--14.0$\times$ native throughput (14.0$\times$ BIND, 11.6$\times$ Unbound, 11.0$\times$ Apache, 2.9$\times$ Memcached GET, 2.5$\times$ Redis GET), while offloading Apache in-kernel frees CPU cycles that raise the co-located nginx server's throughput by 97.7\%.
+% 面向单个服务发布的组件直接在 Linux TCP 接收函数内应答可缓存请求（TCP DNS 查询、静态 HTTP GET 及 Memcached/Redis GET），其余流量正常交回用户态（图~\ref{fig:fastpath}）：在与 nginx 混部的五轮配对测试中，初版 \tier{trusted} 组件达到原生的 2.2--11.1 倍吞吐，补齐源码级边界与指针检查进入 \tier{verified} 层级后达到原生的 2.5--14.0 倍（BIND 14.0 倍、Unbound 11.6 倍、Apache 11.0 倍、Memcached GET 2.9 倍、Redis GET 2.5 倍），且将 Apache 下沉内核释放的 CPU 使同机 nginx 吞吐同步提高 97.7\%。
+Standalone Apache reaches 13.5$\times$ native throughput (249,369 vs.\ 18,539 req/s); Redis GET p99 drops from 2.6--2.9\,ms to 0.58--0.85\,ms; nginx's cached static-file receive component hits 5.7$\times$ median throughput with byte-exact responses; standalone 16-connection DNS components lower median latency from 0.14--0.24\,ms to 0.005--0.019\,ms; a pass-through DNS variant forwarding one query every 50\,ms per connection sustains 14,733/15,687 vs.\ 13,125/11,884 qps with zero dropped queries; a \tier{trusted} in-kernel HAProxy relay reaches 1.44$\times$ native throughput across 32,000 verified responses; and a 91\,s live switching test on nginx (published at 30\,s, restored at 60\,s) transitions across 27,438 $\to$ 216,307 $\to$ 31,923 req/s without errors.
+% 单机独占时 Apache 达原生的 13.5 倍（249,369 对 18,539 req/s）；Redis GET p99 从 2.6--2.9\,ms 降至 0.58--0.85\,ms；nginx 静态缓存文件接收组件中位吞吐达 5.7 倍且响应逐字节一致；16 连接单机 DNS 组件将中位延迟从 0.14--0.24\,ms 降至 0.005--0.019\,ms；每连接每 50\,ms 透传一次查询的 DNS 版本在零丢包下实现 14,733/15,687 对 13,125/11,884 qps；\tier{trusted} 内核态 HAProxy 转发在 32,000 个核验响应上达原生 1.44 倍；91\,s 的 nginx 在线切换测试（30\,s 发布、60\,s 恢复）零错误过渡于 27,438 $\to$ 216,307 $\to$ 31,923 req/s。
+Specialization also works at finer scopes and deeper subsystems: within one nginx process, a per-request component accelerates only 4,096-byte file reads while 8,192-byte requests keep the baseline path (raising served throughput by 297\% across 994,872 responses verified byte for byte), and scoping the in-kernel GET component to one of two co-located Redis instances yields 24,035 vs.\ 5,379 GET/s on its unmodified peer; in the storage and timer layers, chasing a five-level index over 2,097,152 keys inside the block read-completion callback completes 64 lookups across 320 block reads with exact matches on one disk alone, while scoping custom scheduler and timer components to a 1\,ms real-time loop alongside PostgreSQL and a kernel build cuts 1\,ms period overruns from 0.76\% to 0.35\%--0.59\% without a machine-wide \texttt{PREEMPT\_RT} kernel~\cite{preemptrt}.
+% 特化同样适用于更细粒度与更底层子系统：在同一 nginx 进程内，按请求选择的组件仅加速 4,096 字节文件读而保持 8,192 字节请求走基线路径（在 994,872 个逐字节核验响应上使目标请求吞吐提升 297\%），仅为同机两个 Redis 实例之一启用内核态 GET 组件实现 24,035 对 5,379 GET/s；在块层与定时层，在专用磁盘的块读完成回调内追踪 2,097,152 键五层索引于 320 次块读中精确完成 64 次查找，而仅为与 PostgreSQL 和内核编译混部的 1\,ms 实时控制环发布调度与定时器组件即将超时率从 0.76\% 降至 0.35\%--0.59\%，免去了整机编译 \texttt{PREEMPT\_RT} 内核~\cite{preemptrt}。
 
-\paragraph{Theme D: Agent-driven kernel customization.}
-% 主题 D：Agent 驱动的自主内核定制。
+\paragraph{Theme D: Automated kernel customization.}
+% 主题 D：自动化内核组件合成与定制。
 Finally, \sys{} enables automated coding agents to safely synthesize and deploy kernel components strictly within their own cgroup.
 % 最后，\sys{} 使自动化编码 agent 能够在严格限定于自身 cgroup 的范围内安全合成并部署内核组件。
-In addition to the build-scoped allocator tuning above, an agent generates C implementations of \texttt{filemap\_get\_entry} and \texttt{alloc\_pid} that pass compilation, verification, and differential effect checking, and publishes them inside its own cgroup while an external peer process observes normal behavior.
-% 除上述面向编译 cgroup 的分配器调优外，agent 还自主编写了 \texttt{filemap\_get\_entry} 与 \texttt{alloc\_pid} 的 C 实现，通过编译、verifier 验证及与原函数的差异效果核对后，仅在自身 cgroup 中发布，外部进程行为不受丝毫影响。
+Beyond the allocator tuning for the build cgroup above, an agent generates C implementations of \texttt{filemap\_get\_entry} and \texttt{alloc\_pid} that pass compilation, verification, and differential effect checking, and publishes them inside its own cgroup while an external peer process observes normal behavior.
+% 除上述面向编译 cgroup 的分配器调优外，agent 还生成了 \texttt{filemap\_get\_entry} 与 \texttt{alloc\_pid} 的 C 实现，通过编译、verifier 验证及差异效果核对后仅在自身 cgroup 中发布，外部同机进程行为不受影响。
 To accelerate ephemeral agent workspaces without mount namespaces and OverlayFS overhead, a scoped path-lookup component creates and removes 46,165 workspaces/s versus 25,940 with OverlayFS (Figure~\ref{fig:usecases}b), shortening Bazel~6.5.0 action sandbox setup (64 inputs) by 21.2\% and end-to-end action time by 15.1\%.
 % 为摆脱挂载命名空间与 OverlayFS 构建临时工作区的开销，专用于 agent cgroup 的路径查找组件实现了每秒 46,165 个工作区的创建与销毁（OverlayFS 为 25,940 次，图~\ref{fig:usecases}b），并将 64 输入的 Bazel~6.5.0 动作沙箱准备时间缩短 21.2\%、全动作耗时缩短 15.1\%。
 
@@ -338,8 +329,8 @@ Finally, we validate all four theorems of our Lean~4 model (\S\ref{sec:safety}) 
 
 \paragraph{Per-operation version consistency.}
 % 单操作级版本一致性。
-While worker threads invoke operations spanning two functions of a single component, a selection rule toggles between versions 4,000 times on both the Native and \sys{} images.
-% 在工作线程持续执行跨越同一组件两个函数的操作时，选择规则在 Native 与 \sys{} 镜像上各高速切换 4,000 次。
+While worker threads invoke operations spanning two functions of a single component, a selection rule toggles between versions 4,000 times on both the native and \sys{} images.
+% 在工作线程持续执行跨越同一组件两个函数的操作时，选择规则在原生与 \sys{} 镜像上各高速切换 4,000 次。
 Across all 1,473,518 completed operations, zero torn executions occur---every operation executes both functions from a single version.
 % 在全部完成的 1,473,518 次操作中零撕裂执行——每次操作的两个函数均来自同一版本。
 Repeating 4,000 updates on a two-function component along nginx's request path during the fair-scheduler switching run (\S\ref{sec:eval-replace}) likewise maintains single-version consistency across all 1,223,127 operations.

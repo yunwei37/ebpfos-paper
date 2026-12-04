@@ -57,7 +57,7 @@ for x, v in zip(xs, VE):
     ax.text(x + w / 2, v + 0.3, f"{v:.1f}$\\times$", ha="center", va="bottom", fontsize=7)
 ax.axhline(1.0, color="#52514e", linewidth=0.6, linestyle=(0, (3, 2)), zorder=3)
 ax.set_xticks(list(xs), SVC)
-ax.set_ylabel("throughput over Native")
+ax.set_ylabel("throughput over native")
 ax.set_ylim(0, 16)
 tidy(ax)
 ax.legend(loc="upper right", frameon=False, fontsize=7, handlelength=1.0)
@@ -70,7 +70,7 @@ NEAR = [218, 8.6, 34.2]
 NAT = [281, 12.9, 57.1]
 fig, axes = plt.subplots(1, 3, figsize=(3.33, 1.28))
 for ax, a, n, s in zip(axes, APP, NAT, NEAR):
-    ax.bar([0], [n], width=0.6, color=GRAY, label="Native run", zorder=2)
+    ax.bar([0], [n], width=0.6, color=GRAY, label="native baseline", zorder=2)
     ax.bar([1], [s], width=0.6, color=BLUE, label="within 100 ms of a switch", zorder=2)
     ax.set_xticks([])
     ax.set_title(a, fontsize=8, pad=2)

@@ -21,7 +21,7 @@ def panel(ax, data, ylabel, title, log=False):
     xs1 = list(range(len(one)))
     xs2 = [len(one) + 0.6 + i for i in range(len(two))]
     ax.bar(xs1, one, width=0.7, color=ONE, label="one guest, zeroing for PostgreSQL only", zorder=2)
-    ax.bar(xs2, two, width=0.7, color=TWO, label="two Native guests", zorder=2)
+    ax.bar(xs2, two, width=0.7, color=TWO, label="two native guests", zorder=2)
     if log:
         ax.set_yscale("log")
     ax.set_xticks([])
