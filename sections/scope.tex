@@ -7,14 +7,14 @@ To run a version for one scope, \sys{} connects the programs of that version to 
 
 \paragraph{Versions and components.}
 % 版本与组件。
-A component contains a function whose entry can be patched, together with the functions that only it calls, including inline and \texttt{noinstr} functions (\S\ref{sec:overview}).
-% 组件包含一个入口可被修补的函数，以及只被它调用的函数，包括内联函数和 \texttt{noinstr} 函数（\S\ref{sec:overview}）。
+A component contains a function whose entry can be patched, together with the functions without patchable entries that it calls, such as inline and \texttt{noinstr} functions (\S\ref{sec:overview}).
+% 组件包含一个入口可被修补的函数，以及它调用的、入口不可修补的函数，例如内联函数和 \texttt{noinstr} 函数（\S\ref{sec:overview}）。
 The verifier and JIT of the image in use check and compile each function version as it loads (\S\ref{sec:aot}).
 % 正在使用的镜像中的 verifier 和 JIT 在加载时检查并编译每个函数版本（\S\ref{sec:aot}）。
 The image lists which functions form each component, and the verifier checks each function on its own.
 % 镜像列出每个组件包含哪些函数，verifier 逐个函数检查。
-When several components share a function, \sys{} publishes them together in one transaction, so they are replaced together.
-% 多个组件共享同一函数时，\sys{} 在同一事务中一起发布这些组件，使它们一同被替换。
+When several components contain the same such function, \sys{} publishes them together in one transaction, so they are replaced together.
+% 多个组件包含同一个此类函数时，\sys{} 在同一事务中一起发布这些组件，使它们一同被替换。
 
 \paragraph{Redirecting function entries.}
 % 重定向函数入口。
@@ -71,8 +71,8 @@ Specializations of the same source share objects because compiler transformation
 % 相同源码的特化版本可以共享对象，因为编译变换在记录的假设下保持语义，假设改变时 \sys{} 移除这些版本。
 Implementations over objects private to a view can use another layout once ownership and reachability analysis establishes that those objects stay within the view.
 % 作用于视图私有对象的实现，可在所有权和可达性分析确定这些对象保留在视图内部后采用另一种布局。
-Implementations over global state that all scopes share, such as run queues and the page allocator, switch for the whole machine, and an implementation for a single view keeps layouts, lock protocols and invariants while its operations run concurrently on the same objects.
-% 作用于所有作用域共享的全局状态的实现（如运行队列和页分配器）为整机切换，单个视图的实现在其操作并发作用于同一批对象时保持布局、锁协议和不变式。
+Run queues, the page allocator and other global state that all scopes share keep one layout, so an implementation that changes this layout switches for the whole machine, and an implementation for a single view keeps the layout, lock protocols and invariants while operations of other scopes run concurrently on the same objects.
+% 运行队列、页分配器等所有作用域共享的全局状态保持同一布局，因此改变该布局的实现为整机切换，单个视图的实现则保持布局、锁协议与不变式，其他作用域的操作同时并发作用于同一批对象。
 Versions that keep the BTF layout of each data type use objects in place.
 % 保留各数据类型 BTF 布局的版本可以原地使用对象。
 

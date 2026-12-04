@@ -10,12 +10,12 @@
 \setlength{\itemsep}{0pt}
 \item \textbf{Every function joins a component.} Because Linux applies each change to the whole machine, the compiler should place every C function in a component, with one rule for each kernel coding pattern (RQ1).
 % \textbf{每个函数都归入组件。}由于 Linux 将每次变更施加于整机，编译器应将每个 C 函数归入组件，并为每种内核写法使用一条规则（RQ1）。
-\item \textbf{Versions change while applications run.} Because a kernel for one workload currently takes a guest restart or a new kernel, the kernel should publish and roll back versions while applications run (RQ2, RQ5).
-% \textbf{版本在应用运行时更换。}由于目前为单个负载提供内核需要重启客户机或更换内核，内核应在应用运行时发布和回滚版本（RQ2、RQ5）。
-\item \textbf{Direct calls stay direct.} Because the code that each application selects runs on its request paths, an ordinary call should remain the direct call that the compiler emitted (RQ1).
-% \textbf{直接调用保持直接。}由于每个应用选择的代码运行在其请求路径上，普通调用应保持为编译器生成的直接调用（RQ1）。
-\item \textbf{Each application chooses versions over the same kernel objects.} Because applications gain from different code over the same inodes, sockets and tasks, versions should use these objects in place and pass the kernel's own verifier (RQ3 to RQ5).
-% \textbf{每个应用在同一批内核对象上选择版本。}由于应用在相同的 inode、socket 和任务上受益于不同的代码，各版本应原地使用这些对象，并通过内核自身的 verifier（RQ3 至 RQ5）。
+\item \textbf{Versions change while applications run.} Because a kernel for one workload currently takes a guest restart or a new kernel, the kernel should publish and roll back versions while applications run (RQ3, RQ5).
+% \textbf{版本在应用运行时更换。}由于目前为单个负载提供内核需要重启客户机或更换内核，内核应在应用运行时发布和回滚版本（RQ3、RQ5）。
+\item \textbf{Direct calls stay direct.} Because the code that each application selects runs on its request paths, an ordinary call should remain the direct call that the compiler emitted (RQ1, RQ2).
+% \textbf{直接调用保持直接。}由于每个应用选择的代码运行在其请求路径上，普通调用应保持为编译器生成的直接调用（RQ1、RQ2）。
+\item \textbf{Each application chooses versions over the same kernel objects.} Because applications gain from different code over the same inodes, sockets and tasks, versions should use these objects in place and pass the kernel's own verifier (RQ4, RQ5).
+% \textbf{每个应用在同一批内核对象上选择版本。}由于应用在相同的 inode、socket 和任务上受益于不同的代码，各版本应原地使用这些对象，并通过内核自身的 verifier（RQ4、RQ5）。
 \end{itemize}
 
 \paragraph{Overview.}
@@ -34,8 +34,8 @@ There, a \emph{selection rule}, a verified eBPF program, uses context such as th
 % 在该位置，\emph{选择规则}（一个经过验证的 eBPF 程序）依据 cgroup 等上下文选择版本，操作调用的函数及其排队的工作沿用这些版本。
 The kernel caches this choice until the rule changes, either in the scope's \emph{kernel view}, a set of kernel page mappings that holds the code chosen for the scope, or in the object's operations table.
 % 内核缓存这一选择，直到规则改变，缓存位置是作用域的\emph{内核视图}（容纳为该作用域所选代码的一组内核页映射），或对象的操作表。
-Versions share the kernel's objects in one memory, and rollback restores each function's previous machine code (\S\ref{sec:safety}).
-% 各版本在同一内存中共享内核对象，回滚恢复每个函数先前的机器码（\S\ref{sec:safety}）。
+Versions share the kernel's objects in one memory, and rollback restores each function's previous machine code (\S\ref{sec:scope}).
+% 各版本在同一内存中共享内核对象，回滚恢复每个函数先前的机器码（\S\ref{sec:scope}）。
 
 \begin{figure}[t]
 \centering

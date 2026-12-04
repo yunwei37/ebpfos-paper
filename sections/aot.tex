@@ -24,8 +24,8 @@ Each function keeps its patch location records and stack unwinding records with 
 % 链接启动镜像。
 The linker replaces each function's native code with the JIT output before the kernel's normal build steps regenerate their tables, so these tables describe the final code.
 % 链接器在内核正常构建步骤重新生成各类表之前，用 JIT 输出替换每个函数的原生代码，使这些表描述最终代码。
-Linking keeps each program's bytes, so the verifier's input is identical to the program in the image.
-% 链接保留每个程序的字节，因此 verifier 的输入与镜像中的程序完全相同。
+Linking keeps the JIT output of each program byte for byte, so the image runs the machine code that the JIT produced from the program that the verifier checked.
+% 链接逐字节保留每个程序的 JIT 输出，因此镜像运行的正是 JIT 从 verifier 检查过的程序生成的机器码。
 Linking also requires each function that it replaces to occupy its own ELF section in the native build and every reference to it to resolve to the JIT output, so each function in the trusted tier also runs the JIT output.
 % 链接还要求每个被替换的函数在原生构建中独占一个 ELF 节，且指向它的每个引用都解析到 JIT 输出，因此 trusted 层级中的每个函数也运行 JIT 输出。
 After boot, the kernel runs this JIT output directly, with the same direct calls as native code.

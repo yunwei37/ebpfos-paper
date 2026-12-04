@@ -5,7 +5,7 @@
 Versions run in the kernel's address space and share its objects, so \sys{} states its guarantees at two levels.
 % 各版本在内核地址空间中运行并共享其对象，因此 \sys{} 在两个层面上给出保证。
 The verifier establishes memory safety and termination for each verified program, and a model mechanized in Lean establishes four guarantees for concurrent operations across versions.
-% verifier 为每个 verified 程序确立内存安全与终止性，机械化模型为跨版本的并发操作确立四条保证。
+% verifier 为每个 verified 程序确立内存安全与终止性，在 Lean 中机械化的模型为跨版本的并发操作确立四条保证。
 
 \paragraph{Verifier guarantees.}
 % verifier 保证。
@@ -28,6 +28,8 @@ The verified tier relies on six properties of the native source, as the native k
 \item \emph{Writes to whole structures.} A function that writes some fields of a type may write every field of that type.
 % \emph{对整个结构体的写。}写入某类型部分字段的函数可以写该类型的所有字段。
 \end{itemize}
+A sample of every tenth function in the isolation and file system configurations logs 2,089 and 1,985 verified functions in detail, and these logs name the first property for 306 and 322 functions, the second for 829 and 767, the third and fourth for 1,529 and 1,444 each and the fifth for 247 and 215, while 370 in each name none of these five.
+% 隔离配置和文件系统配置中每十个函数抽取一个，分别详细记录 2,089 和 1,985 个 verified 函数的日志，其中记录第一项性质的为 306 和 322 个，第二项为 829 和 767 个，第三和第四项各为 1,529 和 1,444 个，第五项为 247 和 215 个，两者各有 370 个未记录这五项。
 Object lifetimes follow the source's locking and reference counting discipline, which compilation preserves and the verifier's proofs use.
 % 对象生命周期遵循源码的加锁和引用计数规则，编译保持这些规则，verifier 的证明以其为前提。
 
@@ -50,19 +52,26 @@ Loads and stores follow x86-TSO memory with a store buffer for each CPU~\cite{x8
 % 加载和存储遵循每个 CPU 具有存储缓冲区的 x86-TSO 内存模型~\cite{x86tso}。
 The theorems hold for the code with the verifier, JIT, compiler and x86-TSO hardware as the trusted computing base, with native components that follow the context switch, locking and RCU contracts, and with a footprint for each version that comes from the source, from contracts that components state or from the checking tool.
 % 定理在以下条件下适用于代码：verifier、JIT、编译器和 x86-TSO 硬件构成可信计算基，原生组件遵守上下文切换、加锁和 RCU 契约，每个版本的访问范围取自源码、组件声明的契约或检查工具。
-Four theorems on this model state the guarantees of \S\ref{sec:intro}, each provided by one mechanism.
-% 该模型上的四条定理表述 \S\ref{sec:intro} 的四条保证，每条由一种机制提供。
-\begin{itemize}
-\setlength{\itemsep}{0pt}
-\item \emph{One version of each component per operation.} Versions are chosen once per operation and reused by its calls and the work it queues.
-% \emph{每个操作对每个组件使用同一版本。}版本在每个操作中选定一次，并由其调用和排队的工作沿用。
-\item \emph{Code for a scope behaves as if the scope ran alone.} Selection rules choose versions over kernel memory that versions access directly.
-% \emph{为某作用域选择的代码如同该作用域独自运行。}选择规则在各版本直接访问的内核内存之上选择版本。
-\item \emph{Versions affect other scopes only through data that they declare as shared.} Rule changes and direct loads and stores stay within each version's footprint.
-% \emph{版本仅通过声明的共享数据影响其他作用域。}规则变更以及直接的加载和存储都限于每个版本的访问范围。
-\item \emph{Atomic publication and rollback.} Each transaction keeps its own undo log, the transaction that reverses it and the program for each entry that it redirects.
-% \emph{原子发布与回滚。}每个事务保留自己的撤销日志、撤销它的事务以及它重定向的每个入口的程序。
-\end{itemize}
+Table~\ref{tab:formal} maps the four guarantees of \S\ref{sec:intro} to theorems on this model and to the mechanism that provides each.
+% 表~\ref{tab:formal} 将 \S\ref{sec:intro} 的四条保证映射到该模型上的定理以及提供每条保证的机制。
+
+\begin{table}[t]
+\centering
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{30mm}>{\raggedright\arraybackslash}p{49mm}@{}}
+\toprule
+Guarantee & Mechanism that provides it, and extra premises\\
+\midrule
+One version of each component per operation & Versions chosen once per operation and reused by its calls and the work it queues\\
+Code for a scope behaves as if the scope ran alone & Selection rules over kernel memory that versions access directly, with footprints\\
+Versions affect other scopes only through declared shared data & Rule changes and direct loads and stores, with footprints\\
+Atomic publication and rollback & Transactions with separate undo logs, the transaction that undoes each one and the programs kept for each entry\\
+\bottomrule
+\end{tabular}
+\caption{The four guarantees correspond to theorems on one concurrent model with TSO memory, threads that migrate between CPUs and deferred work.}
+% 表注：四条保证对应于同一并发模型上的定理，该模型包含 TSO 内存、在 CPU 之间迁移的线程和延后工作。
+\label{tab:formal}
+\end{table}
 Every theorem takes as premises an initial state that satisfies the model's invariants, a selection rule whose cache matches the versions that calls reach, and the concurrent history.
 % 每条定理以满足模型不变式的初始状态、缓存与调用实际到达的版本一致的选择规则以及并发历史为前提。
 The guarantees about scopes also take each version's \emph{footprint}, which is its private memory together with the shared memory that it declares.

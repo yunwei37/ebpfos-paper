@@ -10,6 +10,8 @@ eBPF extensions in Linux include XDP for packets, BMC for Memcached GETs, \textt
 % Linux 中的 eBPF 扩展包括处理数据包的 XDP、回答 Memcached GET 的 BMC、提供调度策略的 \texttt{sched\_ext}，以及执行安全检查的 BPF LSM~\cite{xdp,bmc,schedext,bpflsm}。
 XRP, Electrode, Syrup and ghOSt move storage lookups, protocol handling and scheduling decisions to eBPF hooks or agents in user space, and Bento builds file systems as safe kernel modules~\cite{xrp,electrode,syrup,ghost,bento}.
 % XRP、Electrode、Syrup 和 ghOSt 把存储查找、协议处理和调度决策移到 eBPF 钩子或用户态代理，Bento 则以安全内核模块构建文件系统~\cite{xrp,electrode,syrup,ghost,bento}。
+gpu\_ext brings eBPF policies to the resource management of GPUs in the operating system~\cite{gpuext}.
+% gpu\_ext 把 eBPF 策略引入操作系统对 GPU 资源的管理~\cite{gpuext}。
 Proof-carrying code admits extensions through static proofs, KFlex combines verification with checks that it inserts into the extension, and PREVAIL, Jitterbug and Rex refine the verifier, the JIT or the extension language~\cite{pcc,kflex,prevail,jitterbug,rex}.
 % 携带证明的代码通过静态证明准入扩展，KFlex 将验证与其插入扩展代码的检查相结合，PREVAIL、Jitterbug 和 Rex 则改进 verifier、JIT 或扩展语言~\cite{pcc,kflex,prevail,jitterbug,rex}。
 These systems fix where extensions attach, and \sys{} makes any kernel function replaceable under the kernel's own verifier.

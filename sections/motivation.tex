@@ -8,8 +8,8 @@ Applications that share one machine run best on different versions of the same k
 % 共享同一台机器的应用，在同一内核代码的不同版本上运行得最好。
 When each service runs alone in its own boot, three versions of the fair scheduler's wakeup code raise PostgreSQL throughput by 15.6\%, Redis SET and GET throughput by 478\% and 91.3\%, and nginx throughput by 37.4\% (\S\ref{sec:eval-usecases}).
 % 每个服务单独在一次启动中运行时，公平调度器唤醒代码的三个版本分别使 PostgreSQL 吞吐提高 15.6\%，Redis SET 和 GET 吞吐提高 478\% 和 91.3\%，nginx 吞吐提高 37.4\%（\S\ref{sec:eval-usecases}）。
-Upstream ext4 suits nginx, which records 18,821 HTTP requests per second against 18,543 under the original ext4, and the original ext4 suits Redis, whose SET requests reach 4,370 per second against 3,706 under upstream ext4 (\S\ref{sec:eval-compose}).
-% 上游 ext4 适合 nginx，其 HTTP 请求为每秒 18,821 个，原始 ext4 下为 18,543 个，而原始 ext4 适合 Redis，其 SET 请求为每秒 4,370 个，上游 ext4 下为 3,706 个（\S\ref{sec:eval-compose}）。
+Within one boot, upstream ext4 for the whole machine raises nginx to 18,821 HTTP requests per second from 18,543 under the original ext4, while Redis SET reaches 4,370 requests per second under the original ext4 against 3,706 under upstream ext4 (\S\ref{sec:eval-compose}).
+% 在同一次启动中，整机使用上游 ext4 时 nginx 每秒处理 18,821 个 HTTP 请求，原始 ext4 下为 18,543 个，而 Redis SET 在原始 ext4 下每秒 4,370 个，上游 ext4 下为 3,706 个（\S\ref{sec:eval-compose}）。
 A change to the code that allocates BPF map IDs likewise shortens an LLVM build by 40.9\,s (\S\ref{sec:eval-usecases}).
 % 同样，对分配 BPF map ID 的代码的一处改动使 LLVM 编译缩短 40.9\,s（\S\ref{sec:eval-usecases}）。
 Each implementation therefore suits part of the applications that share it.
@@ -28,8 +28,8 @@ Another version of a file system, driver or scheduling class, or an upstream fix
 % 独立客户机中的内核。
 A workload with a kernel of its own runs on a sandbox kernel such as gVisor or in a virtual machine with its own kernel~\cite{gvisor,firecracker}.
 % 拥有专属内核的负载，运行在 gVisor 等沙箱内核上，或运行在带有自身内核的虚拟机中~\cite{gvisor,firecracker}。
-Under gVisor, nginx reaches 7.3\% of the native build's throughput, and PostgreSQL in a guest of its own restarts that guest to start zeroing objects when they are freed, which takes 71.3 and 171\,s in two runs (\S\ref{sec:eval-compose}).
-% 在 gVisor 下，nginx 的吞吐为原生构建的 7.3\%，而 PostgreSQL 独占客户机时，要开始在对象释放时将其清零需要重启该客户机，两次分别用时 71.3 和 171\,s（\S\ref{sec:eval-compose}）。
+Under gVisor, nginx reaches 7.3\% of the native build's throughput (\S\ref{sec:eval-usecases}), and turning on zeroing for PostgreSQL in a guest of its own takes a restart of that guest, 71.3 and 171\,s in two runs (\S\ref{sec:eval-compose}).
+% 在 gVisor 下，nginx 的吞吐为原生构建的 7.3\%（\S\ref{sec:eval-usecases}），而为独占客户机的 PostgreSQL 开启清零需要重启该客户机，两次分别用时 71.3 和 171\,s（\S\ref{sec:eval-compose}）。
 A kernel for one workload thus takes a separate guest or sandbox with its own boot.
 % 因此，为单个负载提供内核需要独立的客户机或沙箱及其自身的启动过程。
 These observations motivate the design of \sys{} (\S\ref{sec:overview}).

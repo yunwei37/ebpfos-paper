@@ -53,8 +53,8 @@ A new kernel changes the image through a reboot, a live patch replaces a functio
 % 新内核通过重启更换镜像，热补丁为所有任务替换函数，每个任务在离开旧代码后切换~\cite{livepatch,ksplice}，扩展则在内核开发者预先准备的钩子处提供代码。
 For eBPF, interfaces such as \texttt{struct\_ops} and \texttt{sched\_ext} let eBPF programs make individual decisions inside a subsystem~\cite{tcpstructops,schedext}.
 % 对于 eBPF，struct\_ops 和 \texttt{sched\_ext} 等接口使 eBPF 程序能够在子系统内做出个别决策~\cite{tcpstructops,schedext}。
-These mechanisms apply one implementation to every application, and a different file system, driver or fair scheduling class arrives through a new kernel.
-% 这些机制对所有应用使用同一种实现，换用另一个文件系统、驱动或公平调度类则通过新内核到来。
+These mechanisms change kernel code for every application or only at hooks that developers prepare, and a different file system, driver or fair scheduling class arrives through a new kernel or a module reload that first unmounts or detaches it.
+% 这些机制要么为所有应用改变内核代码，要么只在开发者准备的钩子处改变，换用另一个文件系统、驱动或公平调度类则需要新内核，或先卸载、断开后重新加载模块。
 
 Earlier systems replace code at places that their designers fix in advance, as SPIN, VINO and exokernels admit code at extension interfaces~\cite{spin,vino,exokernel}, MINIX~3, Genode, Singularity, RedLeaf and Theseus replace components behind the address space or type boundaries that each system is built around~\cite{minix3,genode,sel4,singularity,redleaf,theseus}, and K42, PROTEOS and DynAMOS update objects, instances or functions that developers prepare for update~\cite{k42,proteos,dynamos} (\S\ref{sec:related}).
 % 已有系统在其设计者预先确定的位置替换代码：SPIN、VINO 和 exokernel 在扩展接口处接纳代码，MINIX~3、Genode、Singularity、RedLeaf 和 Theseus 在系统构建时确定的地址空间或类型边界之后替换组件，K42、PROTEOS 和 DynAMOS 则更新开发者为更新预先准备的对象、实例或函数（\S\ref{sec:related}）。
@@ -90,12 +90,14 @@ We evaluate \sys{} on Linux 7.1.8 in KVM with real applications.
 % 我们在 KVM 中以真实应用评估 Linux 7.1.8 上的 \sys{}。
 On a kernel configuration with cgroups, namespaces, networking and ext4, 31,691 of 31,692 functions run as eBPF from boot and 66.2\% pass the verifier (\S\ref{sec:eval-coverage}).
 % 在启用 cgroup、namespace、网络和 ext4 的内核配置上，31,692 个函数中有 31,691 个从启动起以 eBPF 运行，66.2\% 通过 verifier（\S\ref{sec:eval-coverage}）。
+Applications run at 1.014 to 1.142 times their Native cost (\S\ref{sec:eval-perf}).
+% 应用的开销为 Native 的 1.014 至 1.142 倍（\S\ref{sec:eval-perf}）。
 The upstream ext4 file system, the Linux v7.2-rc1 virtio-net driver and the Linux v7.2 fair scheduling class are each published as a whole over the version in use and then restored under load (\S\ref{sec:eval-replace}).
 % 上游 ext4 文件系统、Linux v7.2-rc1 的 virtio-net 驱动和 Linux v7.2 公平调度类均在负载下作为整体发布、覆盖正在使用的版本，随后恢复（\S\ref{sec:eval-replace}）。
 PostgreSQL, Redis and nginx also run together with versions chosen per service, and Redis SET records 4,801 requests per second when upstream ext4 runs for nginx alone, against 3,706 when it runs for the whole machine (\S\ref{sec:eval-compose}).
 % PostgreSQL、Redis 和 nginx 也可同时运行并按服务选择版本；上游 ext4 只为 nginx 运行时，Redis SET 为每秒 4,801 个请求，为整机运行时为 3,706 个（\S\ref{sec:eval-compose}）。
-Fast paths that pass the verifier and run for one service reach 14.0 times native throughput for BIND, 11.6 times for Unbound and 11.0 times for Apache (\S\ref{sec:eval-usecases}).
-% 通过 verifier 且只为一个服务运行的快路径，使 BIND、Unbound 和 Apache 的吞吐分别达到原生的 14.0 倍、11.6 倍和 11.0 倍（\S\ref{sec:eval-usecases}）。
+With an nginx server in the same guest, fast paths that pass the verifier and run for one service reach 14.0 times native throughput for BIND, 11.6 times for Unbound and 11.0 times for Apache (\S\ref{sec:eval-usecases}).
+% 在同一客户机中运行 nginx 时，通过 verifier 且只为一个服务运行的快路径使 BIND、Unbound 和 Apache 的吞吐分别达到原生的 14.0 倍、11.6 倍和 11.0 倍（\S\ref{sec:eval-usecases}）。
 A change that a coding agent makes to the kernel for its own builds shortens its LLVM build by 40.9\,s.
 % 编码 agent 为其自身编译任务对内核所做的修改使其 LLVM 编译缩短 40.9\,s。
 

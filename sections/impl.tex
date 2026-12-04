@@ -35,8 +35,8 @@ The link step wraps the Kbuild link and replaces the functions' native code at t
 % 发布版本与内核视图。
 \texttt{BPF\_PROG\_LOAD} loads each function version through the running image's verifier and JIT, \texttt{BPF\_LINK\_CREATE} creates a BPF link that names target functions by BTF ID, and \texttt{BPF\_LINK\_UPDATE} swaps its targets atomically.
 % \texttt{BPF\_PROG\_LOAD} 通过运行中镜像的 verifier 和 JIT 加载每个函数版本，\texttt{BPF\_LINK\_CREATE} 创建按 BTF ID 指定目标函数的 BPF link，\texttt{BPF\_LINK\_UPDATE} 原子交换其目标。
-Before publishing, \sys{} collects every direct call to the functions whose entries carry zero padding bytes for patching.
-% 发布前，\sys{} 收集对入口处补丁填充字节数为零的函数的全部直接调用。
+Functions whose entries leave zero bytes for a patch are redirected at their call sites, so before publishing, \sys{} collects every direct call to each such function.
+% 入口处没有补丁空间的函数在其调用点处重定向，因此发布前 \sys{} 收集对每个此类函数的全部直接调用。
 The x86 text patcher applies each transaction as one batch of changes to kernel code, and livepatch stack checks establish when all frames have left the programs of the previous version~\cite{livepatch}.
 % x86 代码修补器将每个事务作为一批对内核代码的修改执行，livepatch 栈检查确定所有栈帧何时离开先前版本的程序~\cite{livepatch}。
 Kernel views switch mappings on task switches and hold only the code pages that differ from the shared kernel.
