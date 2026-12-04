@@ -17,8 +17,8 @@ To match the x86-64 kernel calling convention, the backend, verifier, and JIT in
 % 为严格匹配 x86-64 内核调用约定，后端、verifier 与 JIT 引入 \texttt{BPF R12} 作为第六个参数寄存器（直接映射至 x86 的 \texttt{R9}），并支持按值传递最多 16 字节的整数结构体、双寄存器返回及隐藏 \texttt{sret} 返回缓冲区。
 We lift LLVM's eBPF stack-frame cap from 512 bytes to 32\,KiB, while a kernel configuration option governs the verifier and JIT per-frame and cumulative call-chain stack limits (8\,KiB by default).
 % 我们将 LLVM 的 eBPF 栈帧上限从 512 字节放宽至 32\,KiB，同时通过内核配置选项约束 verifier 与 JIT 的单帧及整条调用链栈上限（默认 8\,KiB）。
-Indirect calls lower to \texttt{callx} in the backend and emit the kernel's standard native indirect-call sequence in the JIT; inline assembly blocks lower through roughly 30 verifier k-op routines for abstract interpretation and restore their original native x86 bytes for JIT emission.
-% 间接调用在后端降级为 \texttt{callx} 并由 JIT 翻译为内核标准的原生间接调用序列；内联汇编块经由约 30 个 verifier k-op 例程完成抽象解释，验证后还原原生 x86 字节交由 JIT 发射。
+Indirect calls lower to \texttt{callx} in the backend and emit the kernel's standard native indirect-call sequence in the JIT; inline assembly blocks lower through roughly 30 verifier summary routines for abstract interpretation and restore their original native x86 bytes for JIT emission.
+% 间接调用在后端降级为 \texttt{callx} 并由 JIT 翻译为内核标准的原生间接调用序列；内联汇编块经由约 30 个 verifier 语义摘要例程完成抽象解释，验证后还原原生 x86 字节交由 JIT 发射。
 Similarly, the JIT inlines the per-CPU address helper directly into native \texttt{\%gs}-relative arithmetic and emits \texttt{RIP}-relative loads for position-independent early boot code.
 % 类似地，JIT 将 per-CPU 地址辅助函数直接内联为原生的 \texttt{\%gs} 相对寻址运算，并为位置无关的早期启动代码生成 \texttt{RIP} 相对地址加载。
 

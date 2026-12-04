@@ -18,7 +18,7 @@
 }
 \node[cell,dashed,minimum width=70mm,minimum height=5.6mm] at (35,-31.5) {shared inode, socket and task objects};
 % right panel: eBPF OS
-\node[hd] at (112,1) {Each scope chooses versions in \sys{}};
+\node[hd] at (116,1) {Each scope chooses versions in \sys{}};
 \foreach \c/\n in {0/cgroup,1/process tree,2/container}{
   \node[cell,draw=none,minimum width=17mm] at ({101+15*\c},-5.5) {\n};
 }
@@ -63,7 +63,7 @@ Realizing this architecture requires overcoming three core systems challenges:
 % 将这一架构变为现实需要攻克三大核心系统挑战：
 \begin{enumerate}
 \setlength{\itemsep}{0pt}
-\item \textbf{Zero-annotation extraction from legacy kernel C:} Linux's 31,000+ C functions use six-register and by-value struct ABIs, large stack frames, inline assembly, indirect calls, and unchecked pointer dereferences. Turning every function into a direct-callable, verifiable component---without modifying subsystem source or manually adding annotations---requires whole-kernel contract inference and ahead-of-time (AOT) relocatable JIT linking.
+\item \textbf{Zero-annotation extraction from legacy kernel C:} Linux's 31,000+ C functions use six-register and by-value struct ABIs, large stack frames, inline assembly, indirect calls, and unchecked pointer dereferences. Turning every function into a directly callable, verifiable component---without modifying subsystem source or manually adding annotations---requires whole-kernel contract inference and ahead-of-time (AOT) relocatable JIT linking.
 % \textbf{存量内核 C 代码的零注解组件提取：}Linux 的 3.1 万余个 C 函数广泛使用六寄存器与结构体按值传参 ABI、大栈帧、内联汇编、间接调用及未判空指针解引用。要在不修改子系统源码、不手写注解的前提下将每个函数转化为保持直接调用的可验证组件，必须实现整核自动契约推导与提前（AOT）可重定位 JIT 链接。
 \item \textbf{Tracking service execution boundaries in a shared kernel:} Without per-service address spaces, a workload's kernel execution crosses system calls, VFS/socket operations tables, interrupts, timers, workqueues, and \texttt{io\_uring} workers. Routing each service to its chosen versions---without per-function \texttt{cgroup} checks or lazy-TLB leakage into kernel threads---requires hardware- and pointer-cached execution scopes.
 % \textbf{共享内核中的服务执行边界追踪：}在缺乏独立服务地址空间的内核中，一次负载执行横跨系统调用、VFS/socket 操作表、中断、定时器、工作队列与 \texttt{io\_uring} 工作线程。要在不插入逐函数 \texttt{cgroup} 检查、且防止内核线程通过 lazy-TLB 串页表的前提下精确路由版本，必须构建硬件与指针级缓存的执行作用域。
@@ -93,7 +93,7 @@ This paper makes four contributions:
 % 本文做出以下四项贡献：
 \begin{itemize}
 \setlength{\itemsep}{0pt}
-\item \textbf{In-place monolithic kernel componentization:} Turning an unmodified Linux kernel into verifiable, direct-callable components via automatic BTF contract inference and relocatable AOT JIT linking (\S\ref{sec:overview}--\S\ref{sec:aot}).
+\item \textbf{In-place monolithic kernel componentization:} Turning an unmodified Linux kernel into verifiable, directly callable components via automatic BTF contract inference and relocatable AOT JIT linking (\S\ref{sec:overview}--\S\ref{sec:aot}).
 % \textbf{单体内核原地组件化：}通过自动 BTF 契约推导与可重定位 AOT JIT 链接，将未修改的 Linux 内核转化为可验证、保持直接调用的组件集合（\S\ref{sec:overview}--\S\ref{sec:aot}）。
 \item \textbf{Operation-scoped multi-version runtime:} Enforcing per-service execution boundaries over shared kernel objects via verified selection rules, sparse kernel views, per-object operations tables, and deferred-work binding (\S\ref{sec:scope}).
 % \textbf{按操作作用域的多版本运行时：}借助经验证选择规则、稀疏内核视图、按对象操作表与延后工作绑定，在共享内核对象上强制执行单服务边界（\S\ref{sec:scope}）。
