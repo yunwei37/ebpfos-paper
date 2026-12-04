@@ -37,10 +37,8 @@
 
 Modern user-space software evolves continuously through dynamically composable components: microservices roll forward independently, language runtimes hot-swap modules, and component frameworks compose typed units behind stable interfaces~\cite{wasmcm}.
 % 现代用户态软件通过可动态组合的组件持续演进：微服务可独立灰度升级，语言运行时支持在线热换模块，组件框架则在稳定接口之后组合带类型的模块~\cite{wasmcm}。
-Monolithic operating system kernels, however, remain coupled to a single machine-wide implementation.
-% 然而，单体操作系统内核依然被绑定在整机唯一的静态实现上。
-Every workload co-located on a Linux host---whether a latency-sensitive database, a real-time control loop, a build farm, or a container---shares the exact same compiled file systems, device drivers, schedulers, and system calls, even when an implementation that accelerates one workload degrades another.
-% 混部在同一台 Linux 主机上的所有负载——无论是延迟敏感的数据库、实时控制环、编译集群还是容器——都不得不共享同一份文件系统、设备驱动、调度器和系统调用实现，哪怕加速某一负载的实现会明显拖慢另一负载。
+Monolithic operating system kernels, however, remain coupled to a single static, machine-wide image: upgrading core subsystems or adding new in-kernel functionality requires host reboots or global changes, and every workload co-located on a Linux host---whether a latency-sensitive database, a real-time control loop, a build farm, or a container---shares the exact same compiled file systems, device drivers, schedulers, and system calls even when an implementation that accelerates one workload degrades another.
+% 然而，单体操作系统内核依然被绑定在单一静态的整机镜像上：升级核心子系统或引入新的内核态功能往往需要重启宿主机或改动全局，而混部在同一台 Linux 主机上的所有负载——无论是延迟敏感的数据库、实时控制环、编译集群还是容器——都不得不共享同一份文件系统、设备驱动、调度器与系统调用实现，哪怕加速某一负载的实现会拖慢另一负载。
 
 For decades, OS architectures have treated monolithic compatibility and fine-grained runtime composability as mutually exclusive.
 % 数十年来，操作系统架构一直将“单体内核的共享生态”与“细粒度的运行时动态组合”视为鱼与熊掌。
@@ -59,6 +57,9 @@ For the past decade, eBPF has been treated as small extensions attached \emph{be
 We observe instead that \emph{the monolithic kernel itself can be compiled into dynamically composable components with runtime-persistent bounds}: Linux's existing C functions, BTF type graph, and whole-program IR already encode natural replacement boundaries and verifiable pointer/type contracts, while its in-kernel verifier, JIT, and link infrastructure provide a uniform substrate for admitting and swapping component versions over shared state.
 % 我们反其道而行之，指出\emph{单体内核自身即可编译为具有持久运行时边界（runtime-persistent bounds）的可动态组合组件集合}：Linux 现有的 C 函数、BTF 类型图与全程序 IR 本就隐含了天然的替换边界和可推导的指针/类型契约，而其内置的 verifier、JIT 与 link 机制恰好构成了在共享状态上准入并热换组件版本的统一底座。
 
+In effect, placing a compiler, static verifier, and relocatable JIT at the center of the kernel shifts modular isolation and safety checks from runtime IPC and hardware boundaries into build- and load-time verification---retaining a single monolithic Linux kernel with full compatibility, shared objects, and near-native direct-call performance.
+% 本质上，将编译器、静态 verifier 与可重定位 JIT 置于内核核心，相当于把微内核式的模块边界与安全检查从运行期的 IPC 与硬件隔离前移至构建期和加载期的静态验证——从而完整保留单一单体 Linux 内核的兼容性、共享对象与接近原生的直接调用性能。
+
 Realizing this architecture requires overcoming three core systems challenges:
 % 将这一架构变为现实需要攻克三大核心系统挑战：
 \begin{enumerate}
@@ -75,8 +76,8 @@ We design and implement \sys{} for Linux to address all three challenges (Figure
 % 我们面向 Linux 设计并实现了 \sys{} 以解决上述全部挑战（图~\ref{fig:idea}）。
 At build time, \sys{} runs whole-kernel LLVM LTO passes to infer BTF pointer and ownership contracts automatically, lowers inline assembly through verifier semantic summaries, classifies every function into explicit \tier{verified}, \tier{trusted}, or \tier{native} tiers (\S\ref{sec:compile}), and links relocatable JIT code into the boot image so ordinary direct calls stay native direct calls (\S\ref{sec:aot}).
 % 在构建期，\sys{} 通过整核 LLVM LTO 分析自动推导 BTF 指针与所有权契约，经 verifier 语义摘要降级验证内联汇编，将每个函数显式划分为 \tier{verified}、\tier{trusted} 或 \tier{native} 层级（\S\ref{sec:compile}），并将可重定位 JIT 机器码链接进启动镜像，使普通直接调用保持原生直接调用（\S\ref{sec:aot}）。
-At runtime, a verified \emph{selection rule} binds component versions once at the entry of each operation---cached in sparse per-scope \emph{kernel views} or per-object operations tables built from BTF---and propagates that binding across callees and deferred work (\S\ref{sec:scope}).
-% 在运行期，经验证的\emph{选择规则}在每个操作入口仅绑定一次组件版本——缓存在稀疏的按作用域\emph{内核视图}或按 BTF 构建的对象操作表中——并将该绑定沿调用链与延后工作传递（\S\ref{sec:scope}）。
+At runtime, a verified \emph{selection rule} binds component versions once at the entry of each operation---cached in sparse per-scope \emph{kernel views} or per-object operations tables built from BTF---and propagates that binding across callees and deferred work, letting workloads both evolve existing subsystems and inject new verified functionality along arbitrary kernel paths without predefined hooks or reboots (\S\ref{sec:scope}).
+% 在运行期，经验证的\emph{选择规则}在每个操作入口仅绑定一次组件版本——缓存在稀疏的按作用域\emph{内核视图}或按 BTF 构建的对象操作表中——并将该绑定沿调用链与延后工作传递，使负载既能独立演进既有子系统，又无需预埋钩子或重启即可在任意内核路径上安全注入新功能（\S\ref{sec:scope}）。
 Finally, a 30K-line Lean~4 model over x86-TSO memory proves per-operation version consistency, per-scope execution equivalence, cross-scope isolation to declared shared memory, and atomic publication and rollback (\S\ref{sec:safety}).
 % 最后，基于 x86-TSO 内存的 30K 行 Lean~4 模型证明了单操作版本一致性、按作用域独立执行等价性、限于声明共享内存的跨作用域隔离，以及原子发布与回滚（\S\ref{sec:safety}）。
 
@@ -84,8 +85,8 @@ On a Linux 7.1.8 configuration with cgroups, namespaces, networking, and ext4, \
 % 在启用 cgroup、namespace、网络和 ext4 的 Linux 7.1.8 配置下，\sys{} 将 31,692 个 C 函数中的 31,691 个编译链接为 eBPF JIT 代码（66.2\% 通过 verifier），在全部 214 个 LTP 与 125 个 kselftest 程序上与原生 Linux 完全一致（\S\ref{sec:eval-coverage}），基线运行开销仅为原生的 1.014 至 1.142 倍（\S\ref{sec:eval-perf}）。
 Under continuous load, \sys{} replaces and rolls back whole upstream subsystems---the ext4 file system, the \texttt{virtio-net} driver, and the fair scheduling class---with zero errors (\S\ref{sec:eval-replace}).
 % 在持续负载下，\sys{} 零错误在线整块替换并回滚了完整的上游子系统——包括 ext4 文件系统、\texttt{virtio-net} 驱动与公平调度类（\S\ref{sec:eval-replace}）。
-Evaluating real-world workloads including PostgreSQL, Redis, Memcached, nginx, Apache, HAProxy, BIND, Unbound, Wine, and Bazel, scoping upstream ext4 to nginx alone preserves co-located Redis SET throughput at 4,801 req/s versus 3,706 req/s under a machine-wide upgrade (\S\ref{sec:eval-compose}), while verified per-service fast paths deliver 2.5$\times$ to 14.0$\times$ native throughput (including 14.0$\times$ for BIND, 11.6$\times$ for Unbound, and 11.0$\times$ for Apache alongside nginx, \S\ref{sec:eval-usecases}).
-% 在涵盖 PostgreSQL、Redis、Memcached、nginx、Apache、HAProxy、BIND、Unbound、Wine 与 Bazel 等真实应用负载的评估中，仅对 nginx 启用上游 ext4 可将同机 Redis SET 保持在 4,801 req/s（整机升级则降至 3,706 req/s，\S\ref{sec:eval-compose}），而经验证的单服务快路径实现了原生的 2.5 至 14.0 倍吞吐（包括与 nginx 混部时 BIND 14.0 倍、Unbound 11.6 倍、Apache 11.0 倍，\S\ref{sec:eval-usecases}）。
+Across real-world workloads including PostgreSQL, Redis, Memcached, nginx, Apache, HAProxy, BIND, Unbound, Wine, and Bazel, \sys{} isolates conflicting upgrades (preserving co-located Redis SET at 4,801 req/s versus 3,706 req/s when scoping upstream ext4 to nginx alone, \S\ref{sec:eval-compose}), scopes security hardening and legacy compatibility per service or process, and delivers 2.5$\times$ to 14.0$\times$ native throughput via verified per-service fast paths (including 14.0$\times$ for BIND, 11.6$\times$ for Unbound, and 11.0$\times$ for Apache alongside nginx, \S\ref{sec:eval-usecases}).
+% 在涵盖 PostgreSQL、Redis、Memcached、nginx、Apache、HAProxy、BIND、Unbound、Wine 与 Bazel 等真实应用负载的评估中，\sys{} 有效隔离了冲突升级（仅对 nginx 启用上游 ext4 可将同机 Redis SET 保持在 4,801 req/s，而整机升级降至 3,706 req/s，\S\ref{sec:eval-compose}），按服务或进程解耦了安全加固与遗留二进制兼容，并通过经验证的单服务快路径实现了原生的 2.5 至 14.0 倍吞吐（包括与 nginx 混部时 BIND 14.0 倍、Unbound 11.6 倍、Apache 11.0 倍，\S\ref{sec:eval-usecases}）。
 
 \paragraph{Contributions.}
 % 贡献。

@@ -71,12 +71,14 @@ We count a function as covered from boot when its JIT output is linked into a bo
 % 编译覆盖、正确性与热路径执行。
 Across all four configurations in Figure~\ref{fig:coverage}, every function in the \tier{verified} and \tier{trusted} tiers---22,216 to 31,691 functions---is compiled and linked as eBPF JIT code.
 % 在图~\ref{fig:coverage} 的全部四种配置中，\tier{verified} 与 \tier{trusted} 层级的全部函数（22,216 至 31,691 个）均编译链接为 eBPF JIT 代码。
-In the largest \emph{isolation} configuration, 31,691 of 31,692 C functions enter the image as eBPF JIT code, with only a single function retained as \tier{native}.
-% 在规模最大的 \emph{isolation} 配置下，31,692 个 C 函数中有 31,691 个以 eBPF JIT 代码进入镜像，仅有 1 个函数保留为 \tier{native}。
+In the largest \emph{isolation} configuration, 31,691 of 31,692 C functions enter the image as eBPF JIT code, with only a single cache-invalidation wrapper (\texttt{bpf\_ebpfos\_x86\_wbnoinvd}) retained as \tier{native}.
+% 在规模最大的 \emph{isolation} 配置下，31,692 个 C 函数中有 31,691 个以 eBPF JIT 代码进入镜像，仅剩 1 个底层缓存写回包装函数（\texttt{bpf\_ebpfos\_x86\_wbnoinvd}）保留为 \tier{native}。
 Functional correctness matches native Linux across all 214 LTP programs and 125 kselftest programs tested~\cite{ltp,kselftest}.
 % 在全部测试的 214 个 LTP 程序与 125 个 kselftest 程序上，功能正确性与原生 Linux 完全一致~\cite{ltp,kselftest}。
-Between 66.2\% and 70.0\% of all functions pass static verification (\tier{verified}), while 91.5\% (\emph{file systems}) and 91.8\% (\emph{isolation}) support live runtime replacement and restoration.
-% 全部函数中 66.2\% 至 70.0\% 通过静态验证（\tier{verified}），且 \emph{file systems} 与 \emph{isolation} 配置分别有 91.5\% 与 91.8\% 的函数支持运行期动态替换与恢复。
+Between 66.2\% and 70.0\% of all functions pass static verification (\tier{verified}), while 91.5\% (\emph{file systems}) and 91.8\% (29,094 of 31,692 functions in \emph{isolation}) support standalone live runtime replacement and restoration.
+% 全部函数中 66.2\% 至 70.0\% 通过静态验证（\tier{verified}），且 \emph{file systems} 与 \emph{isolation} 配置分别有 91.5\% 与 91.8\%（31,692 个函数中的 29,094 个）支持独立的运行期在线替换与恢复。
+Of the remaining 2,598 C functions in \emph{isolation}, 1,988 (76.5\%) reside in \texttt{.init.text} and are reclaimed by the kernel once boot finishes, while 609 comprise \sys{}'s own TCB routines or functions without standalone patchable entries (such as \texttt{noinstr} and inlined helpers, which update atomically as part of their root component, \S\ref{sec:safety}), alongside the single \tier{native} wrapper.
+% 在 \emph{isolation} 其余 2,598 个 C 函数中，1,988 个（76.5\%）属于启动完成后即被内核释放的 \texttt{.init.text} 代码，609 个属于 \sys{} 自身的 TCB 例程或无独立可修补入口的函数（如 \texttt{noinstr} 与内联辅助函数，会随所属根组件整包原子更新，\S\ref{sec:safety}），外加上述唯一 1 个 \tier{native} 包装函数。
 To confirm that eBPF-compiled code actually executes on real workload hot paths---and preserves direct calls---we sampled the instruction pointer while running nginx, Redis, PostgreSQL, ROS~2, and an LLVM build, observing 1,165 distinct eBPF-compiled functions actively executing; disassembly of the \emph{isolation} image confirms native direct calls along these paths, including 24 direct calls in \texttt{ext4\_file\_write\_iter} and 3 in \texttt{tcp\_sendmsg}.
 % 为确认经 eBPF 编译的代码确实运行在真实应用热路径上并保留了直接调用，我们在运行 nginx、Redis、PostgreSQL、ROS~2 与 LLVM 编译时采样指令指针，实测观测到 1,165 个不同的 eBPF 编译函数处于活跃执行状态；对 \emph{isolation} 镜像的反汇编亦证实这些路径保持原生直接调用，例如 \texttt{ext4\_file\_write\_iter} 包含 24 处直接调用，\texttt{tcp\_sendmsg} 包含 3 处。
 

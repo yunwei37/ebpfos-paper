@@ -10,8 +10,8 @@ In modern Linux, eBPF powers hook-based extensions across packet and transport p
 % 在现代 Linux 中，eBPF 支撑了大量基于钩子的扩展，涵盖数据包与传输处理~\cite{xdp,bmc,hxdp,spright,dint,etran,k2,merlin,enetstl,netedit,electrode,syrup}、存储与内存管理~\cite{xrp,bpfstorage,extfuse,syncord,cacheext,fetchbpf,pageflex}、可插拔 CPU 与 GPU 调度~\cite{schedext,ghost,gpuext}、安全强制与权限委托~\cite{bpflsm,bpftoken}、通用卸载与用户态或可抢占运行时~\cite{kerneloffload,bpftime,peer,vbpf}、自动化扩展合成~\cite{kgent,policysmith,schedcp} 以及生态实证研究~\cite{xdpsurvey,ebpfapp,ebpfdev,depsurf}，KFlex 则结合静态验证与运行时检查~\cite{kflex}。
 Parallel work strengthens the eBPF toolchain itself: formal analyses and fuzzers check or test the verifier's abstract domain and runtime~\cite{agni,tnum,shachnai,statembed,bvf,brf,prevail,proveit,vep,pcbpf,verifiersafe}; Jitterbug, Jitk, and CertrBPF verify BPF JITs and interpreters~\cite{jitterbug,jitk,certrbpf}; Rex explores Rust-based extensions~\cite{rex,untenable}; and Moat, SafeBPF, HIVE, BeeBox, SandBPF, and KrakenGuard harden or sandbox extension execution~\cite{moat,safebpf,hive,beebox,sandbpf,krakenguard,sokebpf,ebpfsecurity}.
 % 与此同时，大量研究增强了 eBPF 工具链自身的可靠性：形式化分析与模糊测试检验了 verifier 的抽象域与运行时~\cite{agni,tnum,shachnai,statembed,bvf,brf,prevail,proveit,vep,pcbpf,verifiersafe}；Jitterbug、Jitk 与 CertrBPF 验证了 BPF JIT 与解释器~\cite{jitterbug,jitk,certrbpf}；Rex 探索基于 Rust 的扩展~\cite{rex,untenable}；Moat、SafeBPF、HIVE、BeeBox、SandBPF 与 KrakenGuard 等工作则加固或沙箱隔离扩展执行~\cite{moat,safebpf,hive,beebox,sandbpf,krakenguard,sokebpf,ebpfsecurity}。
-Whereas all of these systems attach extensions at predefined hooks, \sys{} compiles Linux's own C codebase through this verifier and JIT so arbitrary kernel functions become verifiable, replaceable components that directly benefit from advances in verifier and JIT soundness.
-% 上述系统均局限于预定义挂接点，而 \sys{} 将 Linux 自身的 C 代码库送入同一 verifier 与 JIT 编译，使任意内核函数成为可验证、可替换组件，并直接受益于验证器与 JIT 可靠性的演进。
+Whereas hook-based eBPF attaches small extensions at predefined callbacks---and Rust-based approaches such as Rex and Rust for Linux~\cite{rex,rustlinux} provide compile-time safety only for newly written Rust code---\sys{} places the verifier and JIT at the center of the kernel to compile Linux's 31,000+ existing C functions directly without rewriting source files, while directly benefiting from advances in verifier and JIT soundness.
+% 基于钩子的 eBPF 仅能在预定义回调处挂载小型扩展，而 Rex 与 Rust for Linux~\cite{rex,rustlinux} 等安全语言方案仅对新编写的 Rust 代码提供编译期安全保证；相比之下，\sys{} 将 verifier 与 JIT 置于内核核心，无需重写源码即可直接编译 Linux 现有的 3.1 万余个 C 函数，并直接受益于验证器与 JIT 可靠性的演进。
 
 \paragraph{Decomposed, safe-language, and compartmentalized OSes.}
 % 拆分式、安全语言与隔舱化操作系统。
@@ -21,8 +21,8 @@ Safe-language kernels---including Singularity, RedLeaf, Theseus, Tock, Biscuit, 
 % Singularity、RedLeaf、Theseus、Tock、Biscuit 与 Asterinas 等安全语言内核通过语言语义实现隔离、所有权转移或在线单元热换，Bento 与 Rust for Linux 用 Rust 编写独立子系统或驱动，形式化验证内核则在从零设计的系统上证明功能正确性~\cite{singularity,redleaf,theseus,tock,biscuit,asterinas,bento,rustlinux,hyperkernel,serval,certikos,sekvm,spoq,atmosphere,ticktock}。
 Within existing kernels or modular runtimes, compartmentalization frameworks isolate legacy drivers or library-OS compartments across protection domains~\cite{nooks,lxfi,lxds,lvd,ksplit,virtuos,hakc,ddreuse,cubicleos,librettos}, and WebAssembly components isolate modules behind separate linear memories~\cite{wasmcm}.
 % 在既有内核或模块化运行时内，隔舱化框架跨保护域隔离存量驱动或库系统隔舱~\cite{nooks,lxfi,lxds,lvd,ksplit,virtuos,hakc,ddreuse,cubicleos,librettos}，WebAssembly 组件模型则以独立线性内存隔离模块~\cite{wasmcm}。
-Rather than rewriting Linux or copying state across protection domains, \sys{} composes verified components directly in place over Linux's shared in-memory objects.
-% \sys{} 既不重写 Linux，也不跨保护域复制状态，而是在 Linux 现有的共享内存对象上原地动态组合经验证组件。
+Rather than rewriting Linux in a new language or paying runtime IPC and domain-crossing costs across protection domains, \sys{} moves modular boundary and safety checks into the compile- and load-time toolchain while keeping a single monolithic kernel over shared in-memory objects.
+% \sys{} 既不用新语言重写 Linux，也不承受跨保护域的运行期 IPC 与切换开销，而是将模块边界与安全检查前移至编译期与加载期工具链，在运行期保持共享内存对象上的单一单体内核。
 
 \paragraph{Library OSes, kernel bypass, and workload-tailored kernels.}
 % 库操作系统、内核旁路与面向负载裁剪的内核。
