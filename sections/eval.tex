@@ -90,10 +90,12 @@ To confirm that eBPF-compiled code actually executes on real workload hot paths-
 \label{fig:coverage}
 \end{figure}
 
-\paragraph{Why remaining functions stay in the \tier{trusted} tier.}
-% 其余函数留在 \tier{trusted} 层级的原因。
-In the \emph{isolation} configuration, the verifier checks all 31,692 functions and places 10,711 in the \tier{trusted} tier.
-% 在 \emph{isolation} 配置下，verifier 检查了全部 31,692 个函数，并将其中 10,711 个划入 \tier{trusted} 层级。
+\paragraph{Verifier assumption audit and \tier{trusted} rejections.}
+% 验证前提审计与 \tier{trusted} 拒绝原因分析。
+Auditing detailed verifier logs across a 10\% sample of \tier{verified} functions in \emph{isolation} (2,089 functions) and \emph{file systems} (1,985 functions) shows how often each kernel-code assumption in \S\ref{sec:safety} is invoked: A1 for 306 and 322 functions, A2 for 829 and 767, A3 and A4 for 1,529 and 1,444 each, and A5 for 247 and 215, while 370 functions in each configuration rely on none of A1--A5.
+% 在 \emph{isolation}（2,089 个函数）与 \emph{file systems}（1,985 个函数）中按 10\% 抽样审计 \tier{verified} 函数的详细验证日志，\S\ref{sec:safety} 中各内核前提的使用频率分别为：A1 占 306 与 322 个，A2 占 829 与 767 个，A3 和 A4 各占 1,529 与 1,444 个，A5 占 247 与 215 个，两种配置中各有 370 个函数未依赖 A1--A5 中的任何一项。
+In \emph{isolation}, the verifier places the remaining 10,711 of 31,692 functions in the \tier{trusted} tier.
+% 在 \emph{isolation} 配置下，verifier 将其余 10,711 个函数划入 \tier{trusted} 层级。
 For 8,165 of these functions, verifier logs pinpoint the exact first rejection check: pointers of statically unknown origin account for 3,684 rejections, out-of-range offsets for 1,367, accesses past an object's end for 1,358, and program-context accesses for 342.
 % 在其中 8,165 个函数的验证日志中，首条拒绝原因明确分布为：静态来源未知的指针（3,684 个）、偏移超出已验证范围（1,367 个）、越过对象末尾的访问（1,358 个）以及程序上下文访问（342 个）。
 This ranking is identical across all four configurations, showing that untracked pointer provenance in legacy C code is the primary barrier to higher static verification coverage.
@@ -207,8 +209,8 @@ Beyond whole-subsystem swaps, \sys{} also rolls out 12 consecutive upstream ext4
 
 We now examine what co-located workloads gain when each service runs its own kernel component versions over shared kernel objects (RQ4, testing our fourth design goal).
 % 下面考察同机混部负载在共享内核对象上各自运行专属内核组件版本时所获得的收益（RQ4，对应第四项设计目标）。
-To demonstrate the breadth of \sys{} across the kernel stack, Table~\ref{tab:usecases} summarizes 14 use cases spanning four themes: resolving conflicting subsystem needs, scoped hardening and compatibility, fine-grained per-service specialization, and automated kernel adaptation.
-% 为展示 \sys{} 覆盖内核全栈的通用能力，表~\ref{tab:usecases} 按四大主题汇总了 14 个代表性用例：化解混部冲突、按作用域安全加固与兼容、细粒度单服务特化，以及自动化内核调优。
+To demonstrate the breadth of \sys{} across the kernel stack, Table~\ref{tab:usecases} summarizes 14 use cases across four categories: resolving conflicting subsystem needs, scoped hardening and compatibility, fine-grained per-service specialization, and automated kernel adaptation.
+% 为展示 \sys{} 覆盖内核全栈的通用能力，表~\ref{tab:usecases} 按四类场景汇总了 14 个代表性用例：化解混部冲突、按作用域安全加固与兼容、细粒度单服务特化，以及自动化内核调优。
 
 \begin{table*}[t]
 \centering
@@ -216,26 +218,26 @@ To demonstrate the breadth of \sys{} across the kernel stack, Table~\ref{tab:use
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}llll@{}}
 \toprule
-\textbf{Theme / Use Case} & \textbf{Kernel Area} & \textbf{Scope} & \textbf{Key Empirical Outcome} \\
+\textbf{Use Case} & \textbf{Kernel Area} & \textbf{Scope} & \textbf{Key Empirical Outcome} \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{Theme A: Resolving conflicting subsystem \& policy demands}} \\
+\multicolumn{4}{@{}l}{\emph{Resolving conflicting subsystem \& policy demands}} \\
 File system per service & \texttt{ext4} (730 funcs) & cgroup & Upstream ext4 for nginx; Redis SET preserved at 4,801 vs.\ 3,706 req/s \\
 Congestion control by port & TCP BBR / CUBIC & port & 48/48 conns matched; HTTP p99 10.8\,s $\to$ 1.2\,s; Redis keeps CUBIC \\
 Scheduler wakeup variants & Fair wakeup path & cgroup & PG +15.6\%, Redis +478\%/+91.3\%, nginx +37.4\% (cross-service --14\% to --43\%) \\
 Build vs.\ test allocator & BPF map ID alloc & cgroup & LLVM build --40.9\,s (--4.9\%); avoids +19.2\,s regression on npm suite \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{Theme B: Scoped hardening, hot fixes, and compatibility}} \\
+\multicolumn{4}{@{}l}{\emph{Scoped hardening, hot fixes, and compatibility}} \\
 Slab memory zeroing & Slab free path & cgroup & 0.30--1.03\,s live publish vs.\ 71--171\,s VM reboot; $<$50\% guest memory \\
 Upstream ext4 / EEVDF fixes & \texttt{ext4}, EEVDF & cgroup & ext4 writes 9,942 vs.\ 9,075/9,680; PG +2.7\%/+1.0\% alongside 3 services \\
 Per-process \texttt{mmap\_min\_addr} & VM mmap check & process & Runs Windows 7-Zip under Wine (7/7 boots); peers keep machine limit \\
 Verified container kernel view & 1,368 verified funcs & container & PG 93.3\%, nginx 69.9\% of native (gVisor: 7.3\%); scoped \texttt{clone\_mnt}/BTF fixes \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{Theme C: Fine-grained specialization \& verified in-kernel fast paths}} \\
+\multicolumn{4}{@{}l}{\emph{Fine-grained specialization \& verified in-kernel fast paths}} \\
 Verified TCP/DNS/HTTP fast paths & TCP receive path & service & BIND 14.0$\times$, Unbound 11.6$\times$, Apache 11.0$\times$, nginx 5.7$\times$, Memcached 2.9$\times$, Redis 2.5$\times$ \\
 Per-request \& per-instance paths & VFS / TCP path & req / inst & 4\,KiB nginx path +297\% (994K verified); 1 of 2 Redis insts 24,035 vs.\ 5,379 GET/s \\
 Block index \& real-time loop & Block / sched+timer & disk / proc & 5-level index in completion callback (64/64 exact); 1\,ms overruns 0.76\% $\to$ 0.35--0.59\% \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{Theme D: Automated synthesis of kernel components}} \\
+\multicolumn{4}{@{}l}{\emph{Automated synthesis of kernel components}} \\
 Synthesized kernel components & VFS / PID / lookup & cgroup & Verified \texttt{filemap\_get\_entry}/\texttt{alloc\_pid}; 46.2K vs.\ 25.9K workspaces/s; Bazel --15.1\% \\
 \bottomrule
 \end{tabular}
@@ -252,8 +254,8 @@ Synthesized kernel components & VFS / PID / lookup & cgroup & Verified \texttt{f
 \label{fig:compose}
 \end{figure}
 
-\paragraph{Theme A: Resolving conflicting subsystem and policy demands.}
-% 主题 A：化解混部负载的内核子系统与策略冲突。
+\paragraph{Resolving conflicting subsystem and policy demands.}
+% 化解混部负载的内核子系统与策略冲突。
 When co-located services pull kernel design in opposite directions, scoping versions per cgroup or port eliminates forced compromises.
 % 当混部服务对内核实现提出相反需求时，按 cgroup 或端口限定版本即可消除“一刀切”折中。
 Scoping upstream ext4 exclusively to nginx (redirecting and restoring 730 functions via 772 programs) while PostgreSQL and Redis keep the original ext4 yields zero client errors and intact files (Figure~\ref{fig:compose}a): across the four intervals (original, machine-wide, nginx-only, restored), PostgreSQL records 404, 408, 410, and 445 TPS, HTTP records 18,543, 18,821, 18,465, and 20,367 req/s, and Redis SET records 4,370, 3,706, 4,801, and 4,799 req/s, sparing Redis the machine-wide drop to 3,706 req/s and matching the restored baseline (4,799 req/s).
@@ -281,8 +283,8 @@ Finally, when co-locating an LLVM build and an npm test suite in separate cgroup
 \label{fig:usecases}
 \end{figure}
 
-\paragraph{Theme B: Scoped hardening, hot fixes, and compatibility.}
-% 主题 B：按作用域安全加固、缺陷热修与兼容性。
+\paragraph{Scoped hardening, hot fixes, and compatibility.}
+% 按作用域安全加固、缺陷热修与兼容性。
 \sys{} also decouples security policy, bug remediation, and legacy compatibility from machine-wide kernel configuration.
 % \sys{} 还将安全加固策略、缺陷热修与遗留兼容性从整机内核配置中解耦。
 Instead of enabling \texttt{init\_on\_free} globally at boot, publishing a slab-freeing component that zeroes memory exclusively for PostgreSQL's cgroup alongside nginx and Redis (8 vCPUs, 4\,GiB) yields 10,843 PostgreSQL TPS (58.7\,ms p99) versus 9,585 TPS (214.7\,ms p99) on the original path while nginx and Redis SET sustain 1,384 and 1,364 req/s (vs.\ 1,364 and 1,272); compared to splitting those 8 vCPUs and 4\,GiB across two native VMs so PostgreSQL can enable zeroing via boot parameters (Figure~\ref{fig:vm}), live publication activates zeroing two orders of magnitude faster (0.35, 0.30, and 1.03\,s vs.\ 71.3 and 171\,s guest restarts), uses less than half the resident memory, and delivers higher PostgreSQL TPS.
@@ -302,8 +304,8 @@ Finally, publishing \tier{verified} machine code into a container's kernel view 
 \label{fig:fastpath}
 \end{figure}
 
-\paragraph{Theme C: Fine-grained specialization and verified in-kernel fast paths.}
-% 主题 C：细粒度特化与经验证的内核态快路径。
+\paragraph{Fine-grained specialization and verified in-kernel fast paths.}
+% 细粒度特化与经验证的内核态快路径。
 Because \sys{} exposes arbitrary TCP, VFS, block, and scheduler functions as selectable components, services can install verified fast paths without modifying applications or relying on fixed XDP hooks~\cite{xdp,bmc}.
 % 由于 \sys{} 将任意 TCP、VFS、块层与调度函数暴露为可选组件，服务无需修改应用代码或依赖固定 XDP 钩子~\cite{xdp,bmc} 即可安装经验证的快路径。
 Components scoped to one service answer cacheable TCP requests (TCP DNS queries, static HTTP GETs, and Memcached/Redis GETs) directly inside Linux's TCP receive functions while forwarding all other traffic to user space (Figure~\ref{fig:fastpath}): across five paired rounds alongside a co-located nginx server, initial \tier{trusted} versions achieve 2.2--11.1$\times$ native throughput, and adding source-level bounds and pointer checks moves every program into the \tier{verified} tier at 2.5--14.0$\times$ native throughput (14.0$\times$ BIND, 11.6$\times$ Unbound, 11.0$\times$ Apache, 2.9$\times$ Memcached GET, 2.5$\times$ Redis GET), while offloading Apache in-kernel frees CPU cycles that raise the co-located nginx server's throughput by 97.7\%.
@@ -313,8 +315,8 @@ Standalone Apache reaches 13.5$\times$ native throughput (249,369 vs.\ 18,539 re
 Specialization also works at finer scopes and deeper subsystems: within one nginx process, a per-request component accelerates only 4,096-byte file reads while 8,192-byte requests keep the baseline path (raising served throughput by 297\% across 994,872 responses verified byte for byte), and scoping the in-kernel GET component to one of two co-located Redis instances yields 24,035 vs.\ 5,379 GET/s on its unmodified peer; in the storage and timer layers, chasing a five-level index over 2,097,152 keys inside the block read-completion callback completes 64 lookups across 320 block reads with exact matches on one disk alone, while scoping custom scheduler and timer components to a 1\,ms real-time loop alongside PostgreSQL and a kernel build cuts 1\,ms period overruns from 0.76\% to 0.35\%--0.59\% without a machine-wide \texttt{PREEMPT\_RT} kernel~\cite{preemptrt}.
 % 特化同样适用于更细粒度与更底层子系统：在同一 nginx 进程内，按请求选择的组件仅加速 4,096 字节文件读而保持 8,192 字节请求走基线路径（在 994,872 个逐字节核验响应上使目标请求吞吐提升 297\%），仅为同机两个 Redis 实例之一启用内核态 GET 组件实现 24,035 对 5,379 GET/s；在块层与定时层，在专用磁盘的块读完成回调内追踪 2,097,152 键五层索引于 320 次块读中精确完成 64 次查找，而仅为与 PostgreSQL 和内核编译混部的 1\,ms 实时控制环发布调度与定时器组件即将超时率从 0.76\% 降至 0.35\%--0.59\%，免去了整机编译 \texttt{PREEMPT\_RT} 内核~\cite{preemptrt}。
 
-\paragraph{Theme D: Automated kernel customization.}
-% 主题 D：自动化内核组件合成与定制。
+\paragraph{Automated kernel customization.}
+% 自动化内核组件合成与定制。
 Finally, \sys{} enables automated coding agents to safely synthesize and deploy kernel components strictly within their own cgroup.
 % 最后，\sys{} 使自动化编码 agent 能够在严格限定于自身 cgroup 的范围内安全合成并部署内核组件。
 Beyond the allocator tuning for the build cgroup above, an agent generates C implementations of \texttt{filemap\_get\_entry} and \texttt{alloc\_pid} that pass compilation, verification, and differential effect checking, and publishes them inside its own cgroup while an external peer process observes normal behavior.

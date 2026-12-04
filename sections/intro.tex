@@ -76,8 +76,8 @@ We design and implement \sys{} for Linux to address all three challenges (Figure
 % 我们面向 Linux 设计并实现了 \sys{} 以解决上述全部挑战（图~\ref{fig:idea}）。
 At build time, \sys{} runs whole-kernel LLVM LTO passes to infer BTF pointer and ownership contracts automatically, lowers inline assembly through verifier semantic summaries, classifies every function into explicit \tier{verified}, \tier{trusted}, or \tier{native} tiers (\S\ref{sec:compile}), and links relocatable JIT code into the boot image so ordinary direct calls stay native direct calls (\S\ref{sec:aot}).
 % 在构建期，\sys{} 通过整核 LLVM LTO 分析自动推导 BTF 指针与所有权契约，经 verifier 语义摘要降级验证内联汇编，将每个函数显式划分为 \tier{verified}、\tier{trusted} 或 \tier{native} 层级（\S\ref{sec:compile}），并将可重定位 JIT 机器码链接进启动镜像，使普通直接调用保持原生直接调用（\S\ref{sec:aot}）。
-At runtime, a verified \emph{selection rule} binds component versions once at the entry of each operation---cached in sparse per-scope \emph{kernel views} or per-object operations tables built from BTF---and propagates that binding across callees and deferred work, letting workloads both evolve existing subsystems and inject new verified functionality along arbitrary kernel paths without predefined hooks or reboots (\S\ref{sec:scope}).
-% 在运行期，经验证的\emph{选择规则}在每个操作入口仅绑定一次组件版本——缓存在稀疏的按作用域\emph{内核视图}或按 BTF 构建的对象操作表中——并将该绑定沿调用链与延后工作传递，使负载既能独立演进既有子系统，又无需预埋钩子或重启即可在任意内核路径上安全注入新功能（\S\ref{sec:scope}）。
+At runtime, a verified \emph{selection rule} binds component versions once at the entry of each operation---cached in sparse per-scope \emph{kernel views} or per-object operations tables---and propagates that binding across callees and deferred work, letting workloads both evolve existing subsystems and inject new verified functionality along arbitrary kernel paths without predefined hooks or reboots (\S\ref{sec:scope}).
+% 在运行期，经验证的\emph{选择规则}在每个操作入口仅绑定一次组件版本——缓存在稀疏的按作用域\emph{内核视图}或按对象操作表中——并将该绑定沿调用链与延后工作传递，使负载既能独立演进既有子系统，又无需预埋钩子或重启即可在任意内核路径上安全注入新功能（\S\ref{sec:scope}）。
 Finally, a 30K-line Lean~4 model over x86-TSO memory proves per-operation version consistency, per-scope execution equivalence, cross-scope isolation to declared shared memory, and atomic publication and rollback (\S\ref{sec:safety}).
 % 最后，基于 x86-TSO 内存的 30K 行 Lean~4 模型证明了单操作版本一致性、按作用域独立执行等价性、限于声明共享内存的跨作用域隔离，以及原子发布与回滚（\S\ref{sec:safety}）。
 
@@ -94,8 +94,8 @@ This paper makes four contributions:
 % 本文做出以下四项贡献：
 \begin{itemize}
 \setlength{\itemsep}{0pt}
-\item \textbf{Compiling Linux into eBPF components in place:} Turning an unmodified Linux kernel into verifiable, directly callable components via automatic BTF contract inference and relocatable AOT JIT linking (\S\ref{sec:overview}--\S\ref{sec:aot}).
-% \textbf{将 Linux 原地编译为 eBPF 组件：}通过自动 BTF 契约推导与可重定位 AOT JIT 链接，将未修改的 Linux 内核转化为可验证、保持直接调用的组件集合（\S\ref{sec:overview}--\S\ref{sec:aot}）。
+\item \textbf{Compiling Linux into eBPF components in place:} Turning an unmodified Linux kernel into verifiable, directly callable components via automatic BTF contract inference and relocatable AOT JIT linking (\S\ref{sec:compile}--\S\ref{sec:aot}).
+% \textbf{将 Linux 原地编译为 eBPF 组件：}通过自动 BTF 契约推导与可重定位 AOT JIT 链接，将未修改的 Linux 内核转化为可验证、保持直接调用的组件集合（\S\ref{sec:compile}--\S\ref{sec:aot}）。
 \item \textbf{Per-operation multi-version runtime:} Enforcing per-service execution boundaries over shared kernel objects via verified selection rules, sparse kernel views, per-object operations tables, and deferred-work binding (\S\ref{sec:scope}).
 % \textbf{按操作绑定的多版本运行时：}借助经验证选择规则、稀疏内核视图、按对象操作表与延后工作绑定，在共享内核对象上强制执行单服务边界（\S\ref{sec:scope}）。
 \item \textbf{Mechanized concurrency and isolation proofs:} A 30K-line Lean~4 model proving four safety and consistency guarantees for concurrent multi-version execution over x86-TSO shared memory (\S\ref{sec:safety}).
