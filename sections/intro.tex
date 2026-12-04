@@ -4,31 +4,43 @@
 \begin{figure*}[t]
 \centering
 \footnotesize
-\begin{tikzpicture}[x=1.25mm,y=1.25mm,
-  cell/.style={draw,rounded corners=0.6pt,minimum height=5.2mm,inner sep=0pt,align=center},
-  va/.style={cell,fill=blue!18}, vb/.style={cell,fill=orange!40}, vc/.style={cell,fill=green!35},
-  lab/.style={anchor=east,inner sep=1pt},
-  hd/.style={font=\small\bfseries}]
-% left panel: Linux today
-\node[hd] at (35,1) {One kernel image in unmodified Linux};
-\node[cell,minimum width=42mm,draw=none] at (43,-5.5) {all applications};
+\begin{tikzpicture}[x=1mm,y=1mm,
+  cell/.style={draw=black!75,rounded corners=0.8pt,minimum height=5.0mm,inner sep=0pt,align=center},
+  va/.style={cell,fill=blue!16}, vb/.style={cell,fill=orange!36}, vc/.style={cell,fill=green!30},
+  lab/.style={anchor=east,inner sep=1pt,font=\scriptsize},
+  colhd/.style={font=\scriptsize,align=center,inner sep=0pt},
+  hd/.style={font=\footnotesize\bfseries},
+  arr/.style={-{Latex[length=1.2mm,width=0.9mm]},thin,draw=black!65}]
+% left panel: unmodified Linux (x = 0..80mm; labels end at 20.5mm, boxes span 22..80mm = 58mm)
+\node[hd] at (51,2.5) {One static image in unmodified Linux};
+\node[colhd] at (51,-2.2) {all co-located workloads};
+\draw[arr] (51,-3.8) -- (51,-6.0);
 \foreach \r/\n in {0/file system,1/driver,2/scheduler,3/system calls}{
-  \node[lab] at (25,{-11-4.8*\r}) {\n};
-  \node[va,minimum width=42mm] at (43,{-11-4.8*\r}) {v1, shared by all};
+  \node[lab] at (20.5,{-8.8-5.8*\r}) {\n};
+  \node[va,minimum width=58mm] at (51,{-8.8-5.8*\r}) {\scriptsize v1 (shared by all)};
 }
-\node[cell,dashed,minimum width=70mm,minimum height=5.6mm] at (35,-31.5) {shared inode, socket and task objects};
-% right panel: eBPF OS
-\node[hd] at (116,1) {Each scope chooses versions in \sys{}};
+\draw[arr] (51,-29.2) -- (51,-31.4);
+\node[cell,dashed,fill=gray!10,minimum width=58mm,minimum height=5.4mm] at (51,-34.4) {\scriptsize shared \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects};
+
+% subtle center divider
+\draw[densely dotted,draw=black!35] (86,3.5) -- (86,-37.2);
+
+% right panel: eBPF OS (x = 92..172mm; labels end at 112.5mm, 3 cols of 18.4mm with 1.4mm gap span 114..172mm = 58mm)
+\node[hd] at (143,2.5) {Per-scope version composition in \sys{}};
 \foreach \c/\n in {0/cgroup,1/process tree,2/container}{
-  \node[cell,draw=none,minimum width=17mm] at ({101+15*\c},-5.5) {\n};
+  \node[colhd] at ({123.2+19.8*\c},-2.2) {\n};
+  \draw[arr] ({123.2+19.8*\c},-3.8) -- ({123.2+19.8*\c},-6.0);
 }
 \foreach \r/\n in {0/file system,1/driver,2/scheduler,3/system calls}{
-  \node[lab] at (93,{-11-4.8*\r}) {\n};
+  \node[lab] at (112.5,{-8.8-5.8*\r}) {\n};
 }
 \foreach \r/\c/\v/\vn in {0/0/vb/2,0/1/va/1,0/2/vc/3, 1/0/va/1,1/1/va/1,1/2/vb/2, 2/0/vc/3,2/1/va/1,2/2/va/1, 3/0/va/1,3/1/vb/2,3/2/va/1}{
-  \node[\v,minimum width=17mm] at ({101+15*\c},{-11-4.8*\r}) {v\vn};
+  \node[\v,minimum width=18.4mm] at ({123.2+19.8*\c},{-8.8-5.8*\r}) {\scriptsize v\vn};
 }
-\node[cell,dashed,minimum width=70mm,minimum height=5.6mm] at (116,-31.5) {shared inode, socket and task objects};
+\foreach \c in {0,1,2}{
+  \draw[arr] ({123.2+19.8*\c},-29.2) -- ({123.2+19.8*\c},-31.4);
+}
+\node[cell,dashed,fill=gray!10,minimum width=58mm,minimum height=5.4mm] at (143,-34.4) {\scriptsize shared \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects};
 \end{tikzpicture}
 \caption{Unmodified Linux forces all workloads onto a single version of each kernel subsystem (left). In \sys{}, each cgroup, process tree, or container dynamically selects its own component versions while operating over the same shared kernel objects (right), with v1 denoting the baseline implementation.}
 % 图注：未修改的 Linux 迫使所有负载共享每个内核子系统的同一版本（左）；而在 \sys{} 中，每个 cgroup、进程树或容器可在同一批共享内核对象上动态选择各自的组件版本（右），其中 v1 表示基线实现。
@@ -37,8 +49,10 @@
 
 Modern user-space software evolves continuously through dynamically composable components: microservices roll forward independently, language runtimes hot-swap modules, and component frameworks compose typed units behind stable interfaces~\cite{wasmcm}.
 % 现代用户态软件通过可动态组合的组件持续演进：微服务可独立灰度升级，语言运行时支持在线热换模块，组件框架则在稳定接口之后组合带类型的模块~\cite{wasmcm}。
-Monolithic operating system kernels, however, remain coupled to a single static kernel image: upgrading core subsystems or adding new in-kernel functionality requires host reboots or global changes, and all workloads sharing a Linux kernel (from latency-sensitive databases and real-time control loops to build farms and containers) share the exact same compiled file systems, device drivers, schedulers, and system calls even when an implementation that accelerates one workload degrades another.
-% 然而，单体操作系统内核依然被绑定在单一静态镜像上：升级核心子系统或引入新的内核态功能往往需要重启宿主机或改动全局，而共享同一 Linux 内核的所有负载（无论是延迟敏感的数据库、实时控制环，还是编译集群与容器）都不得不共享同一份文件系统、设备驱动、调度器与系统调用实现，哪怕加速某一负载的实现会拖慢另一负载。
+Monolithic operating system kernels, however, remain coupled to a single static kernel image: upgrading file systems, drivers, or schedulers requires disruptive reboots that drain stateful services, global patches risk the entire host without canarying on a single service, and custom fast paths or automated optimizations cannot safely modify paths outside predefined hooks.
+% 然而，单体操作系统内核依然被绑定在单一静态镜像上：升级文件系统、驱动或调度器需要中断有状态服务的宿主机重启，全局补丁无法先在单个服务上灰度验证而波及整机，定制快路径与自动化优化也无法在预定义钩子之外安全修改内核路径。
+Meanwhile, all workloads sharing a Linux kernel, from latency-sensitive databases, caches, and web tiers to real-time control loops, legacy binaries, and batch builds, remain locked onto one global choice of subsystem implementations, security hardening, and compatibility settings, even when a version or policy that benefits one service degrades or exposes another.
+% 与此同时，共享同一 Linux 内核的所有负载（涵盖延迟敏感的数据库、缓存、Web 服务以及实时控制环、遗留二进制程序与批处理编译）都受困于同一套子系统实现、安全加固与兼容配置，哪怕有益于某一服务的版本或策略会拖慢其他负载或扩大暴露面。
 
 For decades, OS architectures have treated monolithic compatibility and fine-grained runtime composability as mutually exclusive.
 % 数十年来，操作系统架构一直将“单体内核的共享生态”与“细粒度的运行时动态组合”视为鱼与熊掌。
@@ -59,17 +73,15 @@ We observe instead that \emph{the monolithic kernel itself can be compiled into 
 In effect, placing a compiler, static verifier, and relocatable JIT at the center of the kernel shifts modular isolation and safety checks from runtime IPC and hardware boundaries into build- and load-time verification, retaining a single monolithic Linux kernel with full compatibility, shared objects, and near-native performance via direct function calls.
 % 本质上，将编译器、静态 verifier 与可重定位 JIT 置于内核核心，相当于把微内核式的模块边界与安全检查从运行期的 IPC 与硬件隔离前移至构建期和加载期的静态验证，从而完整保留单一单体 Linux 内核的兼容性、共享对象与直接函数调用带来的近原生性能。
 
-Realizing this architecture requires overcoming three core systems challenges:
-% 将这一架构变为现实需要攻克三大核心系统挑战：
-\begin{enumerate}
-\setlength{\itemsep}{0pt}
-\item \textbf{Compiling legacy kernel C without manual annotations:} Linux's 31,000+ C functions pass up to six register arguments and structures by value, and use large stack frames, inline assembly, indirect calls, and unchecked pointer dereferences. Turning every function into a directly callable, verifiable component without modifying subsystem source or manually adding annotations requires automatic contract inference across the kernel and ahead-of-time (AOT) relocatable JIT linking.
-% \textbf{免人工注解编译存量内核 C 代码：}Linux 的 3.1 万余个 C 函数广泛使用六寄存器与结构体按值传参 ABI、大栈帧、内联汇编、间接调用及未判空指针解引用。要在不修改子系统源码、不手写注解的前提下将每个函数转化为保持直接调用的可验证组件，必须实现整核自动契约推导与提前（AOT）可重定位 JIT 链接。
-\item \textbf{Tracking service execution boundaries in a shared kernel:} Without per-service address spaces, a workload's kernel execution crosses system calls, VFS/socket operations tables, interrupts, timers, workqueues, and \texttt{io\_uring} workers. Routing each service to its chosen versions without per-function \texttt{cgroup} checks or lazy-TLB leakage into kernel threads requires caching execution scopes in page tables and object operations tables.
-% \textbf{共享内核中的服务执行边界追踪：}在缺乏独立服务地址空间的内核中，一次负载执行横跨系统调用、VFS/socket 操作表、中断、定时器、工作队列与 \texttt{io\_uring} 工作线程。要在不插入逐函数 \texttt{cgroup} 检查、且防止内核线程通过 lazy-TLB 串页表的前提下精确路由版本，必须将执行作用域缓存在页表与对象操作表中。
-\item \textbf{Concurrent multi-version consistency over shared state:} Unlike user-space components with isolated memories~\cite{wasmcm}, coexisting kernel versions directly mutate the same \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects while live updates occur under load. Preventing torn operations and cross-scope state corruption requires pinning versions per operation, enforcing layout and lock contracts, and proving concurrency invariants.
-% \textbf{共享可变状态上的并发多版本一致性：}不同于内存隔离的用户态组件~\cite{wasmcm}，共存的内核版本在在线更新期间会原地并发修改同一批 \texttt{inode}、\texttt{socket} 和 \texttt{task\_struct} 对象。为防止在途操作撕裂与跨作用域状态破坏，必须按操作锁定版本、约束共享布局与锁契约并完成机械化并发证明。
-\end{enumerate}
+Realizing this architecture requires overcoming three core systems challenges.
+% 将这一架构变为现实需要攻克三大核心系统挑战。
+First, \emph{compiling legacy kernel C without manual annotations}: Linux's 31,000+ C functions pass up to six register arguments and structures by value, and use large stack frames, inline assembly, indirect calls, and unchecked pointer dereferences.
+Turning every function into a directly callable, verifiable component without modifying subsystem source or manually adding annotations requires automatic contract inference across the kernel and ahead-of-time (AOT) relocatable JIT linking.
+% 第一，\emph{免人工注解编译存量内核 C 代码}：Linux 的 3.1 万余个 C 函数广泛使用六寄存器与结构体按值传参、大栈帧、内联汇编、间接调用及未判空指针解引用；要在不修改子系统源码的前提下将每个函数转化为保持直接调用的可验证组件，必须实现自动契约推导与提前（AOT）可重定位 JIT 链接。
+Second, \emph{tracking service execution boundaries in a shared kernel}: without per-service address spaces, a workload's kernel execution crosses system calls, VFS/socket operations tables, interrupts, timers, workqueues, and \texttt{io\_uring} workers, so routing each service to its chosen versions without per-function \texttt{cgroup} checks or lazy-TLB leakage into kernel threads requires caching execution scopes in page tables and object operations tables.
+% 第二，\emph{共享内核中的服务执行边界追踪}：在缺乏独立服务地址空间的内核中，一次负载执行横跨系统调用、VFS/socket 操作表、中断、定时器、工作队列与 \texttt{io\_uring} 工作线程，要在不插入逐函数 \texttt{cgroup} 检查且防止内核线程通过 lazy-TLB 串页表的前提下精确路由版本，必须将执行作用域缓存在页表与对象操作表中。
+Third, \emph{preserving multi-version consistency over shared state}: unlike user-space components with isolated memories~\cite{wasmcm}, coexisting kernel versions directly mutate the same \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects while live updates occur under load, requiring per-operation version pinning, layout and lock contracts, and mechanized concurrency proofs to prevent torn operations and state corruption.
+% 第三，\emph{共享可变状态上的并发多版本一致性}：不同于内存隔离的用户态组件~\cite{wasmcm}，共存的内核版本在在线更新期间会原地并发修改同一批 \texttt{inode}、\texttt{socket} 和 \texttt{task\_struct} 对象，必须通过按操作锁定版本、约束共享布局与锁契约并完成机械化并发证明来防止在途操作撕裂与状态破坏。
 
 We design and implement \sys{} for Linux to address all three challenges (Figure~\ref{fig:idea}).
 % 我们面向 Linux 设计并实现了 \sys{} 以解决上述全部挑战（图~\ref{fig:idea}）。

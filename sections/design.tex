@@ -24,17 +24,14 @@ Third, it publishes, switches, and rolls back whole subsystems or new in-kernel 
 Fourth, it lets co-located workloads independently select verified component versions over shared \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects in place (RQ4, RQ5).
 % 第四，支持同机混部负载在原地共享 \texttt{inode}、\texttt{socket} 和 \texttt{task\_struct} 对象的同时，独立选择经验证的组件版本（RQ4、RQ5）。
 
-Three design principles aligned with Challenges 1--3 govern how \sys{} achieves these goals without runtime isolation overhead:
-% 与三大挑战一一对应的三条以编译器为核心的设计原则，指导 \sys{} 在不引入运行期隔离开销的前提下实现上述目标：
-\begin{itemize}
-\setlength{\itemsep}{0pt}
-\item \textbf{P1: Enforce bounds and safety statically in the compiler, verifier, and JIT.} Rather than isolating subsystems behind runtime IPC, software fault isolation, or loop counters, \sys{} extracts pointer and type contracts from Linux's C source and LTO IR and verifies safety at build and load time.
-% \textbf{P1：在编译器、verifier 与 JIT 中静态完成边界与安全检查。}不依赖运行期 IPC、软件故障隔离或循环计数器隔离模块，而是从 Linux 的 C 源码与 LTO IR 自动提取指针与类型契约，在构建期与加载期完成安全验证。
-\item \textbf{P2: Bind versions once per operation via page tables and object pointers.} Without per-call trampolines or per-function \texttt{cgroup} checks, \sys{} evaluates a selection rule once at operation entry, caches the chosen code in sparse kernel page tables or per-object operations tables, and carries that binding across deferred work.
-% \textbf{P2：在单操作入口绑定一次版本，并固化于页表与对象指针。}无需逐次调用跳板或逐函数 \texttt{cgroup} 判断，\sys{} 仅在操作入口执行一次选择规则，将结果缓存在稀疏内核页表或按对象操作表中并沿延后工作传递。
-\item \textbf{P3: Share live kernel objects in place under layout and lock contracts.} Instead of copying or marshaling state across protection domains, coexisting versions access one in-memory copy of shared kernel structures directly by preserving data-structure layouts and locking rules.
-% \textbf{P3：在布局与锁契约约束下原地共享活跃内核对象。}不跨保护域复制或序列化状态，共存版本通过保持数据结构布局与加锁规范不变，直接操作同一份内存中的共享内核结构。
-\end{itemize}
+Three design principles aligned with the three challenges in \S\ref{sec:intro} govern how \sys{} achieves these goals without runtime isolation overhead.
+% 与 \S\ref{sec:intro} 三大挑战一一对应的三条设计原则，指导 \sys{} 在不引入运行期隔离开销的前提下实现上述目标。
+First, \sys{} \emph{enforces bounds and safety statically in the compiler, verifier, and JIT}: rather than isolating subsystems behind runtime IPC, software fault isolation, or loop counters, it extracts pointer and type contracts from Linux's C source and LTO IR and verifies safety at build and load time.
+% 第一，\emph{在编译器、verifier 与 JIT 中静态完成边界与安全检查}：不依赖运行期 IPC、软件故障隔离或循环计数器隔离模块，而是从 Linux 的 C 源码与 LTO IR 自动提取指针与类型契约，在构建期与加载期完成安全验证。
+Second, it \emph{binds versions once per operation via page tables and object pointers}: without per-call trampolines or per-function \texttt{cgroup} checks, \sys{} evaluates a selection rule once at operation entry, caches the chosen code in sparse kernel page tables or per-object operations tables, and carries that binding across deferred work.
+% 第二，\emph{在单操作入口绑定一次版本并固化于页表与对象指针}：无需逐次调用跳板或逐函数 \texttt{cgroup} 判断，\sys{} 仅在操作入口执行一次选择规则，将结果缓存在稀疏内核页表或按对象操作表中并沿延后工作传递。
+Third, it \emph{shares live kernel objects in place under layout and lock contracts}: instead of copying or marshaling state across protection domains, coexisting versions access one in-memory copy of shared kernel structures directly by preserving data-structure layouts and locking rules.
+% 第三，\emph{在布局与锁契约约束下原地共享活跃内核对象}：不跨保护域复制或序列化状态，共存版本通过保持数据结构布局与加锁规范不变，直接操作同一份内存中的共享内核结构。
 
 \subsection{System Overview and Core Abstractions}
 % 系统概览与核心抽象
@@ -77,26 +74,30 @@ Fourth, an \emph{operation} spans a kernel entry (a system call, call through an
 \draw[arr] (jit)--(lnk);
 
 % (b) Run time
-\node[lbl] at (0,-14.8) {(b) Run-time dynamic loading, atomic publication, and per-operation scoped execution over shared objects (\S\ref{sec:scope})};
-\node[bsrc,minimum width=31.6mm] (pub) at (15.8,-21.3) {\textbf{User-space loader}\\{\scriptsize upgrade or new feature}};
-\node[bver,minimum width=31.6mm] (rver) at (50.9,-21.3) {\textbf{Verifier + JIT}\\{\scriptsize + 10 contract checks}};
-\node[bjit,minimum width=31.6mm] (plnk) at (86.0,-21.3) {\textbf{Atomic BPF link}\\{\scriptsize direct \texttt{jmp} / rollback}};
-\node[bcc,minimum width=31.6mm] (op) at (121.1,-21.3) {\textbf{Operation entry}\\{\scriptsize syscall, ops call, or IRQ}};
-\node[bcc,minimum width=31.6mm] (sel) at (156.2,-21.3) {\textbf{Selection rule}\\{\scriptsize verified eBPF (1st call)}};
+\node[lbl] at (0,-14.2) {(b) Run-time dynamic loading, atomic publication, and per-operation scoped execution over shared objects (\S\ref{sec:scope})};
+\node[font=\tiny\itshape,anchor=west,inner sep=0pt,text=black!75] at (0,-17.5) {Control plane: live publication \& rollback};
+\node[font=\tiny\itshape,anchor=west,inner sep=0pt,text=black!75] at (105.3,-17.5) {Data plane: first selectable entry of an operation};
+\draw[densely dotted,draw=black!40] (103.5,-16.8) -- (103.5,-27.2);
+\node[bsrc,minimum width=31.6mm] (pub) at (15.8,-22.6) {\textbf{User-space loader}\\{\scriptsize upgrade or new feature}};
+\node[bver,minimum width=31.6mm] (rver) at (50.9,-22.6) {\textbf{Verifier + JIT}\\{\scriptsize + 10 admission checks}};
+\node[bjit,minimum width=31.6mm] (plnk) at (86.0,-22.6) {\textbf{Atomic BPF link}\\{\scriptsize direct \texttt{jmp} / undo log}};
+\node[bcc,minimum width=31.6mm] (op) at (121.1,-22.6) {\textbf{Operation entry}\\{\scriptsize syscall, ops call, or IRQ}};
+\node[bcc,minimum width=31.6mm] (sel) at (156.2,-22.6) {\textbf{Selection rule}\\{\scriptsize verified eBPF (1st call)}};
 \draw[arr] (pub)--(rver);
 \draw[arr] (rver)--(plnk);
 \draw[arr] (op)--(sel);
 
-% Cached dispatch frame + two mechanisms
-\draw[draw=black!55,dashed,rounded corners=1.2pt,fill=gray!4] (0,-29.2) rectangle (172,-39.6);
-\node[bjit,minimum width=83mm] (view) at (42.5,-34.4) {\textbf{Sparse Kernel View (page tables)}\\{\scriptsize per-scope 4\,KiB code pages; per-byte bitmap; kthread TLB guard}};
-\node[bver,minimum width=83mm] (ops) at (129.5,-34.4) {\textbf{Per-Object Operations Table \& Deferred Binding}\\{\scriptsize per \texttt{file}/\texttt{inode}/\texttt{socket}; carried across async work}};
-\node[bsh,minimum width=172mm] (obj) at (86.0,-45.8) {\textbf{Shared kernel objects in one address space} (\texttt{inode}, \texttt{socket}, \texttt{task\_struct} accessed in place)};
+% Cached dispatch frame + three mechanisms
+\draw[draw=black!55,dashed,rounded corners=1.2pt,fill=gray!5] (0,-30.8) rectangle (172,-43.4);
+\node[font=\tiny\bfseries,anchor=north,inner sep=1pt] at (86.0,-31.1) {Cached Per-Scope Dispatch (zero rule lookup on subsequent calls)};
+\node[bjit,minimum width=82.5mm,minimum height=7.8mm] (view) at (43.0,-38.4) {\textbf{Sparse Kernel View (page tables)}\\{\scriptsize per-scope 4\,KiB code pages; per-byte bitmap; kthread TLB guard}};
+\node[bver,minimum width=82.5mm,minimum height=7.8mm] (ops) at (129.0,-38.4) {\textbf{Per-Object Operations \& Per-Task Syscall Tables}\\{\scriptsize per \texttt{file}/\texttt{inode}/\texttt{socket}/task; carried across async work}};
+\node[bsh,minimum width=172mm] (obj) at (86.0,-49.6) {\textbf{Shared kernel objects in one address space} (\texttt{inode}, \texttt{socket}, \texttt{task\_struct} accessed in place)};
 
-\draw[arr] (plnk.south) -- node[note,right=1pt] {publishes / rolls back} (86.0,-29.2);
-\draw[arr] (sel.south) -- node[note,left=1pt] {binds once} (156.2,-29.2);
-\draw[arr] (view.south) -- (42.5,-42.4);
-\draw[arr] (ops.south) -- (129.5,-42.4);
+\draw[arr] (plnk.south) -- node[note,left=1pt] {publishes / rolls back} (86.0,-30.8);
+\draw[arr] (sel.south) -- node[note,left=1pt] {binds once} (156.2,-30.8);
+\draw[arr] (view.south) -- node[note,right=1pt] {direct calls} (43.0,-46.2);
+\draw[arr] (ops.south) -- node[note,right=1pt] {indirect calls} (129.0,-46.2);
 \end{tikzpicture}
 \caption{Architecture of \sys{}. (a) At build time, LLVM full-LTO passes infer type and pointer contracts and canonicalize idioms, the verifier assigns trust tiers, and the relocatable JIT links machine code into the boot image with native direct calls intact. (b) At runtime, newly loaded versions pass verification and contract checks, update BPF links atomically, and are bound once per operation through sparse kernel views or per-object operations tables over shared kernel objects.}
 % 图注：\sys{} 整体架构。(a) 构建期，整核 LLVM 分析推导类型与指针契约并规整内核惯用法，verifier 划分信任层级，可重定位 JIT 将机器码链接进启动镜像并保留原生直接调用。(b) 运行期，新加载版本通过验证与契约检查，原子更新 BPF link，并由每个操作经稀疏内核视图或按对象操作表在共享内核对象上绑定一次。
@@ -193,8 +194,8 @@ Conditioned on each version's verified memory \emph{footprint} (its private stat
 % 编译未修改的内核 C 代码
 \label{sec:compile}
 
-To satisfy this safety model on unmodified Linux C (Challenge~1), \sys{} compiles directly from the optimized IR of Linux's Clang full-LTO build (Figure~\ref{fig:design}a), preserving exact struct layouts, alignment, and compiler optimizations across three lowering stages.
-% 为在未修改的 Linux C 代码上满足上述安全模型（挑战一），\sys{} 直接基于 Linux 原生 Clang 完整 LTO 构建优化后的 IR 进行编译（图~\ref{fig:design}a），通过三个降级阶段完整保留结构体布局、对齐与编译优化。
+To satisfy this safety model on unmodified Linux C (\S\ref{sec:intro}), \sys{} compiles directly from the optimized IR of Linux's Clang full-LTO build (Figure~\ref{fig:design}a), preserving exact struct layouts, alignment, and compiler optimizations across three lowering stages.
+% 为在未修改的 Linux C 代码上满足上述安全模型（\S\ref{sec:intro}），\sys{} 直接基于 Linux 原生 Clang 完整 LTO 构建优化后的 IR 进行编译（图~\ref{fig:design}a），通过三个降级阶段完整保留结构体布局、对齐与编译优化。
 
 \paragraph{Matching the x86-64 ABI, stacks, and kernel state.}
 % 匹配 x86-64 调用约定、栈帧与内核状态。
@@ -264,19 +265,14 @@ An extended BPF link binds all target functions and patches their entries with s
 
 \paragraph{One-shot selection rules and cached scope dispatch.}
 % 单次选择规则与缓存分发。
-Once published, versions are routed to workloads without per-call checks by decoupling loading from per-operation selection: when an operation reaches its first selectable point, a verified eBPF \emph{selection rule} inspects the execution context (task, cgroup, process tree, network namespace, object, or sampling predicate) and caches the result in three structures so subsequent calls pay zero rule overhead:
-% 版本发布后，\sys{} 通过将加载与按操作选择解耦来避免逐次调用检查：当操作到达首个可选分发点时，经验证的 eBPF \emph{选择规则}检查执行上下文（任务、cgroup、进程树、网络命名空间、对象或采样条件），并将结果固化在三类结构中，使后续调用无需重复求值：
-\begin{itemize}
-\setlength{\itemsep}{0pt}
-\item \emph{Per-scope sparse kernel views:} For function replacements (such as nginx's \texttt{ext4} internal routines), the kernel materializes selected versions into the scope's \emph{kernel view}, a kernel page-table mapping that splits text mappings to 4\,KiB pages only along modified paths while keeping unchanged text and data shared. Direct calls inside the view are patched straight to target versions, and a per-byte modification bitmap on each copied 4\,KiB page preserves co-located neighbor functions while propagating global text pokes (such as jump labels and static calls) into unmodified byte ranges. On context switches from a private view to a kernel thread, the scheduler disables lazy-TLB borrowing and reverts to the shared kernel page table so kernel threads never execute another scope's private code (\S\ref{sec:impl}).
-% \emph{按作用域稀疏内核视图：}针对函数替换（如 nginx 的 \texttt{ext4} 内部例程），内核将所选版本物化进作用域的\emph{内核视图}，即仅沿修改路径将代码页表拆分至 4\,KiB 页、其余代码与数据页保持共享的页表映射。视图内直接调用直连目标版本，每个复制的 4\,KiB 页通过逐字节修改位图保护同页相邻函数并将整机代码修补（如跳转标签与静态调用）同步至未修改字节区间。从私有视图切换至内核线程时，调度器禁止 lazy-TLB 借用并切回共享内核页表，防止内核线程误入私有代码（\S\ref{sec:impl}）。
-\item \emph{Per-object operations tables:} For indirect calls through function-pointer tables, \sys{} synthesizes version-specific operations tables from kernel type metadata and attaches them at object lifecycle points (\texttt{inode} allocation, \texttt{file} open/clone, and \texttt{socket} creation/\texttt{accept}). Two open files on the same \texttt{inode} can thus run nginx's and Redis's \texttt{ext4} \texttt{f\_op} methods concurrently, while \texttt{accept()} resolves new sockets from the original \texttt{proto\_ops} rather than inheriting a listener override.
-% \emph{按对象操作表：}针对函数指针表间接调用，\sys{} 依据内核类型元数据构建特定版本操作表并在对象生命周期点（\texttt{inode} 分配、\texttt{file} 打开/克隆及 \texttt{socket} 创建/\texttt{accept}）挂载。由此，同一 \texttt{inode} 上的两个打开文件可并发运行 nginx 与 Redis 各自的 \texttt{ext4} \texttt{f\_op} 方法，且 \texttt{accept()} 基于原始 \texttt{proto\_ops} 解析新连接以避免误继承监听覆写。
-\item \emph{Per-task system call tables:} Whereas Linux dispatches system calls through a fixed \texttt{switch} of direct calls, \sys{} builds a per-task dispatch table on a task's first system call to cache bindings at kernel entry.
-% \emph{每任务系统调用表：}不同于 Linux 7.1.8 通过固定直接调用 \texttt{switch} 语句分派系统调用，\sys{} 在任务首次发起系统调用时构建专属分发表，在内核入口缓存系统调用级版本绑定。
-\end{itemize}
-Lightweight hooks on \texttt{fork}, \texttt{exec}, exit, and \texttt{cgroup} migration lazily refresh or reclaim cached bindings when scope membership changes.
-% 挂接在 \texttt{fork}、\texttt{exec}、退出与 \texttt{cgroup} 迁移处的轻量钩子在任务作用域变化时惰性刷新或回收缓存绑定。
+Once published, versions are routed to workloads without per-call checks by decoupling loading from per-operation selection: when an operation reaches its first selectable point, a verified eBPF \emph{selection rule} inspects the execution context (task, cgroup, process tree, network namespace, object, or sampling predicate) and caches the result across three structures so subsequent calls pay zero rule overhead.
+% 版本发布后，\sys{} 通过将加载与按操作选择解耦来避免逐次调用检查：当操作到达首个可选分发点时，经验证的 eBPF \emph{选择规则}检查执行上下文（任务、cgroup、进程树、网络命名空间、对象或采样条件），并将结果固化在三类结构中，使后续调用无需重复求值。
+First, for function replacements (such as nginx's \texttt{ext4} internal routines), the kernel materializes selected versions into a per-scope sparse \emph{kernel view}, a kernel page-table mapping that splits text mappings to 4\,KiB pages only along modified paths while keeping unchanged text and data shared; direct calls inside the view are patched straight to target versions, a per-byte modification bitmap on each copied 4\,KiB page preserves co-located neighbor functions while propagating global text pokes (such as jump labels and static calls) into unmodified byte ranges, and on context switches from a private view to a kernel thread the scheduler disables lazy-TLB borrowing and reverts to the shared kernel page table so kernel threads never execute another scope's private code (\S\ref{sec:impl}).
+% 第一，针对函数替换（如 nginx 的 \texttt{ext4} 内部例程），内核将所选版本物化进按作用域的稀疏\emph{内核视图}（仅沿修改路径将代码页表拆分至 4\,KiB 页，其余代码与数据页保持共享）；视图内直接调用直连目标版本，每个复制的 4\,KiB 页通过逐字节修改位图保护同页相邻函数并将整机代码修补（如跳转标签与静态调用）同步至未修改字节区间，且从私有视图切换至内核线程时调度器禁止 lazy-TLB 借用并切回共享内核页表，防止内核线程误入私有代码（\S\ref{sec:impl}）。
+Second, for indirect calls through function-pointer tables, \sys{} synthesizes version-specific \emph{per-object operations tables} from kernel type metadata and attaches them at object lifecycle points (\texttt{inode} allocation, \texttt{file} open/clone, and \texttt{socket} creation/\texttt{accept}), so two open files on the same \texttt{inode} can run nginx's and Redis's \texttt{ext4} \texttt{f\_op} methods concurrently while \texttt{accept()} resolves new sockets from the original \texttt{proto\_ops} rather than inheriting a listener override.
+% 第二，针对函数指针表间接调用，\sys{} 依据内核类型元数据构建特定版本的\emph{按对象操作表}并在对象生命周期点（\texttt{inode} 分配、\texttt{file} 打开/克隆及 \texttt{socket} 创建/\texttt{accept}）挂载，使同一 \texttt{inode} 上的两个打开文件可并发运行 nginx 与 Redis 各自的 \texttt{ext4} \texttt{f\_op} 方法，且 \texttt{accept()} 基于原始 \texttt{proto\_ops} 解析新连接以避免误继承监听覆写。
+Third, whereas Linux dispatches system calls through a fixed \texttt{switch} of direct calls, \sys{} builds \emph{per-task system call tables} on a task's first system call to cache bindings at kernel entry, while lightweight hooks on \texttt{fork}, \texttt{exec}, exit, and \texttt{cgroup} migration lazily refresh or reclaim cached bindings when scope membership changes.
+% 第三，不同于 Linux 通过固定直接调用 \texttt{switch} 语句分派系统调用，\sys{} 在任务首次发起系统调用时构建\emph{每任务系统调用表}以在内核入口缓存绑定，并由挂接在 \texttt{fork}、\texttt{exec}、退出与 \texttt{cgroup} 迁移处的轻量钩子在任务作用域变化时惰性刷新或回收缓存绑定。
 
 \paragraph{Deferred-work propagation and hot-path cost.}
 % 延后工作绑定传递与热路径开销。
