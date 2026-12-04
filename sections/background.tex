@@ -2,28 +2,35 @@
 % 背景
 \label{sec:background}
 
-\subsection{eBPF Loading and Verification}
-% eBPF 的加载与验证
-Linux loads eBPF bytecode through a verifier and a just-in-time (JIT) compiler.
-% Linux 通过 verifier 和即时（JIT）编译器加载 eBPF 字节码。
-The verifier follows control flow and abstract register and memory states to establish memory safety and termination, and it checks the types of memory accesses and calls against the BPF Type Format (BTF), the kernel's compact type information~\cite{bpfverifier}.
-% verifier 跟踪控制流以及抽象的寄存器和内存状态，以建立内存安全性和终止性，并依据内核的紧凑类型信息 BPF 类型格式（BTF）检查内存访问和调用的类型~\cite{bpfverifier}。
-The JIT translates the bytecode to machine code instruction by instruction, and BPF link objects attach programs to hooks and replace them atomically.
-% JIT 逐条将字节码转换为机器码，BPF link 对象则将程序附着到钩子上，并原子地替换程序。
-The machinery targets small programs that run alongside the kernel, with five argument registers and a stack of 512 bytes.
-% 这套机制面向与内核协同运行的小程序，提供五个参数寄存器和 512 字节的栈。
-\sys{} extends the registers and the stack of this machinery so that the kernel's own functions pass through the same verifier and JIT (\S\ref{sec:compile}).
-% \sys{} 扩展这套机制的寄存器与栈，使内核自身的函数经过同一 verifier 和 JIT（\S\ref{sec:compile}）。
+\sys{} builds on two pillars already present in Linux: the eBPF verification and JIT pipeline, and the kernel's native mechanisms for dispatching, patching, and reclaiming executable code.
+% \sys{} 构建在 Linux 现有的两大基础设施之上：一是 eBPF 的验证与 JIT 流水线，二是内核原生的代码分发、二进制修补与安全回收机制。
 
-\subsection{Operations Tables, Code Patching and Grace Periods in Linux}
-% Linux 中的操作表、代码修补与宽限期
-Linux chooses, patches and frees its own code through three existing mechanisms.
-% Linux 通过三类现有机制选择、修补和释放自身代码。
-To choose code, Linux calls through operations tables such as \texttt{file->f\_op} and through static calls patched at boot, and Linux 7.1.8 system calls use a switch statement whose cases call each handler directly (\S\ref{sec:scope}).
-% 在选择代码方面，Linux 通过 \texttt{file->f\_op} 等操作表和启动时修补的静态调用进行调用，Linux 7.1.8 的系统调用则采用由各分支直接调用处理函数的 switch 语句（\S\ref{sec:scope}）。
-For patching, the Linux build records the instruction locations that alternatives, jump labels and exception tables patch or cover, and it produces BTF and ORC unwinding data.
-% 在修补方面，Linux 构建过程记录 alternatives、跳转标签和异常表所修补或覆盖的指令位置，并生成 BTF 和 ORC 栈展开数据。
-To free code, livepatch stack checks and RCU grace periods determine when earlier users have left it, so that the kernel can free it~\cite{livepatch,rcu}.
-% 在释放代码方面，livepatch 的栈检查和 RCU 宽限期确定先前的使用者何时离开代码，使内核可以释放它~\cite{livepatch,rcu}。
-\sys{} chooses versions at these operations tables, keeps these patch locations with each function and frees old versions with these checks (\S\ref{sec:aot}, \S\ref{sec:scope}).
-% \sys{} 在这些操作表处选择版本，随每个函数保留这些补丁位置，并借助这些检查释放旧版本（\S\ref{sec:aot}、\S\ref{sec:scope}）。
+\subsection{eBPF Verification and JIT Compilation}
+% eBPF 验证与 JIT 编译
+Linux admits untrusted or semi-trusted kernel extensions through an in-kernel eBPF verifier and a just-in-time (JIT) compiler.
+% Linux 通过内核内置的 eBPF verifier 和即时（JIT）编译器来准入内核扩展程序。
+Before any bytecode runs, the verifier performs abstract interpretation over the program's control-flow graph, tracking register and stack states to enforce memory safety and guaranteed termination~\cite{bpfverifier}.
+% 在任何字节码执行之前，verifier 会对程序的控制流图执行抽象解释，跟踪寄存器和栈状态以强制保证内存安全与终止性~\cite{bpfverifier}。
+It validates memory accesses and function calls against the BPF Type Format (BTF), Linux's compact representation of kernel data types and function prototypes.
+% 它依据内核紧凑的类型与函数原型描述——BPF 类型格式（BTF）——来校验内存访问与函数调用。
+Once verified, the JIT translates eBPF bytecode into native machine instructions, and BPF link objects attach programs to kernel hooks and support atomic replacement.
+% 通过验证后，JIT 将 eBPF 字节码翻译为原生机器指令，而 BPF link 对象则负责将程序挂载到内核钩子并支持原子替换。
+
+However, this infrastructure was designed exclusively for small, hook-attached programs: the eBPF ISA exposes only five argument registers and enforces a strict 512-byte stack limit.
+% 然而，这套基础设施原本仅面向挂载在钩子上的小型程序：eBPF 指令集只提供五个参数寄存器，并强制限定 512 字节的栈大小上限。
+As we detail in \S\ref{sec:compile}, \sys{} extends these register, calling-convention, and stack limits so that Linux's own C functions can pass through the same verifier and JIT pipeline.
+% 正如 \S\ref{sec:compile} 所详述，\sys{} 扩展了这套机制的寄存器、调用约定和栈帧限制，使 Linux 自身的 C 函数也能经过同一个 verifier 与 JIT 流水线。
+
+\subsection{Code Dispatch, Patching, and Reclamation in Linux}
+% Linux 中的代码分发、修补与回收
+Linux already relies on three mature mechanisms to select, modify, and safely retire kernel code at runtime.
+% Linux 本身已具备三类成熟机制，用于在运行时选择、修改并安全释放内核代码。
+First, for code dispatch, core subsystems invoke implementations through operations tables (such as \texttt{file->f\_op}) and boot-patched static calls; in Linux 7.1.8, system call dispatch uses a \texttt{switch} statement whose cases directly invoke each handler (\S\ref{sec:scope}).
+% 首先，在代码分发方面，核心子系统通过操作表（如 \texttt{file->f\_op}）和启动期修补的静态调用来分派实现；在 Linux 7.1.8 中，系统调用分发则采用直接调用各处理函数的 \texttt{switch} 语句（\S\ref{sec:scope}）。
+Second, for binary patching and diagnostics, Kbuild preserves per-instruction metadata---including CPU alternatives, jump labels, exception tables, BTF, and ORC stack-unwinding tables---alongside compiled kernel code.
+% 其次，在二进制修补与诊断方面，Kbuild 会在编译产物旁保留逐指令元数据，包括 CPU alternatives、跳转标签、异常表、BTF 以及 ORC 栈展开表。
+Third, for safe reclamation, livepatch stack-unwinding checks and RCU grace periods establish when all active threads have exited retired code so its memory can be freed safely~\cite{livepatch,rcu}.
+% 第三，在安全回收方面，livepatch 的栈展开检查与 RCU 宽限期用于确认所有活跃线程均已离开旧代码，从而安全释放其内存~\cite{livepatch,rcu}。
+
+\sys{} leverages all three mechanisms directly: it hooks per-scope version selection into Linux's existing dispatch points, preserves all patch and unwind metadata through relocatable AOT JIT compilation, and reuses stack checks and grace periods to retire superseded component versions (\S\ref{sec:aot}, \S\ref{sec:scope}).
+% \sys{} 直接复用了这三类机制：它将按作用域的版本选择接入 Linux 现有的分发点，在可重定位 AOT JIT 编译中完整保留补丁与栈展开元数据，并借助栈检查和宽限期来安全回收被替换的旧组件版本（\S\ref{sec:aot}、\S\ref{sec:scope}）。

@@ -1,0 +1,415 @@
+\section{Design}
+% 设计
+\label{sec:overview}
+
+\sys{} transforms a monolithic Linux kernel into dynamically composable eBPF components without sacrificing native direct-call performance or shared-object semantics.
+% \sys{} 将单体 Linux 内核转化为可动态组合的 eBPF 组件，同时保持原生直接调用性能与共享内核对象语义。
+This section lays out our design goals, system architecture, verification tiers, and threat model, before detailing compilation (\S\ref{sec:compile}), AOT linking (\S\ref{sec:aot}), scoped runtime execution (\S\ref{sec:scope}), and formal guarantees (\S\ref{sec:safety}).
+% 本节首先阐述设计目标、系统架构、验证层级与威胁模型，随后依次详述编译（\S\ref{sec:compile}）、AOT 链接（\S\ref{sec:aot}）、按作用域运行时执行（\S\ref{sec:scope}）以及形式化保证（\S\ref{sec:safety}）。
+
+\paragraph{Design goals.}
+% 设计目标。
+Guided by the observations in \S\ref{sec:motivation}, \sys{} targets four goals that we directly evaluate in \S\ref{sec:eval}:
+% 基于 \S\ref{sec:motivation} 的观察，\sys{} 设定了四项设计目标，并在 \S\ref{sec:eval} 中逐一检验：
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item \textbf{Whole-kernel componentization (RQ1).} Rather than limiting extensibility to hand-picked hooks, the compiler should lower every C function of a Linux configuration into a replaceable component using systematic rules for kernel C idioms.
+% \textbf{全内核组件化（RQ1）。}不将扩展能力局限于手工预留的钩子，而是通过系统性的内核 C 写法降级规则，将某配置下的每个 C 函数都转化为可替换组件。
+\item \textbf{Disruption-free evolution and rollback (RQ3, RQ5).} Operators and applications should be able to publish, switch, and roll back entire subsystems or individual functions while workloads keep running, without reboots or guest restarts.
+% \textbf{无中断演进与回滚（RQ3、RQ5）。}运维人员与应用应能在负载持续运行期间动态发布、切换和回滚整个子系统或单个函数，无需重启宿主机或客户机。
+\item \textbf{Zero-indirection direct calls (RQ1, RQ2).} Because kernel components sit directly on hot request paths, ordinary intra-kernel calls should remain native direct calls rather than paying trampoline or RPC overhead.
+% \textbf{零间接层的直接调用（RQ1、RQ2）。}由于内核组件直接位于请求热路径上，常规的内核内部调用应保持为原生直接调用，避免引入跳板或 RPC 开销。
+\item \textbf{Per-scope composition over shared objects (RQ4, RQ5).} Co-located workloads should independently choose component versions---verified by Linux's own verifier---while operating directly in place on shared \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects.
+% \textbf{共享对象上的按作用域组合（RQ4、RQ5）。}混部负载应能独立选择经内核自身 verifier 检验的组件版本，同时原地直接操作共享的 \texttt{inode}、\texttt{socket} 和 \texttt{task\_struct} 对象。
+\end{itemize}
+
+\paragraph{Architecture overview.}
+% 架构概览。
+\sys{} operates across two phases: build-time whole-kernel compilation and runtime scoped publication (Figure~\ref{fig:design}).
+% \sys{} 分为两个阶段工作：构建期的全内核编译与运行期的按作用域发布（图~\ref{fig:design}）。
+
+At \emph{build time} (\S\ref{sec:compile}, \S\ref{sec:aot}), \sys{} starts from a standard Linux build configuration and lowers every C function into an eBPF program.
+% 在\emph{构建期}（\S\ref{sec:compile}、\S\ref{sec:aot}），\sys{} 从标准 Linux 构建配置出发，将每个 C 函数降级为 eBPF 程序。
+The target kernel's own verifier and JIT compiler inspect each program, assign its trust tier, and emit relocatable x86-64 machine code.
+% 目标内核自身的 verifier 和 JIT 编译器随后检查每个程序、分配其信任层级，并生成可重定位的 x86-64 机器码。
+A Kbuild link step replaces the native functions with this JIT output inside the final boot image, preserving original symbols, patch metadata, and direct calls.
+% Kbuild 链接步骤在最终启动镜像中用这些 JIT 输出替换原生函数，同时完整保留原有符号、补丁元数据与直接调用。
+
+At \emph{run time} (\S\ref{sec:scope}), a user-space loader submits a new \emph{version} of a \emph{component}---a group of functions replaced atomically as a unit---through the running kernel's verifier and JIT.
+% 在\emph{运行期}（\S\ref{sec:scope}），用户态加载器通过运行中内核的 verifier 和 JIT 提交某个\emph{组件}（作为整体原子替换的一组函数）的新\emph{版本}。
+Once admitted, the loader publishes that version for a target \emph{scope}, such as a cgroup, process tree, container, or individual request.
+% 准入后，加载器将该版本发布到目标\emph{作用域}（如 cgroup、进程树、容器或单个请求）。
+When an operation (e.g., a system call or interrupt) reaches its first version-selectable dispatch point---a function entry, syscall entry, or operations-table slot---the kernel runs a verified \emph{selection rule} over the current execution context to choose the operation's component versions.
+% 当系统调用或中断等操作到达其路径上第一个可选择版本的分发点（函数入口、系统调用入口或操作表槽位）时，内核依据当前执行上下文运行经验证的\emph{选择规则}，为该操作选定组件版本。
+To avoid repeating rule evaluation on hot paths, \sys{} caches the chosen code either in the scope's \emph{kernel view}---a scope-specific set of kernel code page mappings---or in the target object's operations table.
+% 为避免在热路径上反复求值，\sys{} 将选定的代码缓存在作用域的\emph{内核视图}（为该作用域定制的一组内核代码页映射）或目标对象的操作表中。
+All downstream callees and queued deferred work inherit the same version binding while accessing shared kernel objects in place, and rollback cleanly restores the previous machine code (\S\ref{sec:scope}).
+% 下游所有被调函数及排队的延后工作均继承同一版本绑定，并原地访问共享内核对象；回滚时则原子恢复先前的机器码（\S\ref{sec:scope}）。
+
+\begin{figure}[t]
+\centering
+\footnotesize
+\begin{tikzpicture}[node distance=2.6mm and 4mm,
+  box/.style={draw,rounded corners=1pt,align=center,inner sep=1.5pt,minimum height=6mm,text width=20mm},
+  arr/.style={-{Latex[length=1.6mm]}}]
+\node[box] (src) {kernel C source of\\one configuration};
+\node[box,right=of src] (cc) {LLVM LTO passes\\+ BTF contract tags};
+\node[box,right=of cc] (ver) {verifier\\assigns tiers};
+\node[box,below=of ver] (jit) {relocatable JIT\\(x86-64 ELF)};
+\node[box,left=of jit] (lnk) {Kbuild linker swaps\\in JIT output};
+\node[box,left=of lnk] (img) {boot image};
+\draw[arr] (src)--(cc); \draw[arr] (cc)--(ver); \draw[arr] (ver)--(jit);
+\draw[arr] (jit)--(lnk); \draw[arr] (lnk)--(img);
+\end{tikzpicture}
+\\[0.4mm] {\small (a) build time}\\[1mm]
+\begin{tikzpicture}[node distance=1.6mm and 2.6mm,
+  box/.style={draw,rounded corners=1pt,align=center,inner sep=1.5pt,minimum height=6mm,text width=22mm},
+  wide/.style={draw,rounded corners=1pt,align=center,inner sep=2pt,minimum height=5.5mm,text width=72mm},
+  arr/.style={-{Latex[length=1.6mm]}}]
+\node[box] (pub) {loader\\in user space};
+\node[box,right=of pub] (ver) {new version\\verifier + JIT};
+\node[box,right=of ver] (lnk) {publish or roll\\back a version};
+\node[box,below=of pub] (op) {system call, indirect\\call or interrupt};
+\node[box,right=of op] (res) {kernel runs the\\selection rule};
+\node[box,right=of res] (view) {kernel view or\\operations table};
+\node[wide,below=3mm of res] (obj) {shared inode, socket and task objects in one memory\\deferred work inherits the operation's versions};
+\draw[arr] (pub)--(ver); \draw[arr] (ver)--(lnk); \draw[arr] (lnk)--(view);
+\draw[arr] (op)--(res); \draw[arr] (res)--(view);
+\draw[arr] (view.south) -- (view.south |- obj.north);
+\draw[arr] (op.south) -- (op.south |- obj.north);
+\end{tikzpicture}
+\\[0.6mm] {\small (b) run time}
+\caption{Overview of \sys{}. (a) At build time, kernel C functions are compiled to eBPF, classified into trust tiers by the verifier, JIT-compiled to relocatable machine code, and linked into the boot image. (b) At runtime, newly loaded versions pass through the same verifier and JIT, are published for a target scope, and are selected once per operation over shared kernel objects.}
+% 图注：\sys{} 整体架构。(a) 在构建期，内核 C 函数经编译为 eBPF、由 verifier 划分信任层级、由 JIT 编译为可重定位机器码，并链接进启动镜像。(b) 在运行期，新加载版本经过同一 verifier 与 JIT，发布到目标作用域，并由每个操作在共享内核对象上选定一次。
+\label{fig:design}
+\end{figure}
+
+\paragraph{Explicit verification tiers.}
+% 显式验证层级。
+Because legacy C code in Linux cannot always satisfy every static verifier constraint without invasive rewrites, \sys{} makes trust explicit rather than all-or-nothing.
+% 由于 Linux 遗留 C 代码在不做侵入式重写的情况下难以全部满足静态 verifier 约束，\sys{} 采用显式分级信任而非“非黑即白”的准入方式。
+The boot image records one of three \emph{tiers} for every function:
+% 启动镜像为每个函数记录以下三个\emph{层级}之一：
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item \tier{Verified}: Programs accepted by the verifier under the six explicit kernel-code properties documented in \S\ref{sec:safety} (each logged alongside the function). Scopes enforcing strict verification policies admit only \tier{verified} replacements.
+% \tier{Verified}：在 \S\ref{sec:safety} 所述的六项显式内核代码前提下通过 verifier 的程序（每个函数均保留完整验证日志）。实施严格验证策略的作用域仅接纳 \tier{verified} 替换版本。
+\item \tier{Trusted}: Functions that compile cleanly to eBPF and execute via the verifier's instruction rewriter and JIT, but fail full static verification (e.g., due to untrackable pointer provenance). Administrators admit \tier{trusted} updates under the same privilege policy as native kernel modules, while still benefiting from \sys{}'s uniform ABI, scoped dispatch, and atomic rollback.
+% \tier{Trusted}：能够顺利编译为 eBPF 并经 verifier 指令改写和 JIT 运行、但未通过完整静态验证的函数（如因指针来源不可静态追踪）。管理员按原生内核模块的权限策略准入 \tier{trusted} 更新，同时仍享有 \sys{} 统一的 ABI、按作用域分发和原子回滚能力。
+\item \tier{Native}: Functions retained as native machine code from the standard build, with the exact exclusion reason recorded in the image metadata.
+% \tier{Native}：保留原生构建机器码的函数，镜像元数据中记录每个函数的具体保留原因。
+\end{itemize}
+
+\paragraph{Threat model.}
+% 威胁模型。
+\sys{} protects co-located scopes against accidental bugs in kernel components published by privileged, cooperative authors (such as operators, kernel maintainers, or automated tuning tools).
+% \sys{} 保护混部作用域免受特权且合作的组件作者（如运维人员、内核维护者或自动调优工具）所发布组件中的意外缺陷影响。
+Under this model, the verifier enforces memory safety and termination for \tier{verified} components under explicit assumptions, while the mechanisms and formal proofs in \S\ref{sec:safety} isolate scope execution and bound cross-scope interference.
+% 在该模型下，verifier 在显式前提下为 \tier{verified} 组件保障内存安全与终止性，而 \S\ref{sec:safety} 的运行时机制与形式化证明则负责隔离各作用域执行并限制跨作用域干扰。
+Defending against actively malicious unprivileged tenants exploiting a shared kernel address space (the threat model of hardware VMs or gVisor) is orthogonal and outside our scope.
+% 防御企图利用共享内核地址空间发起攻击的恶意非特权租户（即硬件虚拟机或 gVisor 所面向的威胁模型）与本文正交，不在本文讨论范围之内。
+
+\subsection{Compiling Linux's C Code to eBPF}
+% 将 Linux 的 C 代码编译为 eBPF
+\label{sec:compile}
+
+For eBPF components to call native kernel routines directly and manipulate kernel data structures in place, \sys{} derives them directly from Linux's C source under its native build configuration.
+% 为使 eBPF 组件能够直接调用原生内核例程并原地操作内核数据结构，\sys{} 直接从 Linux 在其原生构建配置下的 C 源码导出组件。
+Starting from the optimized IR of the native Clang full-LTO build preserves exact struct layouts, ABI alignment, and compiler optimizations before lowering each C function into an eBPF program that feeds the verifier and JIT (Figure~\ref{fig:design}a).
+% 以原生 Clang 完整 LTO 构建优化后的 IR 为起点，可以在将每个 C 函数降级为送入 verifier 和 JIT 的 eBPF 程序之前，完整保留原有的结构体布局、ABI 对齐与编译器优化（图~\ref{fig:design}a）。
+
+Standard eBPF compilation fails on Linux because kernel C code violates both the eBPF ISA constraints and the verifier's annotation expectations.
+% 标准 eBPF 编译在 Linux 上会全面受阻，因为内核 C 代码同时触碰了 eBPF 指令集限制与 verifier 的注解前提。
+Rather than rewriting subsystems or manually annotating tens of thousands of functions, \sys{} resolves each gap systematically across the whole kernel.
+% \sys{} 既不重写子系统，也不手工为数万个函数添加注解，而是通过覆盖整颗内核的系统性机制逐一补齐这些缺口。
+
+\paragraph{Native calling convention.}
+% 原生调用约定。
+Because native functions and eBPF-compiled functions invoke one another directly without marshaling wrappers, every compiled function must adhere strictly to the x86-64 kernel calling convention.
+% 由于原生函数与编译为 eBPF 的函数之间不经封装跳板直接互调，每个编译生成的函数都必须严格遵循 x86-64 内核调用约定。
+Standard eBPF supports only five register arguments and no by-value aggregates, whereas Linux functions routinely pass six arguments in registers, spill additional arguments onto the stack, pass small structures by value, and return values across two registers or via hidden return buffers (\texttt{sret}).
+% 标准 eBPF 仅支持五个寄存器参数且不支持按值传递聚合类型，而 Linux 函数普遍通过六个寄存器传参、将多余参数溢出到栈上、按值传递小型结构体，并通过双寄存器或隐藏返回缓冲区（\texttt{sret}）返回值。
+\sys{} therefore extends the compiler backend, verifier, and JIT with a sixth argument register, stack-passed arguments, by-value small integer structures, two-register returns, and \texttt{sret} buffers while preserving the exact native stack frame layout.
+% 为此，\sys{} 在编译器后端、verifier 与 JIT 中扩展了第六个参数寄存器、栈上参数传递、小型整数结构体按值传递、双寄存器返回以及 \texttt{sret} 缓冲区，同时完全保持原生栈帧布局。
+As a result, native and eBPF-compiled functions call each other transparently through a single ABI without manually registering kernel functions as \texttt{kfunc}s.
+% 由此，原生函数与 eBPF 编译函数可通过同一套 ABI 无缝直接互调，无需将内核函数逐一手工注册为 \texttt{kfunc}。
+
+\paragraph{Extended stack frames.}
+% 扩展栈帧上限。
+Many Linux functions allocate local arrays or structures exceeding eBPF's rigid 512-byte stack cap.
+% 许多 Linux 函数分配的局部数组或结构体超过了 eBPF 严苛的 512 字节栈上限。
+\sys{} raises both the per-frame limit and the cumulative call-chain stack limit across the compiler, verifier, and JIT, bounded by configurable kernel options.
+% \sys{} 在编译器、verifier 与 JIT 中共同放宽了单帧大小上限及整条调用链的累计栈上限，并由内核配置选项加以约束。
+Large local variables thus retain their exact native stack layout rather than being rewritten onto heap or map allocations.
+% 大型局部变量因此得以按源码原样留在原生栈上，无需改写为堆分配或 BPF map 存储。
+
+\paragraph{Inline assembly via k-op semantic lowering.}
+% 基于 k-op 语义降级的内联汇编。
+Linux relies pervasively on inline assembly for atomic operations, per-CPU access, user-memory access, MSR/timestamp reads, and CPU-specific patched instructions.
+% Linux 广泛使用内联汇编实现原子操作、per-CPU 访问、用户态内存访问、MSR/时间戳读取以及按 CPU 特性修补的指令。
+To handle inline assembly uniformly, \sys{} embeds each inline assembly block inside the eBPF program as its native x86 bytes, constraining operands to the x86 registers permanently mapped to the corresponding eBPF registers and preserving all alternatives and exception-table records.
+% 为统一处理内联汇编，\sys{} 将每段内联汇编以其原生 x86 字节嵌入 eBPF 程序，将操作数约束到 JIT 固定映射给对应 eBPF 寄存器的 x86 寄存器中，并完整保留 alternatives 与异常表记录。
+During verification, roughly 30 verifier routines decode the embedded bytes, validate their register bindings, alternatives, and exception-table recovery entries, and lower each supported sequence into an equivalent eBPF abstract-semantics sequence so the standard verifier performs abstract interpretation over it.
+% 在验证阶段，约 30 个 verifier 例程负责解码嵌入字节、校验寄存器绑定与 alternatives/异常表恢复项，并将受支持的指令序列降级为等价的 eBPF 抽象语义序列，交由标准 verifier 执行抽象解释。
+Once verification succeeds, the verifier restores the original native x86 bytes for JIT emission; functions containing unmodeled inline assembly still compile to eBPF and run in the \tier{trusted} tier.
+% 验证通过后，verifier 还原原始原生 x86 字节供 JIT 直接发射；包含尚未建模内联汇编的函数仍可编译为 eBPF 并在 \tier{trusted} 层级运行。
+
+\paragraph{Indirect and direct native calls.}
+% 间接调用与原生直接调用。
+Linux's core subsystems dispatch hot paths extensively through function pointers stored in operations tables.
+% Linux 核心子系统的热路径大量通过保存在操作表中的函数指针进行间接分发。
+Rather than devirtualizing or disallowing these calls, \sys{} retains them natively: each indirect call loads its target from a BTF-typed struct field and compiles down to the kernel's standard native indirect-call sequence.
+% \sys{} 既不强行去虚化也不禁止这些调用，而是将其原生保留：每个间接调用从带 BTF 类型的结构体字段加载目标地址，并编译为内核标准的原生间接调用序列。
+At load time, the verifier checks both indirect calls and direct calls to native kernel functions against their BTF prototypes.
+% 加载时，verifier 依据 BTF 函数原型同时校验间接调用与对原生内核函数的直接调用。
+At runtime, an indirect call may land in native code, a published component version, or a \tier{trusted} function; consequently, a \tier{verified} caller relies on the correctness of reachable indirect-call targets just as native Linux does (\S\ref{sec:safety}).
+% 运行时，间接调用可能跳转至原生代码、\sys{} 发布的组件版本或 \tier{trusted} 函数；因此，与原生 Linux 一样，\tier{verified} 调用方依赖间接调用可达目标的正确性（\S\ref{sec:safety}）。
+
+\paragraph{Automatic contract inference without manual annotations.}
+% 零手工注解的自动契约推导。
+Manually adding eBPF pointer annotations across 31,692 kernel functions would be infeasible.
+% 为 31,692 个内核函数手工补充 eBPF 指针注解在工程上根本不可行。
+\sys{} avoids modifying subsystem source code by combining two automatic BTF mechanisms:
+% \sys{} 无需改动业务子系统源码，而是结合两层自动化 BTF 机制解决该问题：
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item \emph{Inheriting existing kernel type tags:} Clang's full-LTO build already lowers Linux's native \texttt{\_\_user}, \texttt{\_\_percpu}, \texttt{\_\_rcu}, \texttt{const}, and \texttt{nonnull} qualifiers into \texttt{BTF\_KIND\_TYPE\_TAG} chains, which our extended verifier reads directly to derive pointer flags.
+% \emph{继承现有内核类型标签：}Clang 的完整 LTO 构建已自动将 Linux 原生的 \texttt{\_\_user}、\texttt{\_\_percpu}、\texttt{\_\_rcu}、\texttt{const} 与 \texttt{nonnull} 修饰降级为 \texttt{BTF\_KIND\_TYPE\_TAG} 链，扩展后的 verifier 直接读取这些标签以推导指针属性。
+\item \emph{Whole-kernel LTO contract emission:} Before partitioning the LTO IR by function, compiler passes perform whole-kernel static analysis and attach inferred contracts as standard \texttt{BTF\_KIND\_DECL\_TAG} metadata. These passes infer pointer-length pairs, forwarded buffers, and nonnull/read-only arguments (\texttt{arg:sz:<idx>}, \texttt{arg:nonnull}, \texttt{arg:readonly}); identify single-owner kernel structures via allocation-site and writer-graph analysis (\texttt{owned\_type:component}) to permit bounded scalar accesses when layouts match; and record exact source line coordinates where kernel code dereferences pointers without prior null checks (\texttt{source:unchecked:}), allowing the verifier to lift \texttt{PTR\_UNTRUSTED} solely at that exact instruction coordinate rather than trusting the pointer type globally.
+% \emph{整核 LTO 静态契约发射：}在按函数切分 LTO IR 之前，编译 pass 执行整核静态分析，并将推导出的契约以标准 \texttt{BTF\_KIND\_DECL\_TAG} 元数据写入产物。这些 pass 自动推导缓冲指针与长度对应关系、参数转发关系及非空/只读约束（\texttt{arg:sz:<idx>}、\texttt{arg:nonnull}、\texttt{arg:readonly}）；通过分配点与写者图分析识别独占所有权的内核结构体（\texttt{owned\_type:component}），在标量布局匹配时放行有界跨字段访问；并记录源码直接解引用未判空指针的精确行号坐标（\texttt{source:unchecked:}），使 verifier 仅在该精确指令坐标上解除 \texttt{PTR\_UNTRUSTED}，而非对整个指针类型无条件信任。
+\end{itemize}
+All static inference passes are strictly conservative: any function whose contracts cannot be safely inferred falls back cleanly to the \tier{trusted} tier without manual source edits.
+% 所有静态推导 pass 均保持严格保守：凡无法安全推导契约的函数自动退回 \tier{trusted} 层级，无需手工修改内核源码。
+
+\paragraph{Globals, constants, per-CPU state, and early boot.}
+% 全局变量、常量、per-CPU 状态与早期启动代码。
+Kernel functions share global variables through complex aliasing, lock hierarchies, and intrusive linked lists, so duplicating globals across versions would break kernel invariants.
+% 内核函数通过复杂的别名关系、锁层次结构与侵入式链表共享全局变量，若在各版本间复制全局变量会直接破坏内核不变式。
+\sys{} therefore keeps a single in-place instance of every global variable, accessed by all versions through BTF-typed pointers checked for \texttt{const}, scalar bounds, and field ranges.
+% 因此，\sys{} 为每个全局变量保留单一的原地实例，由所有版本通过经过 \texttt{const}、标量界限与字段范围检查的 BTF 类型指针直接访问。
+Read-only constants whose addresses may escape are placed in per-program constant areas containing native copies of the data.
+% 地址可能逃逸的只读常量则放入每个程序自有的常量区，内含对应数据的原生副本。
+Per-CPU accesses lower via k-op semantic descriptions, an eBPF per-CPU address helper that the JIT inlines into the exact native \texttt{\%gs}-relative computation, or embedded native bytes.
+% per-CPU 访问通过 k-op 语义描述、由 JIT 内联为原生 \texttt{\%gs} 相对地址计算的 eBPF per-CPU 辅助函数，或嵌入原生指令字节进行降级。
+Finally, because early boot routines execute before virtual memory mappings are established, the JIT emits instruction-pointer-relative (\texttt{RIP}-relative) address loads for source modules marked position-independent by Kbuild.
+% 最后，由于早期启动例程在虚拟内存映射建立前运行，JIT 会为 Kbuild 标记为位置无关的源模块生成相对指令指针（\texttt{RIP} 相对）的地址加载。
+
+\subsection{Ahead-of-Time Verification and Boot Image Linking}
+% 提前验证与启动镜像链接
+\label{sec:aot}
+
+Compiling every Linux function to eBPF raises an immediate bootstrapping problem: the eBPF verifier and JIT depend on the exact struct layouts, BTF type graph, and symbol layout of the target kernel, yet the kernel image cannot boot until its functions have already been compiled into machine code.
+% 将每个 Linux 函数编译为 eBPF 会立即遇到一个自举难题：eBPF verifier 和 JIT 依赖目标内核精确的结构体布局、BTF 类型图和符号表，而内核镜像在函数尚未编译为机器码之前根本无法启动。
+\sys{} resolves this circularity by verifying and JIT-compiling all programs ahead of time (AOT) inside a native build of the exact same kernel configuration.
+% \sys{} 通过在同一内核配置的原生构建中提前（AOT）验证并 JIT 编译所有程序，打破了这一循环依赖。
+
+\paragraph{Two-pass AOT classification.}
+% 两阶段 AOT 分级。
+During image construction, the native kernel boots and loads every compiler-emitted eBPF program through two paths.
+% 在构建镜像期间，原生内核启动并通过两条路径加载编译器生成的每个 eBPF 程序。
+First, every program passes through instruction rewriting and relocation preparation followed by the kernel JIT, ensuring that \tier{verified} and \tier{trusted} functions alike enter the boot image with uniform JIT-generated machine code.
+% 首先，每个程序经过指令改写与重定位准备后送入内核 JIT，确保 \tier{verified} 与 \tier{trusted} 层级的函数都以统一的 JIT 机器码进入启动镜像。
+Second, each program is checked separately through the full verifier alone to assign its tier (\tier{verified} if accepted, \tier{trusted} otherwise) and archive its verifier log (\S\ref{sec:safety}).
+% 其次，每个程序单独经过完整 verifier 检查以判定其层级（通过则为 \tier{verified}，否则为 \tier{trusted}），并归档其验证日志（\S\ref{sec:safety}）。
+Because every function receives the same JIT pipeline regardless of tier, scopes that enforce strict verification policies can cleanly filter admission by tier metadata at runtime.
+% 由于无论所属层级如何，所有函数均经同一 JIT 流水线生成，要求严格验证策略的作用域可在运行时直接依据层级元数据过滤准入。
+
+\paragraph{Relocatable JIT emission.}
+% 可重定位的 JIT 输出。
+Stock Linux's eBPF JIT bakes absolute addresses of the currently running kernel directly into its generated code, making the output unusable across a final kernel link.
+% 原版 Linux 的 eBPF JIT 会将当前运行内核的绝对地址直接硬编码进生成的机器码，导致输出无法参与最终内核链接。
+\sys{} adds an AOT emission mode to the \emph{exact same} x86-64 JIT instruction encoder so it outputs relocatable machine code instead.
+% 为此，\sys{} 为\emph{同一个} x86-64 JIT 指令编码器增加了 AOT 输出模式，使其直接生成可重定位机器码。
+Each JIT-compiled function retains its original symbol name, ELF binding, and calling convention, with branches, calls, and global or map references recorded as \texttt{RELA} relocations resolved during final linking.
+% 每个 JIT 编译函数均保留原符号名、ELF 绑定属性和调用约定，分支、调用以及全局或 map 地址引用均记录为在最终链接阶段解析的 \texttt{RELA} 重定位项。
+Crucially, the JIT carries forward every per-instruction patch record (alternatives, jump labels, exception tables) and ORC stack-unwinding record alongside the emitted code, and places boot-only functions into \texttt{.init.text} sections that Linux reclaims once startup finishes.
+% 关键在于，JIT 随机器码一并保留所有逐指令补丁记录（alternatives、跳转标签、异常表）与 ORC 栈展开记录，并将仅用于启动阶段的函数置入启动完成后由 Linux 回收的 \texttt{.init.text} 节中。
+
+\paragraph{Linking the boot image.}
+% 链接启动镜像。
+To replace native code cleanly without breaking Linux's downstream build tooling, \sys{} hooks into Kbuild before kernel metadata tables are regenerated.
+% 为了在不破坏 Linux 下游构建工具链的前提下干净地替换原生代码，\sys{} 在内核各类元数据表重新生成之前接入 Kbuild 流程。
+Each replaceable function occupies its own ELF section in the native build (supported by wildcarding special kernel text sections such as \texttt{.sched.text.*} and \texttt{.noinstr.text.*} in the linker script); the linker substitutes the relocatable JIT object in place of the native section and resolves every call and data reference to the JIT output, so both \tier{verified} and \tier{trusted} functions execute their JIT code from boot.
+% 每个可替换函数在原生构建中独占一个 ELF 节（通过在链接脚本中将 \texttt{.sched.text.*}、\texttt{.noinstr.text.*} 等特殊内核代码段改为通配实现）；链接器用可重定位的 JIT 目标代码替换原节，并将所有调用与数据引用解析至 JIT 输出，从而保证 \tier{verified} 与 \tier{trusted} 函数从启动起均执行 JIT 代码。
+Linking preserves the exact instruction bytes emitted by the JIT, guaranteeing that the machine code booted in the image corresponds bit-for-bit to the bytecode verified at build time.
+% 链接过程完整保留 JIT 生成的指令字节，确保镜像中实际启动的机器码与构建期通过验证的字节码逐位对应。
+Because replacement happens prior to Kbuild's final table generation, all kernel tables describe the final JIT image accurately, and ordinary direct calls execute as native direct calls with zero extra indirection.
+% 由于替换发生在 Kbuild 生成最终元数据表之前，内核全部辅助表均准确描述最终的 JIT 镜像，且普通直接调用无需任何额外间接层即以原生直接调用执行。
+
+\subsection{Scoped Multi-Version Execution at Run Time}
+% 运行时的按作用域多版本执行
+\label{sec:scope}
+
+At runtime, \sys{} must solve three tightly coupled problems: publishing multi-function component upgrades atomically without stopping workloads, defining and tracking each service's execution boundary across a shared kernel without adding dispatch overhead to direct calls, and keeping every in-flight operation version-consistent over shared kernel objects.
+% 在运行期，\sys{} 必须同时解决三个紧密耦合的难题：在不中断负载的前提下原子发布跨函数组件升级、在共享内核中精确界定并追踪各服务的执行边界且不给直接调用引入分发开销，以及在共享内核对象上保持所有在途操作的版本一致性。
+
+\paragraph{Components and transactional publication.}
+% 组件与事务化发布。
+A \emph{component} comprises a patchable entry function together with any functions without patchable entries that it calls, such as inlined and \texttt{noinstr} routines (\S\ref{sec:overview}).
+% 一个\emph{组件}包含一个入口可修补的函数，以及它所调用的入口不可修补的函数，例如内联函数与 \texttt{noinstr} 例程（\S\ref{sec:overview}）。
+The boot image records the mapping from functions to components.
+% 启动镜像记录了从函数到组件的映射关系。
+When a new component version is loaded at runtime, the running kernel's verifier and JIT check and compile each function individually (\S\ref{sec:aot}).
+% 在运行时加载新组件版本时，运行中内核的 verifier 与 JIT 会逐个函数完成检查与编译（\S\ref{sec:aot}）。
+Whenever multiple components contain the same unpatchable callee, \sys{} bundles those components into a single publication transaction so that callers and shared callees transition together rather than observing mismatched versions.
+% 每当多个组件包含同一个入口不可修补的被调函数时，\sys{} 会将这些组件打包进同一个发布事务，使调用方与共享被调方同步切换，避免出现版本错配。
+
+\paragraph{Direct-jump entry redirection and exact rollback.}
+% 基于直接跳转的函数入口重定向与精确回滚。
+Because both native kernel code and other components invoke a function through its entry symbol, publishing a version works by redirecting function entries via an extended BPF link.
+% 由于原生内核代码与其他组件均通过函数入口符号发起调用，发布新版本的核心即是借助扩展的 BPF link 重定向函数入口。
+A single BPF link binds newly loaded eBPF programs to their target functions and groups all targets of a component upgrade into one atomic transaction: updating the link swaps every target in one batch, while releasing the link's final reference restores the exact original entry bytes preserved during patching.
+% 单个 BPF link 将已加载的 eBPF 程序绑定至目标函数，并把一次组件升级的全部目标纳入同一原子事务：更新 link 会成批交换所有目标，释放其最后一个引用则精确恢复修补时保存的原始入口字节。
+Admission respects each scope's tier policy, allowing administrators to restrict publication to \tier{verified} programs or selectively permit \tier{trusted} ones.
+% 准入过程遵循各作用域的层级策略，管理员可仅允许发布 \tier{verified} 程序，或按需放行 \tier{trusted} 程序。
+Because all verification and JIT compilation complete before publication begins (\S\ref{sec:safety}), the kernel commits all text patches in one batch across an epoch boundary so the transition becomes visible at a single instant, rolling back automatically if any patching step reports an error.
+% 由于验证与 JIT 编译均在发布前完成（\S\ref{sec:safety}），内核跨越单一 epoch 边界一次性成批提交全部代码修补，使变更在同一时刻对外可见，且任一步骤报错即自动回滚。
+Superseded versions remain resident in memory until livepatch-style stack checks confirm that no active call frames, deferred work items, or callbacks remain inside them.
+% 被替换的旧版本会常驻内存，直至类 livepatch 栈检查确认所有活跃栈帧、延后工作项与回调均已退出旧代码后再行释放。
+Crucially, unlike Linux livepatch---which routes patched functions through an ftrace trampoline that selects implementations dynamically~\cite{livepatch}---\sys{} redirects each entry using a single direct jump.
+% 关键在于，与 Linux livepatch 经由 ftrace 跳板动态选择实现的做法不同~\cite{livepatch}，\sys{} 仅用一条直接跳转指令即可将入口重定向至目标版本。
+
+\paragraph{Tracking execution boundaries: selection rules, kernel views, and object tables.}
+% 追踪执行边界：选择规则、内核视图与对象操作表。
+In a shared monolithic kernel without per-service address spaces, tracking which component versions belong to which service cannot rely on inserting per-function \texttt{cgroup} checks.
+% 在没有独立服务地址空间的共享单体内核中，追踪某项执行归属哪个服务的组件版本，绝不能靠在每个函数入口插入 \texttt{cgroup} 判断。
+Instead, \sys{} separates \emph{loading} a version from \emph{selecting} it for a scope, evaluates a verified eBPF \emph{selection rule} once at the first decision point (matching task, cgroup, process tree, network namespace, kernel object, or sampling predicate), and enforces that boundary through three cached structures:
+% 相反，\sys{} 将版本的\emph{加载}与面向作用域的\emph{选择}解耦，仅在首个决策点执行一次经过验证的 eBPF \emph{选择规则}（依据任务、cgroup、进程树、网络命名空间、内核对象或采样条件），再通过三类缓存结构强制执行边界：
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item \emph{Per-scope kernel views (with lazy-TLB isolation):} Following a rule update, the kernel materializes the chosen versions into the scope's \emph{kernel view}---a scope-specific kernel page-table mapping that diverges from the shared kernel only on code pages hosting selected versions. Inside a view, \sys{} patches direct calls straight to the chosen versions so subsequent calls incur zero dispatch overhead. Critically, when the scheduler context-switches from a task using a private kernel view to a kernel thread (\texttt{!next->mm}), \sys{} disables lazy-TLB borrowing and switches back to \texttt{init\_mm}, preventing unrelated kernel threads from executing another scope's private kernel code.
+% \emph{按作用域内核视图（附带 lazy-TLB 隔离）：}规则变更后，内核将所选版本物化进该作用域的\emph{内核视图}——即仅在容纳所选版本的代码页上与共享内核不同的作用域私有内核页表映射。在视图内部，\sys{} 将直接调用直接修补至所选版本，使后续调用实现零分发开销。关键在于，当调度器从持有私有内核视图的任务切换至内核线程（\texttt{!next->mm}）时，\sys{} 禁止 lazy-TLB 借用并强制切回 \texttt{init\_mm}，防止无关内核线程误入其他作用域的私有内核代码。
+\item \emph{Per-object operations tables:} For indirect calls through function-pointer tables, \sys{} synthesizes version-specific operations tables from BTF definitions and attaches them at object lifecycle points (\texttt{inode} allocation, \texttt{file} open/clone, and \texttt{socket} creation/\texttt{accept}). Two open file descriptors backed by the same \texttt{inode} can thus run different \texttt{f\_op} methods concurrently, while \texttt{accept()} resolves newly accepted sockets from the original \texttt{proto\_ops} rather than inadvertently inheriting the listener's override.
+% \emph{按对象操作表：}对于经由函数指针表的间接调用，\sys{} 依据 BTF 定义合成特定版本的操作表，并在对象生命周期点（\texttt{inode} 分配、\texttt{file} 打开/克隆以及 \texttt{socket} 创建/\texttt{accept}）绑定。由此，指向同一个 \texttt{inode} 的两个打开文件可并发运行不同的 \texttt{f\_op} 方法，而 \texttt{accept()} 会基于原始 \texttt{proto\_ops} 为新连接解析版本，避免误继承监听 socket 的改写表。
+\item \emph{Per-task system call tables:} On a task's first system call, \sys{} constructs a per-task syscall dispatch table that caches syscall-level version bindings at the kernel entry boundary.
+% \emph{每任务系统调用表：}在任务首次发起系统调用时，\sys{} 为其构建专属的系统调用分发表，在内核入口边界缓存系统调用级版本绑定。
+\end{itemize}
+Lightweight hooks on \texttt{fork}, \texttt{exec}, task exit, and \texttt{cgroup} migration trigger lazy rule re-evaluation or cache reclamation whenever a task's scope membership changes, and rule updates invalidate cached bindings once active tasks exit them.
+% 挂接在 \texttt{fork}、\texttt{exec}、任务退出与 \texttt{cgroup} 迁移处的轻量钩子会在任务作用域归属变化时触发惰性规则重算或缓存回收；规则更新后，缓存绑定也会在活跃任务退出后失效。
+\todo{Detail how kernel views handle multiple functions co-located on the same 4\,KiB code page and quantify the TLB/context-switch overhead.}
+% \todo{补充说明内核视图如何处理共享同一 4\,KiB 代码页的多个函数，并量化由此带来的 TLB 与上下文切换开销。}
+
+\paragraph{Per-operation version consistency across deferred work.}
+% 跨延后工作的单操作级版本一致性。
+In \sys{}, an \emph{operation} encompasses a system call, an operations-table invocation, or an interrupt handler, together with every asynchronous work item it queues---including timers, workqueue items, wait-queue callbacks, and \texttt{io\_uring} requests.
+% 在 \sys{} 中，一个\emph{操作}包含一次系统调用、一次操作表调用或一次中断处理，以及它排队的全部异步工作项——包括定时器、工作队列项、等待队列回调与 \texttt{io\_uring} 请求。
+In-flight threads always finish in the version they started in: versions are selected once at the earliest selectable dispatch point along an operation's path and pinned for every downstream call.
+% 在途线程始终在启动时选定的版本中完成执行：版本在操作路径上最早的可选分发点处仅选定一次，并锁定于全部下游调用。
+To prevent asynchronous execution from losing its originating scope when migrating to another CPU or worker thread, \sys{} attaches the operation's version binding directly to queued work descriptors (for example, storing \texttt{ebpfos\_binding} on each \texttt{io\_uring} \texttt{io\_kiocb} and bracketing submission and \texttt{task\_work} execution with binding enter/leave transitions).
+% 为防止异步执行迁移至其他 CPU 或工作线程时丢失原始作用域，\sys{} 将操作的版本绑定直接附着在排队的工作描述符上（例如在每个 \texttt{io\_uring} \texttt{io\_kiocb} 上保存 \texttt{ebpfos\_binding}，并在请求派发与 \texttt{task\_work} 执行前后切入并恢复绑定）。
+Background kernel work initiated independently of any user operation resolves its versions from its own execution context.
+% 独立于任何用户操作发起的内核后台工作则依据其自身执行上下文解析版本。
+
+\paragraph{Coexisting over shared kernel objects.}
+% 在共享内核对象上安全共存。
+All active component versions operate directly on shared in-memory objects---including \texttt{task\_struct}, \texttt{inode}, and \texttt{socket} structures---within a single kernel address space.
+% 所有活跃的组件版本均在同一内核地址空间内直接操作共享的内存对象，包括 \texttt{task\_struct}、\texttt{inode} 与 \texttt{socket} 结构体。
+\sys{} disciplines how coexisting versions may differ over these objects along three rules verified before publication:
+% \sys{} 通过发布前检查的三条规则规范共存版本在这些共享对象上的差异方式：
+\begin{enumerate}
+\setlength{\itemsep}{0pt}
+\item \emph{Semantics-preserving specializations} derived from the same kernel source may freely share objects because compiler transformations preserve behavior under recorded assumptions, and \sys{} withdraws them automatically if any assumption changes.
+% 源自同一内核源码的\emph{保语义特化版本}可自由共享对象，因为编译变换在记录的假设下保持行为等价，一旦假设失效 \sys{} 即自动撤回这些版本。
+\item \emph{Layout-divergent implementations} are permitted only over objects proved private to a single view via ownership and reachability analysis.
+% \emph{改变数据布局的实现}仅允许作用于经所有权与可达性分析证明归属于单一视图的私有对象。
+\item \emph{In-place shared-state implementations} that preserve BTF type layouts, locking protocols, and data invariants can run per scope concurrently over shared objects, whereas components over tightly coupled global infrastructure state (such as global scheduler run queues or the core page allocator) switch machine-wide.
+% 保持 BTF 类型布局、加锁协议与数据不变式的\emph{原地共享状态实现}可按作用域在共享对象上并发运行；而作用于强耦合全局基础设施状态（如全局调度运行队列或核心页分配器）的组件则以整机粒度切换。
+\end{enumerate}
+
+\paragraph{Fast-path call mechanics.}
+% 版本选定后的热路径调用。
+Once versions are bound, execution stays fast: ordinary direct calls inside a kernel view execute as native direct calls, calls through operations tables retain Linux's existing single indirection, and system calls dispatch directly through the task's cached syscall table.
+% 版本选定后，热路径执行保持高效：内核视图内的普通直接调用保持为原生直接调用，经由操作表的调用沿用 Linux 原有的单次间接跳转，系统调用则直接经由任务缓存的系统调用表分发。
+
+\subsection{Safety Guarantees and Formal Model}
+% 安全保证与形式化模型
+\label{sec:safety}
+
+Because all component versions execute inside the kernel's shared address space and directly access mutable kernel objects, \sys{} structures its safety argument at two complementary levels: per-program static verification via Linux's extended eBPF verifier, and multi-version concurrency and isolation guarantees proved in a mechanized Lean~4 model.
+% 由于所有组件版本均运行在内核共享地址空间中并直接访问可变内核对象，\sys{} 在两个互补层面上构建安全论证：一是通过扩展的 Linux eBPF verifier 对单个程序进行静态验证，二是在机械化的 Lean~4 模型中证明多版本并发与隔离保证。
+
+\paragraph{Verifier guarantees and explicit assumptions.}
+% Verifier 保证与显式前提。
+Every function admitted to the \tier{verified} tier inherits the upstream eBPF verifier's guarantees of memory safety and termination, explicitly conditioned on the properties recorded in its verification log.
+% 进入 \tier{verified} 层级的每个函数均继承上游 eBPF verifier 的内存安全与终止性保证，并以其验证日志中记录的前提条件为显式边界。
+Compiling legacy Linux C code without rewriting the kernel requires exposing six kernel-code assumptions that native Linux itself relies upon; each function's verifier log records exactly which assumptions its proof uses so scopes can audit them:
+% 在不重写内核的前提下验证遗留 Linux C 代码，需要显式声明原生 Linux 自身同样依赖的六项内核代码假设；每个函数的验证日志都会精确记录其证明所依赖的假设，便于各作用域审计：
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item \emph{Typed kernel-pointer reads:} Reads through BTF-typed kernel pointers compile to plain memory loads, matching native Linux.
+% \emph{带类型内核指针读取：}通过 BTF 类型化内核指针执行的读取编译为普通内存加载，与原生 Linux 一致。
+\item \emph{Coordinate-scoped source dereferences:} Rather than trusting pointer types globally, the verifier lifts \texttt{PTR\_UNTRUSTED} only at the exact source-level instruction coordinates tagged by the compiler (\texttt{source:unchecked:}, \S\ref{sec:compile}) where kernel C code directly dereferences a pointer assumed valid by its callers, recording each coordinate in the verifier log.
+% \emph{精确坐标级源码解引用：}verifier 并不对指针类型做全局信任，而是仅在编译器标注的精确源码指令坐标（\texttt{source:unchecked:}，\S\ref{sec:compile}）——即内核 C 代码依据调用方约定直接解引用指针的位置——解除 \texttt{PTR\_UNTRUSTED}，并将每处坐标记入验证日志。
+\item \emph{Indirect-call target soundness:} Functions reachable through indirect calls are assumed to satisfy their BTF prototypes and contracts, as in native Linux.
+% \emph{间接调用目标健全性：}通过间接调用可达的函数被假定遵守其 BTF 原型与契约，与原生 Linux 一致。
+\item \emph{Per-CPU context discipline:} Each per-CPU access is statically typed, and CPU affinity and preemption state follow the source's invariants.
+% \emph{per-CPU 上下文规范：}每个 per-CPU 访问均有静态类型，且当前 CPU 绑定与抢占状态遵循源码不变式。
+\item \emph{Protocol-bounded loops:} Kernel synchronization loops---such as lock retries, sequence-lock retries, and intrusive list walks---derive their termination bounds from the governing kernel protocol.
+% \emph{协议有界循环：}锁重试、顺序锁重试和侵入式链表遍历等内核同步循环，从其遵循的内核协议中获得终止上界。
+\item \emph{Struct-granularity writes:} A function permitted to write any field of a BTF structure type is permitted to write any field of that structure type (while owned-type scalar contracts enforce bounded accesses across validated scalar layouts).
+% \emph{结构体粒度写入：}允许修改某 BTF 结构体部分字段的函数，可写入该结构体类型的任意字段（同时独占所有权标量契约在校验布局一致后约束有界访问）。
+\end{itemize}
+Across a 10\% sample of \tier{verified} functions in the isolation (2,089 functions) and file-system (1,985 functions) configurations, verifier logs invoke the first assumption for 306 and 322 functions, the second for 829 and 767, the third and fourth for 1,529 and 1,444 each, and the fifth for 247 and 215, while 370 functions in each configuration rely on none of these five.
+% 在隔离配置（2,089 个函数）与文件系统配置（1,985 个函数）中按 10\% 抽样检查 \tier{verified} 函数的详细日志，依赖第一项前提的分别为 306 和 322 个，第二项为 829 和 767 个，第三和第四项各为 1,529 和 1,444 个，第五项为 247 和 215 个，两种配置各有 370 个函数未依赖上述五项前提中的任何一项。
+Object lifetimes continue to be governed by Linux's locking and reference-counting discipline, which compilation preserves and the verifier's proofs assume.
+% 对象生命周期仍由 Linux 的加锁与引用计数规范管理，编译过程完整保留这些规范，并作为 verifier 证明的前提。
+\todo{Clarify which concrete bug classes (e.g., stack/array OOB, uninitialized stack reads, invalid shifts/divisions, non-protocol infinite loops, stray writes to unrelated types) the verifier still rejects under these six assumptions, vs.\ bug classes outside verifier scope.}
+% \todo{补充说明在这六项前提下，verifier 仍能拦截哪些真实缺陷类型（如栈/数组越界、未初始化栈读取、非法移位/除零、非协议死循环、误写无关类型等），以及哪些缺陷超出验证范围。}
+
+\paragraph{Pre-publication contract checking.}
+% 发布前契约检查。
+Newly loaded component versions must pass the exact same verifier rules as functions built into the boot image.
+% 新加载的组件版本必须通过与启动镜像内置函数完全相同的 verifier 规则。
+Before publication, a dedicated checker inspects the new version's artifacts alongside the running image's version map and verifies ten conditions required before publication and throughout execution.
+% 发布前，专用检查工具会结合运行中镜像的版本映射审查新版本产物，核验发布前与运行期间必须满足的十项条件。
+These checks enforce dependency completeness, shared-data invariants, BTF type-layout compatibility, scope tier policies, quiescent-point publication (between operations), safe code reclamation, rollback readiness, and full coverage of all function entries within the component.
+% 这些检查涵盖依赖完整性、共享数据不变式、BTF 类型布局兼容性、作用域层级策略、操作间静默点发布、旧代码安全回收、回滚就绪状态，以及组件内全部函数入口的完整覆盖。
+
+\paragraph{Mechanized Lean~4 model of concurrent version switching.}
+% 并发版本切换的机械化 Lean~4 模型。
+While the verifier reasons about individual functions in isolation, running multiple component versions concurrently over shared kernel memory requires system-level concurrency guarantees.
+% Verifier 仅对单个函数进行局部推理，而在共享内核内存上并发运行多个组件版本还需要系统级的并发正确性保证。
+To establish these guarantees rigorously, we formalize \sys{}'s runtime in Lean~4~\cite{lean4}.
+% 为严谨确立这些保证，我们在 Lean~4~\cite{lean4} 中对 \sys{} 的运行时进行了形式化建模。
+The model captures components, versions, selection rules, reversible entry-redirection transactions, operations, deferred work, preemptible threads that interleave arbitrarily and migrate across CPUs, and an x86-TSO memory model with per-CPU store buffers~\cite{x86tso}.
+% 该模型刻画了组件、版本、选择规则、可逆的函数入口重定向事务、操作、延后工作、任意交错并在 CPU 间迁移的可抢占线程，以及带有每 CPU 存储缓冲区的 x86-TSO 内存模型~\cite{x86tso}。
+
+\paragraph{Trusted computing base and four theorems.}
+% 可信计算基与四条定理。
+Our theorems apply to the running system with the verifier, JIT, compiler, and x86-TSO hardware as the trusted computing base (TCB), assuming that native components obey Linux's context-switch, locking, and RCU contracts and that each version's memory \emph{footprint}---its private state plus its explicitly declared shared memory---is faithfully derived from the source, component contracts, or pre-publication checker.
+% 我们的定理以 verifier、JIT、编译器和 x86-TSO 硬件作为可信计算基（TCB），前提是原生组件遵守 Linux 的上下文切换、加锁与 RCU 契约，且每个版本的内存\emph{访问范围（footprint）}——即其私有状态加上显式声明的共享内存——准确来源于源码、组件契约或发布前检查工具。
+Given an invariant-preserving initial state, cache consistency between selection rules and dispatched code, and any valid concurrent execution history, we prove four theorems corresponding to the guarantees in \S\ref{sec:intro} (summarized in Table~\ref{tab:formal}):
+% 在初始状态满足模型不变式、选择规则缓存与实际分发代码一致，以及任意合法并发执行历史的前提下，我们证明了与 \S\ref{sec:intro} 对应的四条定理（汇总于表~\ref{tab:formal}）：
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{29mm}>{\raggedright\arraybackslash}p{49mm}@{}}
+\toprule
+\textbf{Guarantee (Lean~4 theorem)} & \textbf{Enforcing mechanism \& extra premises} \\
+\midrule
+Per-operation version consistency & One-shot version binding at operation entry, inherited by callees and queued deferred work \\
+Scope-local execution equivalence & Verified selection rules over shared memory, conditioned on version footprints \\
+Footprint-bounded interference & Rule updates and direct loads/stores constrained to declared shared footprints \\
+Atomic publication \& rollback & Batched transactions with per-txn undo logs, inverse txns, and preserved target code \\
+\bottomrule
+\end{tabular}
+\caption{Mapping of \sys{}'s four concurrency and isolation guarantees to mechanized Lean~4 theorems under an x86-TSO model with CPU migration and deferred work.}
+% 表注：\sys{} 四条并发与隔离保证在包含 x86-TSO 内存、CPU 迁移与延后工作的 Lean~4 机械化模型中的对应关系。
+\label{tab:formal}
+\end{table}
+
+\begin{itemize}
+\setlength{\itemsep}{0pt}
+\item \emph{Per-operation version consistency:} Every operation---including all nested calls and queued deferred work---executes a single consistent version of each component from start to finish, never observing a torn combination of old and new versions mid-operation.
+% \emph{单操作版本一致性：}每个操作（包括其全部嵌套调用与排队的延后工作）从开始到结束始终运行每个组件的同一版本，绝不会在操作中途遭遇新旧版本混杂的撕裂状态。
+\item \emph{Scope-local execution equivalence:} Under each version's footprint contract, any operation executing code selected for its scope produces the same observable behavior over its private state as if that scope ran alone in a dedicated kernel configured with those versions.
+% \emph{作用域内独立执行等价性：}在各版本的访问范围契约下，操作执行为其作用域选定的代码时，在其私有状态上的可观测行为等价于该作用域独占一台配置有相同版本的内核运行。
+\item \emph{Footprint-bounded cross-scope interference:} A version published for one scope can affect another scope's observable state only through memory explicitly declared as shared in their footprints; neither rule updates nor direct loads and stores can leak across undeclared state.
+% \emph{受访问范围约束的跨作用域干扰：}为某一作用域发布的版本只能通过双方访问范围中显式声明为共享的内存影响其他作用域的可观测状态；规则更新与直接内存读写均不会越界泄露到未声明状态。
+\item \emph{Atomic publication and rollback:} Every multi-function publication transaction takes effect at a single linearization point and retains an undo log, inverse transaction, and preserved target code sufficient to restore the exact prior kernel state on rollback or failure.
+% \emph{原子发布与回滚：}每次跨函数发布事务都在单一线性化点生效，并保留完整的撤销日志、逆事务以及原目标代码，足以在回滚或出错时精确恢复先前的内核状态。
+\end{itemize}
+Together, these four theorems show that multiple versions of arbitrary kernel components can safely coexist and transition live over shared Linux kernel objects.
+% 这四条定理共同表明，任意内核组件的多个版本能够在共享的 Linux 内核对象上安全共存并动态切换。

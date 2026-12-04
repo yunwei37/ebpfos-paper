@@ -1,20 +1,16 @@
 \begin{abstract}
-Software services evolve through components that can be composed and replaced during execution.
-% 软件服务通过可在执行期间组合与替换的组件持续演进。
-Their kernel builds file systems, drivers, policies and system calls into one implementation for the whole machine.
-% 支撑这些服务的内核将文件系统、驱动、策略和系统调用构建为整机共用的一份实现。
-Live patches and extensions at hooks that kernel developers define change this implementation for every application at once.
-% 热补丁以及在内核开发者定义的钩子处接入的扩展会同时为所有应用改变这份实现。
-Earlier systems replace code at interfaces and boundaries that their designers fix in advance.
-% 已有系统在其设计者预先确定的接口和边界处替换代码。
-We observe that compiling the kernel's own source to eBPF makes the kernel itself composable and replaceable, with each application choosing its versions over the same kernel objects.
-% 我们观察到，将内核自身的源码编译为 eBPF，可以使内核本身可组合、可替换，每个应用都能在同一批内核对象上选择自己的版本。
-Building a system on this observation requires a compiler for the kernel's C code and a model of the code that concurrent operations run while versions change.
-% 在这一观察之上构建系统，需要能编译内核 C 代码的编译器，以及描述版本变化期间并发操作运行哪些代码的模型。
-We present \sys{}, which compiles Linux 7.1.8 into eBPF components that pass through the kernel's verifier and JIT at build time, publishes their versions for one cgroup, process tree or container while applications run, and comes with a Lean model that proves four guarantees under contracts that each component states.
-% 我们提出 \sys{}，它将 Linux 7.1.8 编译为在构建时经过内核 verifier 和 JIT 的 eBPF 组件，在应用运行时为单个 cgroup、进程树或容器发布组件版本，并以 Lean 模型在每个组件声明的契约下证明四条保证。
-In KVM, 31,691 of the 31,692 C functions run as eBPF from boot, 66.2\% pass the verifier, and applications run at 1.014 to 1.142 times their native cost.
-% 在 KVM 中，31,692 个 C 函数中有 31,691 个从启动起以 eBPF 运行，66.2\% 通过 verifier，应用的开销为原生的 1.014 至 1.142 倍。
-The upstream ext4 file system, the v7.2-rc1 virtio-net driver and the v7.2 fair scheduling class each take over from the version in use under load, and fast paths that pass the verifier reach 14.0 times native throughput for BIND and 11.0 times for Apache with an nginx server beside them.
-% 上游 ext4 文件系统、v7.2-rc1 的 virtio-net 驱动和 v7.2 公平调度类在负载下分别接替正在使用的版本，通过 verifier 的快路径使 BIND 和 Apache 的吞吐分别达到原生的 14.0 倍和 11.0 倍。
+Modern user-space applications evolve continuously through dynamically composable components, yet the operating system kernel underneath remains monolithic: every workload on a machine shares a single implementation of file systems, device drivers, schedulers, and system calls.
+% 现代用户态应用通过可动态组合的组件持续演进，但其底层的操作系统内核依然是单体的：整台机器上的所有负载被迫共享同一份文件系统、设备驱动、调度器和系统调用实现。
+Existing extensibility mechanisms either apply changes globally---as with live patching---or confine customization to narrow hooks and isolation boundaries fixed in advance by kernel designers.
+% 现有的内核扩展机制要么像热补丁一样对全局生效，要么将定制能力限制在内核设计者预先固定的少数钩子与隔离边界之内。
+We observe that an unmodified monolithic kernel can itself become dynamically composable by compiling its own C source into eBPF components, reusing Linux's existing verifier, BTF type system, and JIT infrastructure so that each application can select its own kernel component versions over shared kernel objects.
+% 我们观察到，只需将单体内核自身的 C 源码编译为 eBPF 组件，复用 Linux 现有的 verifier、BTF 类型系统与 JIT 基础设施，就能使未经重写的单体内核自身变得动态可组合，让每个应用在同一批共享内核对象上选择各自的内核组件版本。
+Realizing this vision requires overcoming two core challenges: systematically compiling arbitrary kernel C idioms---such as inline assembly, per-CPU state, indirect calls, and large stack frames---into relocatable eBPF JIT code without slowing direct calls, and maintaining consistency when concurrent operations execute different component versions over shared mutable state.
+% 实现这一愿景需要攻克两大核心挑战：一是系统性地将内联汇编、per-CPU 状态、间接调用和大栈帧等内核 C 写法编译为可重定位的 eBPF JIT 代码，同时不降低直接调用开销；二是在并发操作以不同组件版本访问共享可变内核状态时保持一致性。
+We present \sys{}, which compiles Linux 7.1.8 into eBPF components verified and JIT-compiled ahead of time into a bootable kernel image, dynamically publishes and rolls back versions scoped to individual cgroups, process trees, or containers at runtime, and provides a mechanized Lean~4 model proving four concurrency and isolation guarantees under explicit component contracts.
+% 我们提出 \sys{}：它将 Linux 7.1.8 编译为在构建期即经 verifier 验证并 JIT 编译进启动镜像的 eBPF 组件，在运行时按单个 cgroup、进程树或容器动态发布与回滚组件版本，并通过机械化的 Lean~4 模型在显式组件契约下证明了四条并发与隔离保证。
+On a full-featured KVM configuration, \sys{} compiles and links 31,691 of 31,692 Linux C functions as eBPF JIT code (with 66.2\% passing the verifier), matches native Linux across all tested LTP and kselftest suites, and runs applications at 1.014$\times$ to 1.142$\times$ their native cost.
+% 在功能完备的 KVM 配置下，\sys{} 将 31,692 个 Linux C 函数中的 31,691 个编译链接为 eBPF JIT 代码（其中 66.2\% 通过 verifier），在全部测试的 LTP 与 kselftest 用例上与原生 Linux 一致，且应用开销仅为原生的 1.014 至 1.142 倍。
+Under active application load, \sys{} live-replaces the entire upstream ext4 file system, the Linux v7.2-rc1 virtio-net driver, and the v7.2 fair scheduling class with zero errors, lets co-located services run conflicting kernel versions simultaneously, and supports verified per-service in-kernel fast paths delivering up to 14.0$\times$ native throughput for BIND and 11.0$\times$ for Apache alongside a co-located nginx server.
+% 在活跃应用负载下，\sys{} 零错误在线替换了完整的上游 ext4 文件系统、Linux v7.2-rc1 virtio-net 驱动和 v7.2 公平调度类，使同机混部服务可并发运行互不冲突的内核版本，并支持经验证的单服务内核态快路径，在与 nginx 混部时为 BIND 和 Apache 分别带来最高 14.0 倍和 11.0 倍的吞吐提升。
 \end{abstract}

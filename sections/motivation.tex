@@ -2,35 +2,44 @@
 % 动机
 \label{sec:motivation}
 
-\paragraph{Kernel code that suits each application.}
-% 适合各应用的内核代码。
-Applications that share one machine run best on different versions of the same kernel code.
-% 共享同一台机器的应用，在同一内核代码的不同版本上运行得最好。
-When each service runs alone in its own boot, three versions of the fair scheduler's wakeup code raise PostgreSQL throughput by 15.6\%, Redis SET and GET throughput by 478\% and 91.3\%, and nginx throughput by 37.4\% (\S\ref{sec:eval-usecases}).
-% 每个服务单独在一次启动中运行时，公平调度器唤醒代码的三个版本分别使 PostgreSQL 吞吐提高 15.6\%，Redis SET 和 GET 吞吐提高 478\% 和 91.3\%，nginx 吞吐提高 37.4\%（\S\ref{sec:eval-usecases}）。
-Within one boot, upstream ext4 for the whole machine raises nginx to 18,821 HTTP requests per second from 18,543 under the original ext4, while Redis SET reaches 4,370 requests per second under the original ext4 against 3,706 under upstream ext4 (\S\ref{sec:eval-compose}).
-% 在同一次启动中，整机使用上游 ext4 时 nginx 每秒处理 18,821 个 HTTP 请求，原始 ext4 下为 18,543 个，而 Redis SET 在原始 ext4 下每秒 4,370 个，上游 ext4 下为 3,706 个（\S\ref{sec:eval-compose}）。
-A change to the code that allocates BPF map IDs likewise shortens an LLVM build by 40.9\,s (\S\ref{sec:eval-usecases}).
-% 同样，对分配 BPF map ID 的代码的一处改动使 LLVM 编译缩短 40.9\,s（\S\ref{sec:eval-usecases}）。
-Each implementation therefore suits part of the applications that share it.
-% 因此，每种实现各自适合共享它的部分应用。
+Why must an unmodified monolithic kernel become dynamically composable at per-application granularity?
+% 为什么未经重写的单体内核需要具备按应用粒度的动态可组合性？
+Three practical realities in modern multi-tenant and mixed-workload deployments motivate \sys{}.
+% 现代多租户与混合负载部署中的三项现实困境构成了 \sys{} 的直接动机。
 
-\paragraph{Changes for the whole machine.}
-% 面向整机的变更。
-File systems and drivers built into the image stay resident, removing a module first requires unmounting its file systems or detaching its device, and livepatch replaces individual functions for the whole machine~\cite{livepatch}.
-% 内置于镜像的文件系统和驱动常驻内存，卸载模块要先卸下其文件系统或断开其设备，livepatch 则为整机替换单个函数~\cite{livepatch}。
-Settings follow the same pattern, since \texttt{init\_on\_free} zeroes every object that the kernel frees for the whole machine from boot, \texttt{mmap\_min\_addr} is one sysctl for the whole machine, and the kernel build fixes PREEMPT\_RT for the whole kernel~\cite{preemptrt}.
-% 各类设置也遵循同样的方式：\texttt{init\_on\_free} 从启动起为整机将内核释放的每个对象清零，\texttt{mmap\_min\_addr} 是整机唯一的 sysctl，PREEMPT\_RT 则在内核构建时为整个内核确定~\cite{preemptrt}。
-Another version of a file system, driver or scheduling class, or an upstream fix, therefore arrives as a new kernel for every service (\S\ref{sec:eval-replace}).
-% 因此，文件系统、驱动或调度类的另一版本，或一项上游修复，都要以为所有服务更换内核的方式到来（\S\ref{sec:eval-replace}）。
+\paragraph{Co-located workloads require conflicting kernel implementations.}
+% 混部负载对内核实现存在相互冲突的需求。
+Applications sharing a single host rarely agree on the best kernel policy or subsystem implementation.
+% 共享同一主机的不同应用很少对最优内核策略或子系统实现达成一致。
+Even within standard Linux subsystems, choosing one version over another creates direct winners and losers.
+% 即便在标准 Linux 子系统内部，选择某一版本也往往意味着此消彼长。
+For example, deploying the upstream ext4 file system improves nginx throughput (18,821 vs.\ 18,543 HTTP req/s over our baseline ext4), yet degrades Redis SET throughput from 4,370 down to 3,706 req/s (\S\ref{sec:eval-compose}).
+% 例如，部署上游 ext4 文件系统可提升 nginx 吞吐（相对基线 ext4 从 18,543 增至 18,821 HTTP req/s），却会使 Redis SET 吞吐从 4,370 降至 3,706 req/s（\S\ref{sec:eval-compose}）。
+Scheduler tuning exhibits even sharper divergence: three distinct variants of the fair scheduler's wakeup path tailor placement to different access patterns, improving individual service throughput by 15.6\% for PostgreSQL, 478\% and 91.3\% for Redis SET and GET, and 37.4\% for nginx when each service runs its preferred variant (\S\ref{sec:eval-usecases}).
+% 调度器调优的分化更为显著：公平调度器唤醒路径的三个不同变体分别针对不同访问模式优化了任务放置，当各服务运行各自偏好的版本时，PostgreSQL 吞吐提升 15.6\%，Redis SET 与 GET 分别提升 478\% 和 91.3\%，nginx 提升 37.4\%（\S\ref{sec:eval-usecases}）。
+Forcing every workload onto a single global kernel implementation inevitably leaves substantial performance---or specialized functionality---on the table.
+% 迫使所有负载共用同一份全局内核实现，不可避免地会牺牲可观的性能或特定功能需求。
 
-\paragraph{Kernels in separate guests.}
-% 独立客户机中的内核。
-A workload with a kernel of its own runs on a sandbox kernel such as gVisor or in a virtual machine with its own kernel~\cite{gvisor,firecracker}.
-% 拥有专属内核的负载，运行在 gVisor 等沙箱内核上，或运行在带有自身内核的虚拟机中~\cite{gvisor,firecracker}。
-Under gVisor, nginx reaches 7.3\% of the native build's throughput (\S\ref{sec:eval-usecases}), and turning on zeroing for PostgreSQL in a guest of its own takes a restart of that guest, 71.3 and 171\,s in two runs (\S\ref{sec:eval-compose}).
-% 在 gVisor 下，nginx 的吞吐为原生构建的 7.3\%（\S\ref{sec:eval-usecases}），而为独占客户机的 PostgreSQL 开启清零需要重启该客户机，两次分别用时 71.3 和 171\,s（\S\ref{sec:eval-compose}）。
-A kernel for one workload thus takes a separate guest or sandbox with its own boot.
-% 因此，为单个负载提供内核需要独立的客户机或沙箱及其自身的启动过程。
-These observations motivate the design of \sys{} (\S\ref{sec:overview}).
-% 这些观察引出了 \sys{} 的设计（\S\ref{sec:overview}）。
+\paragraph{Linux evolves and configures core subsystems machine-wide.}
+% Linux 对核心子系统的演进与配置是整机全局生效的。
+In stock Linux, built-in file systems, device drivers, and scheduling classes remain pinned in the kernel image for the lifetime of a boot.
+% 在原生 Linux 中，内置的文件系统、设备驱动与调度类在启动后便常驻内核镜像，难以原地更换。
+Even loadable kernel modules cannot be unloaded without first unmounting active file systems or detaching live devices, while kernel live patching replaces functions globally for every task on the host~\cite{livepatch}.
+% 即便是可加载内核模块，卸载前也必须先卸载活跃文件系统或断开在线设备；而内核热补丁则会面向主机上的全部任务全局替换函数~\cite{livepatch}。
+Security hardening and real-time knobs follow the same all-or-nothing pattern: \texttt{init\_on\_free} zeroes freed slab objects globally from boot, \texttt{mmap\_min\_addr} is governed by a single machine-wide sysctl, and \texttt{PREEMPT\_RT} is fixed when the kernel image is compiled~\cite{preemptrt}.
+% 安全加固与实时性配置同样是“非全即无”的：\texttt{init\_on\_free} 从启动起对整机所有释放的 slab 对象清零，\texttt{mmap\_min\_addr} 受整机唯一的 sysctl 控制，而 \texttt{PREEMPT\_RT} 则在内核编译阶段就已锁死~\cite{preemptrt}。
+As a result, rolling out an upstream subsystem upgrade, security mitigation, or bug fix for one critical service either disrupts unrelated workloads or waits for a full-machine kernel reboot (\S\ref{sec:eval-replace}).
+% 因此，要为单个关键服务部署上游子系统升级、安全缓解措施或缺陷修复，要么波及无关负载，要么只能等待整机更换内核并重启（\S\ref{sec:eval-replace}）。
+
+\paragraph{Separate kernels per workload sacrifice efficiency and agility.}
+% 为每个负载分配独立内核会牺牲效率与敏捷性。
+When an application needs custom kernel behavior today, operators must isolate it inside a dedicated virtual machine or a user-space sandbox kernel such as gVisor~\cite{gvisor,firecracker}.
+% 当某个应用需要专属内核行为时，运维人员如今只能将其放进独立虚拟机或 gVisor 这类用户态沙箱内核中~\cite{gvisor,firecracker}。
+Both options carry steep penalties.
+% 然而这两种方式都代价高昂。
+Interposing a separate sandbox kernel slows I/O-intensive workloads dramatically---under gVisor, nginx reaches only 7.3\% of native throughput---while dedicating a separate VM duplicates guest kernel memory and turns runtime policy changes into disruptive restarts: enabling \texttt{init\_on\_free} for an isolated PostgreSQL guest required 71.3\,s and 171\,s across two reboot runs (\S\ref{sec:eval-compose}).
+% 引入独立沙箱内核会显著拖慢 I/O 密集型负载——在 gVisor 下 nginx 仅达到原生吞吐的 7.3\%；而为服务独占一台虚拟机不仅使内核内存翻倍，还会将运行时策略变更演变为中断业务的重启操作：为独占客户机的 PostgreSQL 开启 \texttt{init\_on\_free} 在两次重启中分别耗时 71.3\,s 和 171\,s（\S\ref{sec:eval-compose}）。
+Ideally, co-located applications should share one host kernel and its in-memory objects while dynamically composing, upgrading, and hardening their own kernel components on the fly.
+% 理想情况下，混部应用应当共享同一宿主内核及其内存对象，同时能够按需动态组合、升级并加固各自的内核组件。
+This observation directly guides the design of \sys{} (\S\ref{sec:overview}).
+% 这一目标直接指引了 \sys{} 的整体设计（\S\ref{sec:overview}）。
