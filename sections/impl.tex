@@ -46,12 +46,12 @@ Kernel views switch mappings on task switches and hold only the code pages that 
 % 代码规模与平台。
 \sys{} runs on Linux 7.1.8 for x86-64 and builds with Clang, LLVM and LLD 18.1.3 through the standard Kbuild flow.
 % \sys{} 运行于面向 x86-64 的 Linux 7.1.8，使用 Clang、LLVM 和 LLD 18.1.3 通过标准 Kbuild 流程构建。
-Relative to v7.1.8, the kernel changes span 250 files.
-% 相对 v7.1.8，内核改动涉及 250 个文件。
-The 128 new files implement the redirection of function entries, selection rules, kernel views, transactions that publish versions, and the verifier, JIT and tool support for the calling convention, stack size limits and relocatable output.
-% 其中 128 个新增文件实现函数入口重定向、选择规则、内核视图、发布版本的事务，以及支持调用约定、栈大小上限和可重定位输出的 verifier、JIT 与工具。
-The other 122 files belong mainly to BPF, x86 entry and text patching.
-% 其余 122 个文件主要属于 BPF、x86 入口和代码修补。
+Relative to Linux 7.1.8, the kernel changes span 250 files, with 26,773 lines added and 1,303 removed.
+% 相对 Linux 7.1.8，内核改动涉及 250 个文件，新增 26,773 行，删除 1,303 行。
+The 128 new files, 13,612 lines in all, implement the redirection of function entries, selection rules, kernel views, transactions that publish versions, and the verifier, JIT and tool support for the calling convention, stack size limits and relocatable output.
+% 其中 128 个新增文件共 13,612 行，实现函数入口重定向、选择规则、内核视图、发布版本的事务，以及支持调用约定、栈大小上限和可重定位输出的 verifier、JIT 与工具。
+The other 122 files gain 13,161 lines and lose 1,303, mainly in BPF, x86 entry and text patching.
+% 其余 122 个文件新增 13,161 行、删除 1,303 行，主要属于 BPF、x86 入口和代码修补。
 The compiler passes and drivers comprise 153K lines of C++ and Python.
 % 编译 pass 和驱动程序由 153K 行 C++ 与 Python 构成。
 The tool that builds the image adds 18K lines, the loader library and command line tool 53K, the measurement code 25K and a verifier that runs in user space 23K.
