@@ -60,17 +60,15 @@ Concurrent version switches (RQ5) & 4 vCPU, 2\,GiB & Worker threads invoking two
 % 全内核编译与验证覆盖率
 \label{sec:eval-coverage}
 
-We first test whether Linux's C codebase compiles into eBPF JIT code and passes static verification at scale (RQ1, targeting our first and third design goals).
-% 我们首先检验 Linux 的 C 代码库能否大规模编译为 eBPF JIT 代码并通过静态验证（RQ1，对应第一与第三项设计目标）。
+We first test whether Linux's C codebase compiles into eBPF JIT code and passes static verification at scale (RQ1, targeting our first and second design goals).
+% 我们首先检验 Linux 的 C 代码库能否大规模编译为 eBPF JIT 代码并通过静态验证（RQ1，对应第一与第二项设计目标）。
 Unlike conventional eBPF deployments that attach small programs beside native kernel functions, \sys{} compiles Linux's own functions into relocatable JIT output linked into the bootable image.
 % 与在原生内核函数旁挂接小型程序的常规 eBPF 部署不同，\sys{} 直接将 Linux 自身函数编译为可重定位 JIT 输出并链接进启动镜像。
 We count a function as covered from boot when its JIT output is linked into a bootable image that matches the native build across every deterministic output.
 % 若某函数的 JIT 输出链接进可正常启动的镜像，并在全部确定性输出上与原生构建完全一致，则计为从启动起覆盖。
 
-\paragraph{Compilation, correctness, and hot-path execution.}
-% 编译覆盖、正确性与热路径执行。
-Across all four configurations in Figure~\ref{fig:coverage}, every function in the \tier{verified} and \tier{trusted} tiers---22,216 to 31,691 functions---is compiled and linked as eBPF JIT code.
-% 在图~\ref{fig:coverage} 的全部四种配置中，\tier{verified} 与 \tier{trusted} 层级的全部函数（22,216 至 31,691 个）均编译链接为 eBPF JIT 代码。
+Across all four configurations in Figure~\ref{fig:coverage}, \sys{} compiles and links nearly the entire C kernel into eBPF JIT code while preserving functional equivalence with native Linux: every function in the \tier{verified} and \tier{trusted} tiers---22,216 to 31,691 functions---runs as eBPF JIT code.
+% 在图~\ref{fig:coverage} 的全部四种配置中，\sys{} 将几乎整颗 C 内核编译链接为 eBPF JIT 代码并保持与原生 Linux 完全一致的功能语义：\tier{verified} 与 \tier{trusted} 层级的全部函数（22,216 至 31,691 个）均以 eBPF JIT 代码运行。
 In the largest \emph{isolation} configuration, 31,691 of 31,692 C functions enter the image as eBPF JIT code, with only a single cache-invalidation wrapper (\texttt{bpf\_ebpfos\_x86\_wbnoinvd}) retained as \tier{native}.
 % 在规模最大的 \emph{isolation} 配置下，31,692 个 C 函数中有 31,691 个以 eBPF JIT 代码进入镜像，仅剩 1 个底层缓存写回包装函数（\texttt{bpf\_ebpfos\_x86\_wbnoinvd}）保留为 \tier{native}。
 Functional correctness matches native Linux across all 214 LTP programs and 125 kselftest programs tested~\cite{ltp,kselftest}.
@@ -90,10 +88,10 @@ To confirm that eBPF-compiled code actually executes on real workload hot paths-
 \label{fig:coverage}
 \end{figure}
 
-\paragraph{Verifier assumption audit and \tier{trusted} rejections.}
-% 验证前提审计与 \tier{trusted} 拒绝原因分析。
-Auditing detailed verifier logs across a 10\% sample of \tier{verified} functions in \emph{isolation} (2,089 functions) and \emph{file systems} (1,985 functions) shows how often each kernel-code assumption in \S\ref{sec:safety} is invoked: A1 for 306 and 322 functions, A2 for 829 and 767, A3 and A4 for 1,529 and 1,444 each, and A5 for 247 and 215, while 370 functions in each configuration rely on none of A1--A5.
-% 在 \emph{isolation}（2,089 个函数）与 \emph{file systems}（1,985 个函数）中按 10\% 抽样审计 \tier{verified} 函数的详细验证日志，\S\ref{sec:safety} 中各内核前提的使用频率分别为：A1 占 306 与 322 个，A2 占 829 与 767 个，A3 和 A4 各占 1,529 与 1,444 个，A5 占 247 与 215 个，两种配置中各有 370 个函数未依赖 A1--A5 中的任何一项。
+Detailed verifier logs quantify both which kernel assumptions \tier{verified} functions rely upon and why the remaining functions stay in \tier{trusted}.
+% 详细的验证日志进一步量化了 \tier{verified} 函数所依赖的内核前提，以及其余函数留在 \tier{trusted} 层级的原因。
+Across a 10\% sample of \tier{verified} functions in \emph{isolation} (2,089 functions) and \emph{file systems} (1,985 functions), logs invoke A1 (\S\ref{sec:safety}) for 306 and 322 functions, A2 for 829 and 767, A3 and A4 for 1,529 and 1,444 each, and A5 for 247 and 215, while 370 functions in each configuration rely on none of A1--A5.
+% 在 \emph{isolation}（2,089 个函数）与 \emph{file systems}（1,985 个函数）中按 10\% 抽样审计 \tier{verified} 函数日志，各内核前提（\S\ref{sec:safety}）使用频率分别为：A1 占 306 与 322 个，A2 占 829 与 767 个，A3 和 A4 各占 1,529 与 1,444 个，A5 占 247 与 215 个，两种配置各有 370 个函数未依赖 A1--A5 中的任何一项。
 In \emph{isolation}, the verifier places the remaining 10,711 of 31,692 functions in the \tier{trusted} tier.
 % 在 \emph{isolation} 配置下，verifier 将其余 10,711 个函数划入 \tier{trusted} 层级。
 For 8,165 of these functions, verifier logs pinpoint the exact first rejection check: pointers of statically unknown origin account for 3,684 rejections, out-of-range offsets for 1,367, accesses past an object's end for 1,358, and program-context accesses for 342.
@@ -135,47 +133,37 @@ Published upstream ext4 (842 progs) & +24.2\,MB JIT code \\
 \label{tab:cost}
 \end{table}
 
-\paragraph{Runtime overhead.}
-% 运行时开销。
-Across ten alternating rounds between \sys{} and native Linux with zero request errors, application cost ratios range from 1.014$\times$ (Redis GET) and 1.030$\times$ (building \texttt{libbpf}) to 1.058$\times$ (PostgreSQL), 1.067$\times$ (Redis SET), and 1.142$\times$ (nginx).
-% 在 \sys{} 与原生 Linux 交替进行的十轮零错误测试中，应用开销比分布在 1.014 倍（Redis GET）与 1.030 倍（\texttt{libbpf} 构建），到 1.058 倍（PostgreSQL）、1.067 倍（Redis SET）和 1.142 倍（nginx）之间。
-Because intra-kernel calls remain native direct calls (\S\ref{sec:aot}, \S\ref{sec:scope}), this modest 1.4\%--14.2\% overhead reflects the combined effect of eBPF JIT code generation compared to full native x86 optimization and per-task system call table dispatch.
+Across ten alternating rounds with zero request errors (Table~\ref{tab:cost}), application runtime cost ranges from 1.014$\times$ (Redis GET) to 1.142$\times$ (nginx).
+% 在零请求错误的十轮交替测量中（表~\ref{tab:cost}），应用运行时间开销介于 1.014 倍（Redis GET）至 1.142 倍（nginx）之间。
+Because intra-kernel calls remain native direct calls (\S\ref{sec:aot}, \S\ref{sec:scope}), this modest 1.4\%--14.2\% overhead stems primarily from eBPF JIT code generation compared to full native x86 optimization and per-task syscall table dispatch.
 % 由于内核内部调用保持为原生直接调用（\S\ref{sec:aot}、\S\ref{sec:scope}），这一 1.4\% 至 14.2\% 的适度开销主要来自 eBPF JIT 代码生成相对原生全优化的差异以及每任务系统调用表分发。
-
-\paragraph{Image and memory overhead.}
-% 镜像与内存开销。
-The \sys{} \texttt{bzImage} is 1.34$\times$ the size of the native image (6.7 vs.\ 5.0\,MB), \texttt{vmlinux} is 1.16$\times$ (177 vs.\ 153\,MB), and booted kernel memory totals differ by 15,128\,KiB ($\approx$14.8\,MiB).
-% \sys{} 的 \texttt{bzImage} 为原生镜像的 1.34 倍（6.7 对 5.0\,MB），\texttt{vmlinux} 为 1.16 倍（177 对 153\,MB），启动后总内存占用相差 15,128\,KiB（约 14.8\,MiB）。
-At runtime, publishing the entire upstream ext4 subsystem (842 programs) consumes 24.2\,MB of additional JIT memory, which is reclaimed once rolled back and superseded frames drain.
-% 运行期整块发布上游 ext4 子系统（842 个程序）额外占用 24.2\,MB JIT 代码内存，回滚并待旧栈帧退出后即可安全回收。
+Image and memory footprints remain similarly compact (+15,128\,KiB booted kernel memory; 1.16--1.34$\times$ image size), and the 24.2\,MB JIT allocation when publishing all 842 programs of upstream ext4 is reclaimed once rolled back and superseded frames drain.
+% 镜像与内存占用同样紧凑（启动后内核内存仅增 15,128\,KiB，镜像体积为 1.16--1.34 倍），在线发布完整上游 ext4（842 个程序）额外分配的 24.2\,MB JIT 内存也在回滚且旧栈帧退出后全部回收。
 
 \subsection{Live Replacement of Whole Upstream Subsystems}
 % 负载下在线替换完整上游子系统
 \label{sec:eval-replace}
 
-We next ask whether \sys{} can upgrade entire core subsystems from newer Linux releases while workloads stay under load (RQ3, testing our second design goal).
-% 接下来我们检验 \sys{} 能否在应用持续承压时在线升级来自新版本 Linux 的完整核心子系统（RQ3，对应第二项设计目标）。
+We next ask whether \sys{} can upgrade entire core subsystems from newer Linux releases while workloads stay under load (RQ3, testing our third design goal).
+% 接下来我们检验 \sys{} 能否在应用持续承压时在线升级来自新版本 Linux 的完整核心子系统（RQ3，对应第三项设计目标）。
 In unmodified Linux, adopting a newer built-in file system, network driver, or fair scheduling class requires rebooting into a new kernel or unmounting/detaching active resources to reload modules; \sys{} publishes them directly into the running kernel with file systems mounted and devices active.
 % 在未修改的 Linux 中，换用新版内置文件系统、网卡驱动或公平调度类需要重启更换内核，或先卸载文件系统/断开设备再重载模块；而 \sys{} 在文件系统保持挂载、设备保持在线的情况下将其直接发布进运行中的内核。
-
-\paragraph{Mass runtime publication under active load.}
-% 负载下大规模运行时函数发布。
 As a stress test of runtime loading and entry redirection, a running guest loads 7,612 \tier{verified} and 4,195 \tier{trusted} functions from its own image and dynamically redirects 4,605 function entries while Redis continuously serves 1,953,569 commands over 30\,s without disruption.
 % 作为运行时加载与入口重定向的压力测试，运行中的客户机在 Redis 于 30\,s 内持续处理 1,953,569 条命令期间，动态加载了镜像自身的 7,612 个 \tier{verified} 函数与 4,195 个 \tier{trusted} 函数，并零中断重定向了 4,605 个函数入口。
 
-\paragraph{Whole upstream network driver (\texttt{virtio-net}).}
-% 完整上游网卡驱动（\texttt{virtio-net}）。
-We compile the Linux v7.2-rc1 \texttt{virtio-net} driver into 21 \tier{verified} and 80 \tier{trusted} programs and publish it atomically over the active v7.1.8 driver while HTTP and Redis traffic continue running.
-% 我们将 Linux v7.2-rc1 的 \texttt{virtio-net} 驱动编译为 21 个 \tier{verified} 程序与 80 个 \tier{trusted} 程序，并在 HTTP 与 Redis 流量持续运行时原子替换在线的 v7.1.8 驱动。
+\paragraph{Upstream network driver (\texttt{virtio-net}).}
+% 上游网卡驱动（\texttt{virtio-net}）。
+\sys{} replaces an active network driver in place without dropping packets or resetting links: we compile the Linux v7.2-rc1 \texttt{virtio-net} driver into 21 \tier{verified} and 80 \tier{trusted} programs and publish it atomically over the running v7.1.8 driver while HTTP and Redis traffic continue.
+% \sys{} 能在不丢包、不重置链路的情况下原地替换活跃网卡驱动：我们将 Linux v7.2-rc1 的 \texttt{virtio-net} 驱动编译为 21 个 \tier{verified} 与 80 个 \tier{trusted} 程序，并在 HTTP 与 Redis 流量持续运行时原子替换运行中的 v7.1.8 驱动。
 Publication and rollback cover all 96 function entries and 6 operations tables with zero client errors.
 % 发布与回滚完整覆盖全部 96 个函数入口与 6 张操作表，客户端零错误。
 Over five paired rounds within one boot, the v7.2-rc1 driver improves HTTP throughput by 4.4\%, reduces HTTP p99 latency by 4.6\%, and boosts Redis SET and GET throughput by 2.6\% and 3.4\%, respectively.
 % 在同一次启动的五轮配对测试中，v7.2-rc1 驱动使 HTTP 吞吐提升 4.4\%、HTTP p99 延迟降低 4.6\%，并使 Redis SET 与 GET 吞吐分别提升 2.6\% 与 3.4\%。
 
-\paragraph{Whole upstream scheduler class (\texttt{fair\_sched\_class}).}
-% 完整上游公平调度类（\texttt{fair\_sched\_class}）。
-Whereas \texttt{sched\_ext} attaches BPF scheduling policies as a separate scheduling class~\cite{schedext}, \sys{} replaces Linux's core fair scheduling class itself.
-% 不同于 \texttt{sched\_ext} 将 BPF 策略作为独立调度类挂载~\cite{schedext}，\sys{} 直接在线替换 Linux 核心公平调度类自身。
+\paragraph{Upstream fair scheduler (\texttt{fair\_sched\_class}).}
+% 上游公平调度类（\texttt{fair\_sched\_class}）。
+Whereas \texttt{sched\_ext} attaches BPF scheduling policies as a separate scheduling class~\cite{schedext}, \sys{} hot-swaps Linux's core fair scheduling class itself without tail-latency spikes.
+% 不同于 \texttt{sched\_ext} 将 BPF 策略作为独立调度类挂载~\cite{schedext}，\sys{} 直接在线热换 Linux 核心公平调度类自身且不引入尾延迟尖刺。
 Adapting only 11 statements in Linux v7.2's fair class to match 7.1.8 struct layouts, \sys{} replaces 62 running fair-class functions while PostgreSQL, Redis, and nginx run concurrently.
 % 仅调整 Linux v7.2 公平调度类中的 11 条语句以对齐 7.1.8 结构体布局后，\sys{} 在 PostgreSQL、Redis 与 nginx 并发运行时直接替换了运行中的 62 个公平调度类函数。
 Across four intervals---baseline, v7.2 machine-wide, v7.2 scoped to nginx's cgroup, and restored baseline---all clients log zero errors, sustaining 430/405/411/394 TPS (PostgreSQL), 18,943/18,651/18,693/19,889 req/s (HTTP), 4,219/4,122/4,319/4,190 req/s (Redis SET), and 4,844/4,777/4,715/4,847 req/s (Redis GET).
@@ -193,10 +181,10 @@ Within 100\,ms of each switch, p99 latencies for PostgreSQL (218\,ms), nginx (8.
 \label{fig:switching}
 \end{figure}
 
-\paragraph{Whole upstream file system (\texttt{ext4}) and rolling fixes.}
-% 完整上游文件系统（\texttt{ext4}）与连续热修。
-Upstream ext4 compiles into 692 component versions comprising 842 eBPF programs, which \sys{} publishes atomically over 800 running functions and 36 operations tables on both the native and \sys{} images with zero errors.
-% 上游 ext4 编译为包含 842 个 eBPF 程序的 692 个组件版本，\sys{} 在原生与 \sys{} 两种镜像上均零错误地原子替换了运行中 ext4 的 800 个函数与 36 张操作表。
+\paragraph{Upstream file system (\texttt{ext4}) and rolling fixes.}
+% 上游文件系统（\texttt{ext4}）与连续热修。
+\sys{} scales atomic replacement to whole mounted file systems as well as sequential upstream fixes: upstream ext4 compiles into 692 component versions comprising 842 eBPF programs, which \sys{} publishes atomically over 800 running functions and 36 operations tables on both the native and \sys{} images with zero errors.
+% \sys{} 同样可将原子替换扩展至已挂载的完整文件系统与连续上游补丁：上游 ext4 编译为含 842 个 eBPF 程序的 692 个组件版本，\sys{} 在原生与 \sys{} 镜像上均零错误原子替换了运行中的 800 个函数与 36 张操作表。
 Across five rounds within one boot, machine-wide upstream ext4 increases HTTP throughput by 1.3\%, whereas PostgreSQL and Redis run 5.8\% and 3.4\%--4.0\% faster on the original ext4---directly motivating per-service version selection (\S\ref{sec:eval-compose}).
 % 同一次启动的五轮测试中，整机启用上游 ext4 使 HTTP 吞吐提高 1.3\%，而 PostgreSQL 与 Redis 在原始 ext4 上分别快 5.8\% 与 3.4\%--4.0\%，这直接印证了按服务选择版本的必要性（\S\ref{sec:eval-compose}）。
 Beyond whole-subsystem swaps, \sys{} also rolls out 12 consecutive upstream ext4 fixes compiled directly from upstream source functions: across individual guests, median publication latency is 87\,ms, and applying all 12 versions sequentially in a single guest under continuous PostgreSQL load completes 200,179 transactions with zero failures.
@@ -328,13 +316,11 @@ To accelerate ephemeral agent workspaces without mount namespaces and OverlayFS 
 % 并发负载下形式化保证的实证检验
 \label{sec:eval-scope}
 
-Finally, we validate all four theorems of our Lean~4 model (\S\ref{sec:safety}) empirically under heavy concurrent switching (RQ5, testing our second and fourth design goals).
-% 最后，我们在高强度并发切换下对 Lean~4 模型的四条定理（\S\ref{sec:safety}）逐一进行实证检验（RQ5，对应第二与第四项设计目标）。
+Finally, we validate all four theorems of our Lean~4 model (\S\ref{sec:safety}) empirically under heavy concurrent switching (RQ5, testing our third and fourth design goals).
+% 最后，我们在高强度并发切换下对 Lean~4 模型的四条定理（\S\ref{sec:safety}）逐一进行实证检验（RQ5，对应第三与第四项设计目标）。
 
-\paragraph{Per-operation version consistency.}
-% 单操作级版本一致性。
-While worker threads invoke operations spanning two functions of a single component, a selection rule toggles between versions 4,000 times on both the native and \sys{} images.
-% 在工作线程持续执行跨越同一组件两个函数的操作时，选择规则在原生与 \sys{} 镜像上各高速切换 4,000 次。
+First, high-frequency version switching confirms per-operation version consistency (G1) with zero torn executions: while worker threads invoke operations spanning two functions of a single component, a selection rule toggles between versions 4,000 times on both the native and \sys{} images.
+% 首先，高频版本切换证实了零撕裂执行的单操作版本一致性（G1）：在工作线程持续执行跨越同一组件两个函数的操作时，选择规则在原生与 \sys{} 镜像上各高速切换 4,000 次。
 Across all 1,473,518 completed operations, zero torn executions occur---every operation executes both functions from a single version.
 % 在全部完成的 1,473,518 次操作中零撕裂执行——每次操作的两个函数均来自同一版本。
 Repeating 4,000 updates on a two-function component along nginx's request path during the fair-scheduler switching run (\S\ref{sec:eval-replace}) likewise maintains single-version consistency across all 1,223,127 operations.
@@ -342,18 +328,14 @@ Repeating 4,000 updates on a two-function component along nginx's request path d
 Moreover, across 104 asynchronous work items queued before a switch and executed after it in our multi-scope test below, every item runs under the exact version and scope bound by its originating operation.
 % 此外，在下文多作用域实验中，104 个在切换前排队、切换后执行的异步工作项全部精确沿用了其发起操作绑定的版本与作用域。
 
-\paragraph{Scope isolation and shared-data consistency.}
-% 作用域隔离与共享数据一致性。
-Two continuously running applications placed in separate cgroups deploy independent versions of four components spanning the file, network, process, and block paths while sharing the remainder of the kernel.
-% 位于两个独立 cgroup 中的持续运行应用分别部署了覆盖文件、网络、进程与块路径的四个组件自有版本，同时共享其余内核。
+Second, concurrent multi-cgroup execution confirms per-scope execution equivalence and shared-memory isolation (G2, G3): two continuously running applications in separate cgroups deploy independent versions of four components spanning the file, network, process, and block paths while sharing the remainder of the kernel.
+% 其次，多 cgroup 并发运行证实了按作用域执行等价性与共享内存隔离（G2、G3）：位于两个独立 cgroup 中的持续运行应用分别部署覆盖文件、网络、进程与块路径的四个组件自有版本，同时共享其余内核。
 Across 104 live publications and 104 restorations, 100\% of instruction-pointer samples taken inside published component code execute within the target scope, while 16 concurrent client streams verify 8,000 shared keys with zero mismatches.
 % 在 104 次在线发布与 104 次恢复中，落在已发布组件代码内的全部指令指针采样 100\% 归属于目标作用域，同时 16 路持续客户端流核对 8,000 个跨作用域共享键全部一致。
 Five shipped example components likewise publish, take effect exclusively inside their target scopes, and roll back without error (with the minimal sentinel component returning 63,001 inside its scope and 0 outside).
 % 随系统提供的五个示例组件也均完成发布、仅在目标作用域内生效以及干净回滚（其中最小哨兵组件在作用域内返回 63,001，作用域外返回 0）。
 
-\paragraph{Atomic publication and rollback.}
-% 原子发布与回滚。
-Whereas livepatch transitions tasks asynchronously across individual safe points~\cite{livepatch}, \sys{} switches every entry of a multi-function component in a single \texttt{BPF\_LINK\_UPDATE} transaction and restores original code upon closing the link.
-% 与 livepatch 按各任务安全点异步渐进过渡不同~\cite{livepatch}，\sys{} 通过单次 \texttt{BPF\_LINK\_UPDATE} 事务原子切换多函数组件的全部入口，并在关闭 link 时恢复原始代码。
+Third, repeated driver swaps confirm sub-millisecond atomic publication and exact rollback (G4): whereas livepatch transitions tasks asynchronously across individual safe points~\cite{livepatch}, \sys{} switches every entry of a multi-function component in a single \texttt{BPF\_LINK\_UPDATE} transaction and restores original code upon closing the link.
+% 第三，高频驱动切换证实了亚毫秒级原子发布与精确回滚（G4）：与 livepatch 按各任务安全点异步渐进过渡不同~\cite{livepatch}，\sys{} 通过单次 \texttt{BPF\_LINK\_UPDATE} 事务原子切换多函数组件的全部入口，并在关闭 link 时恢复原始代码。
 Switching the entire \texttt{virtio-net} driver every two seconds for 100 consecutive switches under client load completes each link update in a median of 0.05\,ms, and every restoration across \S\ref{sec:eval-replace} and this section restores all original function entries with zero errors.
 % 在客户端负载下每两秒切换一次完整 \texttt{virtio-net} 驱动、连续切换 100 次时，每次 link 更新的中位耗时仅为 0.05\,ms；\S\ref{sec:eval-replace} 与本节中的每一次恢复均零错误地将全部入口精确还原至原函数。

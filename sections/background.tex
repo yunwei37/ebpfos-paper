@@ -86,16 +86,12 @@ Clean-slate safe-language OSes such as Theseus and RedLeaf~\cite{theseus,redleaf
 Linux already contains mature verification and code-patching primitives, but upstream restrictions prevent them from turning the kernel itself into composable components.
 % Linux 内部已具备成熟的验证与代码修补原语，但上游的诸多限制阻碍了它们将内核本体转化为可组合组件。
 
-\paragraph{eBPF verification and JIT pipeline.}
-% eBPF 验证与 JIT 流水线。
-Linux loads eBPF bytecode through an in-kernel verifier that performs abstract interpretation over control flow, registers, and stack slots to establish memory safety and termination~\cite{bpfverifier}, validating memory accesses and calls against BTF type metadata before JIT-compiling bytecode into native machine code and attaching it atomically via BPF links.
-% Linux 通过内核内置 verifier 对控制流、寄存器和栈槽执行抽象解释以确立内存安全与终止性~\cite{bpfverifier}，依据 BTF 类型元数据校验内存访问与调用，再经 JIT 编译为原生机器码并由 BPF link 原子挂载。
+First, Linux loads eBPF bytecode through an in-kernel verifier that performs abstract interpretation over control flow, registers, and stack slots to establish memory safety and termination~\cite{bpfverifier}, validating memory accesses and calls against BTF type metadata before JIT-compiling bytecode into native machine code and attaching it atomically via BPF links.
+% 首先，Linux 通过内核内置 verifier 对控制流、寄存器和栈槽执行抽象解释以确立内存安全与终止性~\cite{bpfverifier}，依据 BTF 类型元数据校验内存访问与调用，再经 JIT 编译为原生机器码并由 BPF link 原子挂载。
 Upstream eBPF, however, is engineered solely for small hook programs: its calling convention supports only five register arguments and scalar returns without by-value structs, its stack is capped at 512 bytes, inline assembly is rejected, pointer provenance requires explicit annotations or registered \texttt{kfunc}s, and its JIT emits absolute runtime addresses that cannot be linked into a bootable kernel image.
 % 然而，上游 eBPF 仅面向小型钩子程序设计：其调用约定只支持五个寄存器参数与标量返回而不支持结构体按值传递，栈上限锁死在 512 字节，拒绝内联汇编，指针来源依赖显式手工注解或预注册的 \texttt{kfunc}，且其 JIT 直接硬编码当前运行内核的绝对地址，无法参与启动镜像链接。
 
-\paragraph{Kernel dispatch, patching, and code reclamation.}
-% 内核代码分发、修补与安全回收。
-Linux dispatches subsystem operations through function-pointer tables (such as \texttt{file->f\_op} and \texttt{sock->ops}), boot-patched static calls, and a syscall dispatch table; records per-instruction tables for CPU alternatives, jump labels, exception recovery, BTF, and ORC stack unwinding during Kbuild; and safely reclaims superseded functions using livepatch stack checks and RCU grace periods~\cite{livepatch,rcu}.
-% Linux 通过函数指针操作表（如 \texttt{file->f\_op} 与 \texttt{sock->ops}）、启动期静态调用及系统调用表分派操作；在 Kbuild 期间生成 CPU alternatives、跳转标签、异常恢复、BTF 与 ORC 栈展开等逐指令元数据表；并借助 livepatch 栈检查与 RCU 宽限期安全回收旧函数~\cite{livepatch,rcu}。
+Second, Linux dispatches subsystem operations through function-pointer tables (such as \texttt{file->f\_op} and \texttt{sock->ops}), boot-patched static calls, and a syscall dispatch table; records per-instruction tables for CPU alternatives, jump labels, exception recovery, BTF, and ORC stack unwinding during Kbuild; and safely reclaims superseded functions using livepatch stack checks and RCU grace periods~\cite{livepatch,rcu}.
+% 其次，Linux 通过函数指针操作表（如 \texttt{file->f\_op} 与 \texttt{sock->ops}）、启动期静态调用及系统调用表分派操作；在 Kbuild 期间生成 CPU alternatives、跳转标签、异常恢复、BTF 与 ORC 栈展开等逐指令元数据表；并借助 livepatch 栈检查与 RCU 宽限期安全回收旧函数~\cite{livepatch,rcu}。
 However, upstream livepatch redirects patched functions through a global \texttt{ftrace} trampoline that adds dynamic lookup overhead on every call, updates all tasks machine-wide rather than per workload, and cannot synthesize or switch per-object operations tables or per-scope kernel page tables.
 % 然而，上游 livepatch 通过全局 \texttt{ftrace} 跳板转发被修补函数，不仅在每次调用上引入动态查找开销，而且面向所有任务整机生效，无法按对象合成与切换操作表，也无法按负载作用域维护独立的内核代码页表。
