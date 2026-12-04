@@ -237,8 +237,8 @@ Synthesized kernel components & VFS / PID / lookup & cgroup & Verified \texttt{f
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/compose.pdf}
-\caption{Execution across four intervals within one boot (original, whole machine, one cgroup, original again): (a) relative throughput when scoping upstream ext4 to nginx's cgroup, and (b) build/test duration when scoping the BPF map ID allocator change to the build's cgroup.}
-% 图注：同一次启动内四个测量区间（原始、整机、单 cgroup、恢复原始）的表现：(a) 将上游 ext4 限定于 nginx 所在 cgroup 时各服务的相对吞吐，(b) 将 BPF map ID 分配器改动限定于编译 cgroup 时的构建与测试用时。
+\caption{Resolving cross-service conflicts: (a) normalized throughput across four sequential intervals within one boot (1: initial, 2: global, 3: nginx cgroup, 4: restored) when scoping upstream ext4 to nginx, and (b) paired build/test time delta over five rounds under the BPF map ID allocator change (negative is faster).}
+% 图注：化解跨服务策略冲突：(a) 将上游 ext4 限定于 nginx 时同一次启动内四个顺序区间（1：初始、2：全局、3：仅 nginx cgroup、4：恢复）的归一化吞吐，(b) 五轮配对测量中 BPF map ID 分配器改动对构建与测试耗时的影响（负值表示加速）。
 \label{fig:compose}
 \end{figure}
 
@@ -258,8 +258,8 @@ Finally, when co-locating an LLVM build and an npm test suite in separate cgroup
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/vmcompare.pdf}
-\caption{Enabling slab memory zeroing for PostgreSQL alone in one \sys{} guest versus isolating PostgreSQL in a dedicated native VM across repeated runs (same total 8 vCPUs, 4\,GiB): (a) activation time, (b) mean resident memory, and (c) PostgreSQL TPS.}
-% 图注：在一台 \sys{} 客户机中仅为 PostgreSQL 的 cgroup 开启 slab 内存清零，对比在重复运行中将其拆入独立原生虚拟机（总计同为 8 vCPU、4\,GiB）：(a) 开启耗时，(b) 客户机平均驻留内存，(c) PostgreSQL TPS。
+\caption{Enabling slab memory zeroing for PostgreSQL alone in one \sys{} guest versus isolating PostgreSQL in a dedicated native VM across repeated runs (mean and min--max range, same total 8 vCPUs and 4\,GiB): (a) activation time, (b) guest resident memory, and (c) PostgreSQL throughput.}
+% 图注：在一台 \sys{} 客户机中仅为 PostgreSQL 开启 slab 内存清零，对比将其拆入独立原生虚拟机（总计同为 8 vCPU、4\,GiB，显示多次运行均值与极值范围）：(a) 开启耗时，(b) 客户机驻留内存，(c) PostgreSQL 吞吐。
 \label{fig:vm}
 \end{figure}
 

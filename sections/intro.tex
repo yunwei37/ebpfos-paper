@@ -4,31 +4,43 @@
 \begin{figure*}[t]
 \centering
 \footnotesize
-\begin{tikzpicture}[x=1.25mm,y=1.25mm,
-  cell/.style={draw,rounded corners=0.6pt,minimum height=5.2mm,inner sep=0pt,align=center},
-  va/.style={cell,fill=blue!18}, vb/.style={cell,fill=orange!40}, vc/.style={cell,fill=green!35},
-  lab/.style={anchor=east,inner sep=1pt},
-  hd/.style={font=\small\bfseries}]
-% left panel: Linux today
-\node[hd] at (35,1) {One kernel image in unmodified Linux};
-\node[cell,minimum width=42mm,draw=none] at (43,-5.5) {all applications};
+\begin{tikzpicture}[x=1mm,y=1mm,
+  cell/.style={draw=black!75,rounded corners=0.8pt,minimum height=5.0mm,inner sep=0pt,align=center},
+  va/.style={cell,fill=blue!16}, vb/.style={cell,fill=orange!36}, vc/.style={cell,fill=green!30},
+  lab/.style={anchor=east,inner sep=1pt,font=\scriptsize},
+  colhd/.style={font=\scriptsize,align=center,inner sep=0pt},
+  hd/.style={font=\footnotesize\bfseries},
+  arr/.style={-{Latex[length=1.2mm,width=0.9mm]},thin,draw=black!65}]
+% left panel: unmodified Linux (x = 0..80mm; labels end at 20.5mm, boxes span 22..80mm = 58mm)
+\node[hd] at (51,2.5) {One static image in unmodified Linux};
+\node[colhd] at (51,-2.2) {all co-located workloads};
+\draw[arr] (51,-3.8) -- (51,-6.0);
 \foreach \r/\n in {0/file system,1/driver,2/scheduler,3/system calls}{
-  \node[lab] at (25,{-11-4.8*\r}) {\n};
-  \node[va,minimum width=42mm] at (43,{-11-4.8*\r}) {v1, shared by all};
+  \node[lab] at (20.5,{-8.8-5.8*\r}) {\n};
+  \node[va,minimum width=58mm] at (51,{-8.8-5.8*\r}) {\scriptsize v1 (shared by all)};
 }
-\node[cell,dashed,minimum width=70mm,minimum height=5.6mm] at (35,-31.5) {shared inode, socket and task objects};
-% right panel: eBPF OS
-\node[hd] at (116,1) {Each scope chooses versions in \sys{}};
+\draw[arr] (51,-29.2) -- (51,-31.4);
+\node[cell,dashed,fill=gray!10,minimum width=58mm,minimum height=5.4mm] at (51,-34.4) {\scriptsize shared \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects};
+
+% subtle center divider
+\draw[densely dotted,draw=black!35] (86,3.5) -- (86,-37.2);
+
+% right panel: eBPF OS (x = 92..172mm; labels end at 112.5mm, 3 cols of 18.4mm with 1.4mm gap span 114..172mm = 58mm)
+\node[hd] at (143,2.5) {Per-scope version composition in \sys{}};
 \foreach \c/\n in {0/cgroup,1/process tree,2/container}{
-  \node[cell,draw=none,minimum width=17mm] at ({101+15*\c},-5.5) {\n};
+  \node[colhd] at ({123.2+19.8*\c},-2.2) {\n};
+  \draw[arr] ({123.2+19.8*\c},-3.8) -- ({123.2+19.8*\c},-6.0);
 }
 \foreach \r/\n in {0/file system,1/driver,2/scheduler,3/system calls}{
-  \node[lab] at (93,{-11-4.8*\r}) {\n};
+  \node[lab] at (112.5,{-8.8-5.8*\r}) {\n};
 }
 \foreach \r/\c/\v/\vn in {0/0/vb/2,0/1/va/1,0/2/vc/3, 1/0/va/1,1/1/va/1,1/2/vb/2, 2/0/vc/3,2/1/va/1,2/2/va/1, 3/0/va/1,3/1/vb/2,3/2/va/1}{
-  \node[\v,minimum width=17mm] at ({101+15*\c},{-11-4.8*\r}) {v\vn};
+  \node[\v,minimum width=18.4mm] at ({123.2+19.8*\c},{-8.8-5.8*\r}) {\scriptsize v\vn};
 }
-\node[cell,dashed,minimum width=70mm,minimum height=5.6mm] at (116,-31.5) {shared inode, socket and task objects};
+\foreach \c in {0,1,2}{
+  \draw[arr] ({123.2+19.8*\c},-29.2) -- ({123.2+19.8*\c},-31.4);
+}
+\node[cell,dashed,fill=gray!10,minimum width=58mm,minimum height=5.4mm] at (143,-34.4) {\scriptsize shared \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects};
 \end{tikzpicture}
 \caption{Unmodified Linux forces all workloads onto a single version of each kernel subsystem (left). In \sys{}, each cgroup, process tree, or container dynamically selects its own component versions while operating over the same shared kernel objects (right), with v1 denoting the baseline implementation.}
 % 图注：未修改的 Linux 迫使所有负载共享每个内核子系统的同一版本（左）；而在 \sys{} 中，每个 cgroup、进程树或容器可在同一批共享内核对象上动态选择各自的组件版本（右），其中 v1 表示基线实现。
