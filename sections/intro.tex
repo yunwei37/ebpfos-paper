@@ -5,52 +5,52 @@
 \centering
 \footnotesize
 \begin{tikzpicture}[x=1mm,y=1mm,
-  cell/.style={draw=black!75,rounded corners=0.8pt,minimum height=5.0mm,inner sep=0pt,align=center},
+  cell/.style={draw=black!75,rounded corners=0.9pt,minimum height=5.6mm,inner sep=0pt,align=center,font=\footnotesize},
   va/.style={cell,fill=blue!16}, vb/.style={cell,fill=orange!36}, vc/.style={cell,fill=green!30},
-  lab/.style={anchor=east,inner sep=1pt,font=\scriptsize},
-  colhd/.style={font=\scriptsize,align=center,inner sep=0pt},
-  hd/.style={font=\footnotesize\bfseries},
-  arr/.style={-{Latex[length=1.2mm,width=0.9mm]},thin,draw=black!65}]
-% left panel: unmodified Linux (x = 0..80mm; labels end at 20.5mm, boxes span 22..80mm = 58mm)
-\node[hd] at (51,2.5) {One static image in unmodified Linux};
-\node[colhd] at (51,-2.2) {all co-located workloads};
-\draw[arr] (51,-3.8) -- (51,-6.0);
+  lab/.style={anchor=east,inner sep=1.2pt,font=\footnotesize},
+  colhd/.style={font=\footnotesize,align=center,inner sep=0pt},
+  hd/.style={font=\small\bfseries},
+  arr/.style={-{Latex[length=1.4mm,width=1.0mm]},semithick,draw=black!70}]
+% left panel: unmodified Linux (labels end at 20.5mm, boxes span 22..82mm = 60mm)
+\node[hd] at (52,2.6) {One static image in unmodified Linux};
+\node[colhd] at (52,-2.0) {all co-located workloads};
+\draw[arr] (52,-3.6) -- (52,-5.7);
 \foreach \r/\n in {0/file system,1/driver,2/scheduler,3/system calls}{
-  \node[lab] at (20.5,{-8.8-5.8*\r}) {\n};
-  \node[va,minimum width=58mm] at (51,{-8.8-5.8*\r}) {\scriptsize v1 (shared by all)};
+  \node[lab] at (20.5,{-8.7-6.2*\r}) {\n};
+  \node[va,minimum width=60mm] at (52,{-8.7-6.2*\r}) {v1 (shared by all)};
 }
-\draw[arr] (51,-29.2) -- (51,-31.4);
-\node[cell,dashed,fill=gray!10,minimum width=58mm,minimum height=5.4mm] at (51,-34.4) {\scriptsize shared \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects};
+\draw[arr] (52,-30.5) -- (52,-32.6);
+\node[cell,dashed,fill=gray!10,minimum width=60mm,minimum height=5.8mm] at (52,-35.7) {shared \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects};
 
 % subtle center divider
-\draw[densely dotted,draw=black!35] (86,3.5) -- (86,-37.2);
+\draw[densely dotted,draw=black!40] (88,3.6) -- (88,-38.8);
 
-% right panel: eBPF OS (x = 92..172mm; labels end at 112.5mm, 3 cols of 18.4mm with 1.4mm gap span 114..172mm = 58mm)
-\node[hd] at (143,2.5) {Per-scope version composition in \sys{}};
+% right panel: eBPF OS (labels end at 114.5mm, 3 cols of 19.0mm with 1.5mm gap span 116..176mm = 60mm)
+\node[hd] at (146,2.6) {Per-scope version composition in \sys{}};
 \foreach \c/\n in {0/cgroup,1/process tree,2/container}{
-  \node[colhd] at ({123.2+19.8*\c},-2.2) {\n};
-  \draw[arr] ({123.2+19.8*\c},-3.8) -- ({123.2+19.8*\c},-6.0);
+  \node[colhd] at ({125.5+20.5*\c},-2.0) {\n};
+  \draw[arr] ({125.5+20.5*\c},-3.6) -- ({125.5+20.5*\c},-5.7);
 }
 \foreach \r/\n in {0/file system,1/driver,2/scheduler,3/system calls}{
-  \node[lab] at (112.5,{-8.8-5.8*\r}) {\n};
+  \node[lab] at (114.5,{-8.7-6.2*\r}) {\n};
 }
 \foreach \r/\c/\v/\vn in {0/0/vb/2,0/1/va/1,0/2/vc/3, 1/0/va/1,1/1/va/1,1/2/vb/2, 2/0/vc/3,2/1/va/1,2/2/va/1, 3/0/va/1,3/1/vb/2,3/2/va/1}{
-  \node[\v,minimum width=18.4mm] at ({123.2+19.8*\c},{-8.8-5.8*\r}) {\scriptsize v\vn};
+  \node[\v,minimum width=19.0mm] at ({125.5+20.5*\c},{-8.7-6.2*\r}) {v\vn};
 }
 \foreach \c in {0,1,2}{
-  \draw[arr] ({123.2+19.8*\c},-29.2) -- ({123.2+19.8*\c},-31.4);
+  \draw[arr] ({125.5+20.5*\c},-30.5) -- ({125.5+20.5*\c},-32.6);
 }
-\node[cell,dashed,fill=gray!10,minimum width=58mm,minimum height=5.4mm] at (143,-34.4) {\scriptsize shared \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects};
+\node[cell,dashed,fill=gray!10,minimum width=60mm,minimum height=5.8mm] at (146,-35.7) {shared \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects};
 \end{tikzpicture}
 \caption{Unmodified Linux forces all workloads onto a single version of each kernel subsystem (left). In \sys{}, each cgroup, process tree, or container dynamically selects its own component versions while operating over the same shared kernel objects (right), with v1 denoting the baseline implementation.}
 % 图注：未修改的 Linux 迫使所有负载共享每个内核子系统的同一版本（左）；而在 \sys{} 中，每个 cgroup、进程树或容器可在同一批共享内核对象上动态选择各自的组件版本（右），其中 v1 表示基线实现。
 \label{fig:idea}
 \end{figure*}
 
-Modern user-space software evolves continuously through dynamically composable components: microservices roll forward independently, language runtimes hot-swap modules, and component frameworks compose typed units behind stable interfaces~\cite{wasmcm}.
-% 现代用户态软件通过可动态组合的组件持续演进：微服务可独立灰度升级，语言运行时支持在线热换模块，组件框架则在稳定接口之后组合带类型的模块~\cite{wasmcm}。
-Monolithic operating system kernels, however, remain coupled to a single static kernel image: upgrading file systems, drivers, or schedulers requires disruptive reboots that drain stateful services, global patches risk the entire host without canarying on a single service, and custom fast paths or automated optimizations cannot safely modify paths outside predefined hooks.
-% 然而，单体操作系统内核依然被绑定在单一静态镜像上：升级文件系统、驱动或调度器需要中断有状态服务的宿主机重启，全局补丁无法先在单个服务上灰度验证而波及整机，定制快路径与自动化优化也无法在预定义钩子之外安全修改内核路径。
+Modern user-space software evolves continuously through dynamically composable components: microservices roll forward independently, language runtimes hot-swap modules, component frameworks compose typed units behind stable interfaces~\cite{wasmcm}, and AI coding and tuning agents have dramatically accelerated how fast developers synthesize patches, policies, and custom optimizations~\cite{kgent,policysmith,schedcp}.
+% 现代用户态软件通过可动态组合的组件持续演进：微服务可独立灰度升级，语言运行时支持在线热换模块，组件框架在稳定接口之后组合带类型单元~\cite{wasmcm}，而 AI 编码与调优 agent 的出现更大幅加快了补丁、策略与定制优化的开发和演进速度~\cite{kgent,policysmith,schedcp}。
+Monolithic operating system kernels, however, cannot match this pace of development and evolution because they remain coupled to a single static kernel image with a slow build and reboot cycle: upgrading file systems, drivers, or schedulers requires disruptive reboots that drain stateful services, global patches risk the entire host without canarying on a single service or instant rollback, and custom fast paths or optimizations synthesized by AI agents cannot iterate outside predefined hooks without maintaining kernel forks.
+% 然而，单体操作系统内核却难以匹配这一开发与演进速度，因为它依然受制于单一静态镜像与漫长的构建重启周期：升级文件系统、驱动或调度器需要中断有状态服务的宿主机重启，全局补丁缺乏单服务灰度验证与秒级回滚而波及整机，定制快路径与 AI agent 生成的优化也无法在预定义钩子之外快速迭代，否则只能维护树外内核分支。
 Meanwhile, all workloads sharing a Linux kernel, from latency-sensitive databases, caches, and web tiers to real-time control loops, legacy binaries, and batch builds, remain locked onto one global choice of subsystem implementations, security hardening, and compatibility settings, even when a version or policy that benefits one service degrades or exposes another.
 % 与此同时，共享同一 Linux 内核的所有负载（涵盖延迟敏感的数据库、缓存、Web 服务以及实时控制环、遗留二进制程序与批处理编译）都受困于同一套子系统实现、安全加固与兼容配置，哪怕有益于某一服务的版本或策略会拖慢其他负载或扩大暴露面。
 
@@ -70,8 +70,8 @@ For the past decade, eBPF has been treated as small extensions attached \emph{be
 % 过去十年间，eBPF 一直被视为挂载在静态 C 内核\emph{外部}预定义钩子上的小型受限扩展。
 We observe instead that \emph{the monolithic kernel itself can be compiled into dynamically composable components whose boundaries persist at runtime}: Linux's existing C functions, kernel type metadata, and whole-program IR already encode natural replacement boundaries and verifiable pointer/type contracts, while its in-kernel verifier, JIT, and link infrastructure provide a uniform substrate for admitting and swapping component versions over shared state.
 % 我们反其道而行之，指出\emph{单体内核自身即可编译为边界在运行期持续保留的可动态组合组件集合}：Linux 现有的 C 函数、内核类型元数据与全程序 IR 本就隐含了天然的替换边界和可推导的指针/类型契约，而其内置的 verifier、JIT 与 link 机制恰好构成了在共享状态上准入并热换组件版本的统一底座。
-In effect, placing a compiler, static verifier, and relocatable JIT at the center of the kernel shifts modular isolation and safety checks from runtime IPC and hardware boundaries into build- and load-time verification, retaining a single monolithic Linux kernel with full compatibility, shared objects, and near-native performance via direct function calls.
-% 本质上，将编译器、静态 verifier 与可重定位 JIT 置于内核核心，相当于把微内核式的模块边界与安全检查从运行期的 IPC 与硬件隔离前移至构建期和加载期的静态验证，从而完整保留单一单体 Linux 内核的兼容性、共享对象与直接函数调用带来的近原生性能。
+In effect, placing a compiler, verifier, and relocatable JIT at the center of the kernel brings rapid, reversible component deployment to a monolithic Linux kernel, using build- and load-time verification, scoped views, and atomic rollback as deployment guardrails while retaining full compatibility, shared objects, and near-native performance via direct function calls.
+% 本质上，将编译器、verifier 与可重定位 JIT 置于内核核心，为单体 Linux 内核赋予了快速且可逆的组件上线能力，以构建期与加载期验证、作用域视图和原子回滚作为部署护栏，同时完整保留兼容性、共享对象与直接函数调用带来的近原生性能。
 
 Realizing this architecture requires overcoming three core systems challenges.
 % 将这一架构变为现实需要攻克三大核心系统挑战。
@@ -94,10 +94,10 @@ Finally, a 30K-line Lean~4 model over x86-TSO memory proves per-operation versio
 
 On a Linux 7.1.8 configuration with cgroups, namespaces, networking, and ext4, \sys{} compiles and links 31,691 of 31,692 C functions as eBPF JIT code (with 66.2\% passing the verifier), matches native Linux across all 214 LTP and 125 kselftest programs (\S\ref{sec:eval-coverage}), and incurs only 1.014$\times$ to 1.142$\times$ native runtime cost (\S\ref{sec:eval-perf}).
 % 在启用 cgroup、namespace、网络和 ext4 的 Linux 7.1.8 配置下，\sys{} 将 31,692 个 C 函数中的 31,691 个编译链接为 eBPF JIT 代码（66.2\% 通过 verifier），在全部 214 个 LTP 与 125 个 kselftest 程序上与原生 Linux 完全一致（\S\ref{sec:eval-coverage}），基线运行开销仅为原生的 1.014 至 1.142 倍（\S\ref{sec:eval-perf}）。
-Under continuous load, \sys{} replaces and rolls back whole upstream subsystems, including the ext4 file system, the \texttt{virtio-net} driver, and the fair scheduling class, with zero errors (\S\ref{sec:eval-replace}).
-% 在持续负载下，\sys{} 零错误在线整块替换并回滚了完整的上游子系统，涵盖 ext4 文件系统、\texttt{virtio-net} 驱动与公平调度类（\S\ref{sec:eval-replace}）。
-Across real-world workloads including PostgreSQL, Redis, Memcached, nginx, Apache, HAProxy, BIND, Unbound, Wine, and Bazel, \sys{} isolates conflicting upgrades (preserving co-located Redis SET at 4,801 req/s versus 3,706 req/s when scoping upstream ext4 to nginx alone, \S\ref{sec:eval-compose}), scopes security hardening and legacy compatibility per service or process, and delivers 2.5$\times$ to 14.0$\times$ native throughput via verified per-service fast paths (including 14.0$\times$ for BIND, 11.6$\times$ for Unbound, and 11.0$\times$ for Apache alongside nginx, \S\ref{sec:eval-usecases}).
-% 在涵盖 PostgreSQL、Redis、Memcached、nginx、Apache、HAProxy、BIND、Unbound、Wine 与 Bazel 等真实应用负载的评估中，\sys{} 有效隔离了冲突升级（仅对 nginx 启用上游 ext4 可将同机 Redis SET 保持在 4,801 req/s，而整机升级降至 3,706 req/s，\S\ref{sec:eval-compose}），按服务或进程解耦了安全加固与遗留二进制兼容，并通过经验证的单服务快路径实现了原生的 2.5 至 14.0 倍吞吐（包括与 nginx 混部时 BIND 14.0 倍、Unbound 11.6 倍、Apache 11.0 倍，\S\ref{sec:eval-usecases}）。
+Under continuous load, \sys{} replaces and rolls back whole upstream subsystems, including the ext4 file system, the \texttt{virtio-net} driver, and the fair scheduling class, with zero errors and sub-millisecond link switches (0.21\,ms median across 100 swaps of the fair scheduler, and 0.30--1.03\,s policy activation vs.\ 71.3--171\,s guest restarts, \S\ref{sec:eval-replace}--\S\ref{sec:eval-compose}).
+% 在持续负载下，\sys{} 零错误在线整块替换并回滚了完整的上游子系统（涵盖 ext4 文件系统、\texttt{virtio-net} 驱动与公平调度类），实现亚毫秒级切换（100 次公平调度类切换中位耗时 0.21\,ms，端到端策略启用仅需 0.30--1.03\,s，对比客户机重启的 71.3--171\,s，\S\ref{sec:eval-replace}--\S\ref{sec:eval-compose}）。
+Across real-world workloads including PostgreSQL, Redis, Memcached, nginx, Apache, HAProxy, BIND, Unbound, Wine, and Bazel, \sys{} isolates conflicting upgrades (preserving co-located Redis SET at 4,801 req/s versus 3,706 req/s when scoping upstream ext4 to nginx alone, \S\ref{sec:eval-compose}), scopes security hardening and legacy compatibility per service or process, enables AI coding agents to synthesize and deploy verified kernel specializations within their own cgroup, and delivers 2.5$\times$ to 14.0$\times$ native throughput via verified per-service fast paths (including 14.0$\times$ for BIND, 11.6$\times$ for Unbound, and 11.0$\times$ for Apache alongside nginx, \S\ref{sec:eval-usecases}).
+% 在涵盖 PostgreSQL、Redis、Memcached、nginx、Apache、HAProxy、BIND、Unbound、Wine 与 Bazel 等真实应用负载的评估中，\sys{} 有效隔离了冲突升级（仅对 nginx 启用上游 ext4 可将同机 Redis SET 保持在 4,801 req/s，而整机升级降至 3,706 req/s，\S\ref{sec:eval-compose}），按服务或进程解耦了安全加固与遗留二进制兼容，支持 AI 编码 agent 在自身 cgroup 内安全合成并部署经验证的内核特化组件，并通过经验证的单服务快路径实现了原生的 2.5 至 14.0 倍吞吐（包括与 nginx 混部时 BIND 14.0 倍、Unbound 11.6 倍、Apache 11.0 倍，\S\ref{sec:eval-usecases}）。
 
 \paragraph{Contributions.}
 % 贡献。
