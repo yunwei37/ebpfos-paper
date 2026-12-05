@@ -2,8 +2,8 @@
 % 设计
 \label{sec:overview}
 
-\sys{} keeps a monolithic Linux kernel, preserving its ABI compatibility, shared in-memory objects, and direct function calls, by shifting modular boundaries and safety checks into a compile-time and in-kernel verifier/JIT toolchain.
-% \sys{} 通过将模块边界与安全检查前移至编译期与内核内置的 verifier/JIT 工具链，完整保留了单体 Linux 内核的 ABI 兼容性、原地共享内存对象与直接调用性能。
+\sys{} turns a monolithic Linux kernel into dynamically replaceable components while preserving its ABI compatibility, shared in-memory objects, and direct function calls, using a compile-time and in-kernel verifier/JIT toolchain with scoped views and atomic rollback as deployment guardrails.
+% \sys{} 在完整保留单体 Linux 内核 ABI 兼容性、原地共享内存对象与直接函数调用的同时，将其转化为可动态替换的组件，并以编译期与内核内置 verifier/JIT 工具链配合作用域视图和原子回滚作为部署护栏。
 We first present our design goals and principles (\S\ref{sec:goals}), core abstractions and system overview (\S\ref{sec:arch}), and threat and safety model (\S\ref{sec:safety}).
 % 本节首先阐述设计目标与原则（\S\ref{sec:goals}）、核心抽象与系统概览（\S\ref{sec:arch}）以及威胁与安全模型（\S\ref{sec:safety}）。
 We then follow a component through the three stages of our toolchain and runtime: compiling unmodified kernel C (\S\ref{sec:compile}), static verification and ahead-of-time image linking (\S\ref{sec:aot}), and dynamic loading and scoped execution (\S\ref{sec:scope}).
@@ -26,8 +26,8 @@ Fourth, it lets co-located workloads independently select verified component ver
 
 Three design principles aligned with the three challenges in \S\ref{sec:intro} govern how \sys{} achieves these goals without runtime isolation overhead.
 % 与 \S\ref{sec:intro} 三大挑战一一对应的三条设计原则，指导 \sys{} 在不引入运行期隔离开销的前提下实现上述目标。
-First, \sys{} \emph{enforces bounds and safety statically in the compiler, verifier, and JIT}: rather than isolating subsystems behind runtime IPC, software fault isolation, or loop counters, it extracts pointer and type contracts from Linux's C source and LTO IR and verifies safety at build and load time.
-% 第一，\emph{在编译器、verifier 与 JIT 中静态完成边界与安全检查}：不依赖运行期 IPC、软件故障隔离或循环计数器隔离模块，而是从 Linux 的 C 源码与 LTO IR 自动提取指针与类型契约，在构建期与加载期完成安全验证。
+First, \sys{} \emph{compiles unmodified C functions into replaceable components with build- and load-time checks}: rather than rewriting subsystems or isolating them behind runtime IPC, software fault isolation, or loop counters, it extracts pointer and type contracts from Linux's C source and LTO IR so components verify at build and load time and retain native direct calls.
+% 第一，\emph{将未修改的 C 函数编译为带构建期与加载期检查的可替换组件}：无需重写子系统，也不依赖运行期 IPC、软件故障隔离或循环计数器，而是从 Linux 的 C 源码与 LTO IR 自动提取指针与类型契约，使组件在构建期与加载期完成校验并保持原生直接调用。
 Second, it \emph{binds versions once per operation via page tables and object pointers}: without per-call trampolines or per-function \texttt{cgroup} checks, \sys{} evaluates a selection rule once at operation entry, caches the chosen code in sparse kernel page tables or per-object operations tables, and carries that binding across deferred work.
 % 第二，\emph{在单操作入口绑定一次版本并固化于页表与对象指针}：无需逐次调用跳板或逐函数 \texttt{cgroup} 判断，\sys{} 仅在操作入口执行一次选择规则，将结果缓存在稀疏内核页表或按对象操作表中并沿延后工作传递。
 Third, it \emph{shares live kernel objects in place under layout and lock contracts}: instead of copying or marshaling state across protection domains, coexisting versions access one in-memory copy of shared kernel structures directly by preserving data-structure layouts and locking rules.
@@ -52,52 +52,53 @@ Fourth, an \emph{operation} spans a kernel entry (a system call, call through an
 \centering
 \footnotesize
 \begin{tikzpicture}[x=1mm,y=1mm,
-  box/.style={draw=black!75,rounded corners=1pt,align=center,inner sep=1.2pt,minimum height=8.2mm},
+  box/.style={draw=black!75,rounded corners=1pt,align=center,inner sep=1.2pt,minimum height=8.8mm,font=\footnotesize},
   bsrc/.style={box,fill=gray!12},
   bcc/.style={box,fill=blue!12},
   bver/.style={box,fill=orange!18},
   bjit/.style={box,fill=green!16},
-  bsh/.style={box,fill=gray!15,dashed,minimum height=6.8mm},
-  arr/.style={-{Latex[length=1.5mm,width=1.1mm]},semithick,draw=black!80},
-  lbl/.style={font=\scriptsize\bfseries,anchor=west,inner sep=0pt},
-  note/.style={font=\tiny,inner sep=0.8pt}]
-% (a) Build time
-\node[lbl] at (0,0) {(a) Build-time compilation and AOT linking: turning unmodified Linux C into a bootable eBPF kernel image (\S\ref{sec:compile}--\S\ref{sec:aot})};
-\node[bsrc,minimum width=31.6mm] (src) at (15.8,-6.5) {\textbf{Linux C Source}\\{\scriptsize Clang full-LTO IR + types}};
-\node[bcc,minimum width=31.6mm] (cc) at (50.9,-6.5) {\textbf{LLVM passes + BPF}\\{\scriptsize provenance, loops, contracts}};
-\node[bver,minimum width=31.6mm] (ver) at (86.0,-6.5) {\textbf{In-kernel verifier}\\{\scriptsize verified / trusted tiers}};
-\node[bjit,minimum width=31.6mm] (jit) at (121.1,-6.5) {\textbf{Relocatable JIT}\\{\scriptsize x86-64 ELF + ORC/patch}};
-\node[bcc,minimum width=31.6mm] (lnk) at (156.2,-6.5) {\textbf{Kbuild boot image}\\{\scriptsize native direct calls kept}};
+  bsh/.style={box,fill=gray!15,dashed,minimum height=7.0mm},
+  arr/.style={-{Latex[length=1.6mm,width=1.2mm]},semithick,draw=black!80},
+  lbl/.style={font=\small\bfseries,anchor=west,inner sep=0pt},
+  sublbl/.style={font=\scriptsize\itshape,anchor=west,inner sep=0pt,text=black!80},
+  note/.style={font=\scriptsize,inner sep=0.8pt}]
+% (a) Build time (5 boxes of 32.6mm with 3.25mm gap span 0..176mm)
+\node[lbl] at (0,0.2) {(a) Build-time compilation and AOT linking: turning unmodified Linux C into a bootable eBPF kernel image (\S\ref{sec:compile}--\S\ref{sec:aot})};
+\node[bsrc,minimum width=32.6mm] (src) at (16.3,-6.3) {\textbf{Linux C Source}\\{\scriptsize Clang full-LTO IR + types}};
+\node[bcc,minimum width=32.6mm] (cc) at (52.15,-6.3) {\textbf{LLVM passes + BPF}\\{\scriptsize provenance, loops, contracts}};
+\node[bver,minimum width=32.6mm] (ver) at (88.0,-6.3) {\textbf{In-kernel verifier}\\{\scriptsize verified / trusted tiers}};
+\node[bjit,minimum width=32.6mm] (jit) at (123.85,-6.3) {\textbf{Relocatable JIT}\\{\scriptsize x86-64 ELF + ORC/patch}};
+\node[bcc,minimum width=32.6mm] (lnk) at (159.7,-6.3) {\textbf{Kbuild boot image}\\{\scriptsize native direct calls kept}};
 \draw[arr] (src)--(cc);
 \draw[arr] (cc)--(ver);
 \draw[arr] (ver)--(jit);
 \draw[arr] (jit)--(lnk);
 
 % (b) Run time
-\node[lbl] at (0,-14.2) {(b) Run-time dynamic loading, atomic publication, and per-operation scoped execution over shared objects (\S\ref{sec:scope})};
-\node[font=\tiny\itshape,anchor=west,inner sep=0pt,text=black!75] at (0,-17.5) {Control plane: live publication \& rollback};
-\node[font=\tiny\itshape,anchor=west,inner sep=0pt,text=black!75] at (105.3,-17.5) {Data plane: first selectable entry of an operation};
-\draw[densely dotted,draw=black!40] (103.5,-16.8) -- (103.5,-27.2);
-\node[bsrc,minimum width=31.6mm] (pub) at (15.8,-22.6) {\textbf{User-space loader}\\{\scriptsize upgrade or new feature}};
-\node[bver,minimum width=31.6mm] (rver) at (50.9,-22.6) {\textbf{Verifier + JIT}\\{\scriptsize + 10 admission checks}};
-\node[bjit,minimum width=31.6mm] (plnk) at (86.0,-22.6) {\textbf{Atomic BPF link}\\{\scriptsize direct \texttt{jmp} / undo log}};
-\node[bcc,minimum width=31.6mm] (op) at (121.1,-22.6) {\textbf{Operation entry}\\{\scriptsize syscall, ops call, or IRQ}};
-\node[bcc,minimum width=31.6mm] (sel) at (156.2,-22.6) {\textbf{Selection rule}\\{\scriptsize verified eBPF (1st call)}};
+\node[lbl] at (0,-14.0) {(b) Run-time dynamic loading, atomic publication, and per-operation scoped execution over shared objects (\S\ref{sec:scope})};
+\node[sublbl] at (0,-17.5) {Control plane: live publication \& rollback};
+\node[sublbl] at (107.6,-17.5) {Data plane: first selectable entry of an operation};
+\draw[densely dotted,draw=black!45] (105.9,-16.6) -- (105.9,-27.9);
+\node[bsrc,minimum width=32.6mm] (pub) at (16.3,-23.2) {\textbf{User-space loader}\\{\scriptsize upgrade or new feature}};
+\node[bver,minimum width=32.6mm] (rver) at (52.15,-23.2) {\textbf{Verifier + JIT}\\{\scriptsize + 10 admission checks}};
+\node[bjit,minimum width=32.6mm] (plnk) at (88.0,-23.2) {\textbf{Atomic BPF link}\\{\scriptsize direct \texttt{jmp} / undo log}};
+\node[bcc,minimum width=32.6mm] (op) at (123.85,-23.2) {\textbf{Operation entry}\\{\scriptsize syscall, ops call, or IRQ}};
+\node[bcc,minimum width=32.6mm] (sel) at (159.7,-23.2) {\textbf{Selection rule}\\{\scriptsize verified eBPF (1st call)}};
 \draw[arr] (pub)--(rver);
 \draw[arr] (rver)--(plnk);
 \draw[arr] (op)--(sel);
 
 % Cached dispatch frame + three mechanisms
-\draw[draw=black!55,dashed,rounded corners=1.2pt,fill=gray!5] (0,-30.8) rectangle (172,-43.4);
-\node[font=\tiny\bfseries,anchor=north,inner sep=1pt] at (86.0,-31.1) {Cached Per-Scope Dispatch (zero rule lookup on subsequent calls)};
-\node[bjit,minimum width=82.5mm,minimum height=7.8mm] (view) at (43.0,-38.4) {\textbf{Sparse Kernel View (page tables)}\\{\scriptsize per-scope 4\,KiB code pages; per-byte bitmap; kthread TLB guard}};
-\node[bver,minimum width=82.5mm,minimum height=7.8mm] (ops) at (129.0,-38.4) {\textbf{Per-Object Operations \& Per-Task Syscall Tables}\\{\scriptsize per \texttt{file}/\texttt{inode}/\texttt{socket}/task; carried across async work}};
-\node[bsh,minimum width=172mm] (obj) at (86.0,-49.6) {\textbf{Shared kernel objects in one address space} (\texttt{inode}, \texttt{socket}, \texttt{task\_struct} accessed in place)};
+\draw[draw=black!55,dashed,rounded corners=1.2pt,fill=gray!5] (0,-32.2) rectangle (176,-45.6);
+\node[font=\scriptsize\bfseries,anchor=north,inner sep=1.0pt] at (88.0,-32.5) {Cached Per-Scope Dispatch (zero rule lookup on subsequent calls)};
+\node[bjit,minimum width=84.5mm,minimum height=8.2mm] (view) at (43.8,-40.3) {\textbf{Sparse Kernel View (page tables)}\\{\scriptsize per-scope 4\,KiB code pages; per-byte bitmap; kthread TLB guard}};
+\node[bver,minimum width=84.5mm,minimum height=8.2mm] (ops) at (132.2,-40.3) {\textbf{Per-Object Operations \& Per-Task Syscall Tables}\\{\scriptsize per \texttt{file}/\texttt{inode}/\texttt{socket}/task; carried across async work}};
+\node[bsh,minimum width=176mm] (obj) at (88.0,-52.6) {\textbf{Shared kernel objects in one address space} (\texttt{inode}, \texttt{socket}, \texttt{task\_struct} accessed in place)};
 
-\draw[arr] (plnk.south) -- node[note,left=1pt] {publishes / rolls back} (86.0,-30.8);
-\draw[arr] (sel.south) -- node[note,left=1pt] {binds once} (156.2,-30.8);
-\draw[arr] (view.south) -- node[note,right=1pt] {direct calls} (43.0,-46.2);
-\draw[arr] (ops.south) -- node[note,right=1pt] {indirect calls} (129.0,-46.2);
+\draw[arr] (plnk.south) -- node[note,left=1.2pt] {publishes / rolls back} (88.0,-32.2);
+\draw[arr] (sel.south) -- node[note,left=1.2pt] {binds once} (159.7,-32.2);
+\draw[arr] (view.south) -- node[note,right=1.2pt] {direct calls} (43.8,-49.1);
+\draw[arr] (ops.south) -- node[note,right=1.2pt] {indirect calls} (132.2,-49.1);
 \end{tikzpicture}
 \caption{Architecture of \sys{}. (a) At build time, LLVM full-LTO passes infer type and pointer contracts and canonicalize idioms, the verifier assigns trust tiers, and the relocatable JIT links machine code into the boot image with native direct calls intact. (b) At runtime, newly loaded versions pass verification and contract checks, update BPF links atomically, and are bound once per operation through sparse kernel views or per-object operations tables over shared kernel objects.}
 % 图注：\sys{} 整体架构。(a) 构建期，整核 LLVM 分析推导类型与指针契约并规整内核惯用法，verifier 划分信任层级，可重定位 JIT 将机器码链接进启动镜像并保留原生直接调用。(b) 运行期，新加载版本通过验证与契约检查，原子更新 BPF link，并由每个操作经稀疏内核视图或按对象操作表在共享内核对象上绑定一次。
@@ -123,12 +124,12 @@ Running multiple component versions inside one shared kernel address space requi
 % 在同一共享内核地址空间内并发运行多个组件版本需要明确的信任与隔离边界：\sys{} 保护混部负载免受特权且合作的组件作者（运维人员、内核开发者或自动化调优 agent）所发布组件中意外内存、终止性与并发缺陷的影响，而防御主动恶意的非特权租户（硬件虚拟机或 gVisor 的威胁模型）不在本文范围内。
 Our trusted computing base (TCB) comprises the compiler, in-kernel verifier and JIT, publication/view runtime, and x86-TSO hardware.
 % 系统的可信计算基（TCB）包含编译器、内核 verifier 与 JIT、发布与视图运行时以及 x86-TSO 硬件。
-Because legacy C code cannot always be proved safe statically without rewriting source files, the boot image records one of three explicit \emph{tiers} per function rather than treating all kernel code as equally trusted:
-% 由于存量 C 代码在不重写源码的前提下无法全部完成静态证明，启动镜像为每个函数显式记录三个\emph{层级}之一，而非将所有内核代码混为一谈：
-\tier{verified} functions pass the verifier under the explicit kernel properties below (logged per function), and strict scopes admit only \tier{verified} updates;
-% \tier{verified} 函数在下文显式内核性质下通过 verifier（逐函数记录日志），严格策略的作用域仅准入 \tier{verified} 更新；
-\tier{trusted} functions compile to eBPF and run through the same JIT, ABI, scoped dispatch, and atomic rollback under the same privilege as a kernel module when static verification fails;
-% \tier{trusted} 函数同样编译为 eBPF 并享有统一的 JIT、ABI、按作用域分发与原子回滚，在未通过静态验证时按等同于内核模块的权限准入；
+To prevent static analysis limits on legacy C from blocking live subsystem upgrades or forcing source rewrites, \sys{} pairs scoped deployment and atomic rollback with three explicit \emph{tiers} per function:
+% 为避免存量 C 代码的静态分析边界阻碍子系统在线升级或迫使开发者重写源码，\sys{} 将按作用域灰度与原子回滚同每个函数的三个显式\emph{层级}相结合：
+\tier{verified} functions pass the verifier under the explicit kernel properties below (logged per function) to catch memory and termination bugs at load time, and strict scopes (such as automated tuning or service fast paths) admit only \tier{verified} updates;
+% \tier{verified} 函数在下文显式内核性质下通过 verifier（逐函数记录日志）以在加载期拦截内存与终止性缺陷，自动化调优或服务快路径等严格策略作用域仅准入 \tier{verified} 更新；
+\tier{trusted} functions compile to eBPF without source edits when legacy idioms exceed static verification, running with the privilege of a kernel module while still gaining uniform JIT linking, canarying within a single cgroup, layout checks, and sub-millisecond rollback;
+% \tier{trusted} 函数使超出静态验证范围的复杂存量代码无需修改源码即可编译为 eBPF，在等同于内核模块的权限下运行，同时依然享有统一 JIT 链接、单 cgroup 灰度隔离、布局校验与亚毫秒级回滚；
 and \tier{native} functions retain standard native machine code with the exclusion reason logged in metadata.
 % \tier{native} 函数则保留标准构建的原生机器码，并在元数据中记录保留原因。
 

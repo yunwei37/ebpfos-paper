@@ -18,6 +18,9 @@
 \newcommand{\todo}[1]{\textbf{[TODO: #1]}}
 \newcommand{\tier}[1]{\textsf{#1}}
 
+\newcommand{\zj} [1]{\textcolor{blue}{{}#1}}
+\newcommand{\note} [1]{\textcolor{red}{#1}}
+
 \title{\sys{}: Turning All of Linux into\\Dynamically Composable eBPF Components}
 % 标题：\sys{}：把整个 Linux 变成可动态组合的 eBPF 组件
 \author{Anonymous Authors}
@@ -38,3 +41,10 @@
 \bibliographystyle{plain}
 \bibliography{references}
 \end{document}
+
+几个小问题：
+1. 实验部分似乎没有和已有方法的比较？比如实验8，其它方法，比如live-patch，eBPF是否也能达到这样的效果呢？
+2. 这里的66%的静态函数验证是否主要包含的是内核核心的函数？内核的关键路径上的复杂函数在这些安全假设下是否确实能验证？
+3. 感觉这里的动态更新的细节有点少，不能太理解具体是怎么进行的
+4. 多版本共存时，共享状态的正确性怎么保证？要是某个版本它修改了对某些字段的释义怎么办？这个时候如果回滚到旧版本会不会有问题
+5. atomic text patching， sparse kernel views， operation-level consistency三个是什么关系？
