@@ -2,48 +2,42 @@
 % 实现
 \label{sec:impl}
 
-We implement \sys{} on Linux 7.1.8 for x86-64 across three core subsystems: (1) custom LLVM passes and an extended BPF backend that compile Linux's C codebase with automatic BTF contract inference, (2) an AOT relocatable JIT and Kbuild link wrapper that swap JIT output into the boot image, and (3) extended BPF program, link, text patching, and page table interfaces that publish and dispatch scoped versions at runtime.
-% 我们在面向 x86-64 的 Linux 7.1.8 上实现了 \sys{}，核心包含三大子系统：(1) 带自动 BTF 契约推导的自定义 LLVM pass 与扩展 BPF 后端，(2) 将 JIT 输出替换进启动镜像的 AOT 可重定位 JIT 与 Kbuild 链接包装器，以及 (3) 在运行时发布与分发按作用域版本的扩展 BPF 程序、link、代码修补与页映射接口。
+We implement \sys{} on Linux 7.1.8 for x86-64 across three core subsystems: (1) custom LLVM passes and an extended BPF backend that compile Linux's C codebase with automatic BTF contract inference, (2) an AOT relocatable JIT and Kbuild link wrapper that swap JIT output into the boot image, and (3) extended BPF program, link, text patching, and page table interfaces that publish and dispatch versions per workload at runtime.
+% 我们在面向 x86-64 的 Linux 7.1.8 上实现了 \sys{}，核心包含三大子系统：(1) 带自动 BTF 契约推导的自定义 LLVM pass 与扩展 BPF 后端，(2) 将 JIT 输出替换进启动镜像的 AOT 可重定位 JIT 与 Kbuild 链接包装器，以及 (3) 在运行时按负载发布与分发版本的扩展 BPF 程序、link、代码修补与页映射接口。
 
-On the build path, our compiler passes, extended BPF backend, and AOT builder running in KVM turn an upstream Clang, LLVM, and LLD 18.1.3 full-LTO build into a bootable eBPF kernel image.
-% 在构建路径上，自定义编译 pass、扩展 BPF 后端与在 KVM 中运行的 AOT 构建器将 Clang、LLVM 与 LLD 18.1.3 的完整 LTO 上游构建转化为可启动的 eBPF 内核镜像。
-Before partitioning the IR by function, full-LTO passes emit \texttt{BTF\_KIND\_DECL\_TAG} contracts alongside Clang's \texttt{BTF\_KIND\_TYPE\_TAG} qualifiers (\texttt{\_\_user}, \texttt{\_\_percpu}, \texttt{\_\_rcu}, \texttt{const}, \texttt{nonnull}), encoding buffer sizes and parameter flags (\texttt{arg:sz:<idx>}, \texttt{arg:nonnull}, \texttt{arg:readonly}), exclusively owned structs (\texttt{owned\_type:component}), protocol loops (\texttt{loop:kernel\_protocol}, checked via \texttt{RANGE\_WITHIN} convergence in \texttt{kernel/bpf/states.c}), and coordinates of unchecked dereferences (\texttt{source:unchecked:}, \S\ref{sec:compile}).
-% 在按函数切分 IR 之前，整核分析 pass 会在 Clang 原有 \texttt{BTF\_KIND\_TYPE\_TAG} 修饰（\texttt{\_\_user}、\texttt{\_\_percpu}、\texttt{\_\_rcu}、\texttt{const}、\texttt{nonnull}）之外发射 \texttt{BTF\_KIND\_DECL\_TAG} 契约，编码缓冲区长度与参数标志（\texttt{arg:sz:<idx>}、\texttt{arg:nonnull}、\texttt{arg:readonly}）、独占结构体（\texttt{owned\_type:component}）、内核协议循环（\texttt{loop:kernel\_protocol}，由 \texttt{kernel/bpf/states.c} 的 \texttt{RANGE\_WITHIN} 校验）及未判空解引用坐标（\texttt{source:unchecked:}，\S\ref{sec:compile}）。
-In the extended BPF backend, verifier, and x86-64 JIT, \texttt{BPF R12} maps to x86 \texttt{R9} as the sixth argument register, integer structs up to 16 bytes pass by value alongside two-register/\texttt{sret} returns, LLVM's stack cap rises from 512 bytes to 32\,KiB (with a configurable 8\,KiB default verifier/JIT frame and call-chain limit), indirect calls lower via \texttt{callx}, the per-CPU helper inlines into native \texttt{\%gs}-relative addressing, and position-independent early-boot modules emit \texttt{RIP}-relative loads.
-% 在扩展的 BPF 后端、verifier 与 x86-64 JIT 中，\texttt{BPF R12} 映射至 x86 \texttt{R9} 作为第六个参数寄存器，支持最多 16 字节整数结构体按值传递及双寄存器/\texttt{sret} 返回，LLVM 栈上限提升至 32\,KiB（verifier/JIT 默认单帧与调用链上限为 8\,KiB 可配），间接调用经 \texttt{callx} 降级，per-CPU 辅助函数内联为原生 \texttt{\%gs} 相对寻址，位置无关早期启动模块则生成 \texttt{RIP} 相对加载。
-During image construction, a native kernel of the same configuration boots inside KVM to run our two-pass AOT pipeline (\S\ref{sec:aot}): AOT JIT mode emits per-function relocatable ELF sections with \texttt{RELA} relocations and preserved alternatives, jump-label, exception-table, and ORC records, and wildcarding special text sections (\texttt{.sched.text.*}, \texttt{.noinstr.text.*}, \texttt{.spinlock.text.*}, \texttt{.ref.text.*}) in \texttt{vmlinux.lds.h} lets a Kbuild wrapper swap JIT objects into \texttt{vmlinux.o} strictly before \texttt{objtool} runs (routing boot-only functions into \texttt{.init.text}).
-% 在构建镜像时，同一配置的原生内核在 KVM 中启动并运行两阶段 AOT 流水线（\S\ref{sec:aot}）：AOT JIT 模式按函数输出带 \texttt{RELA} 重定位及 alternatives、跳转标签、异常表与 ORC 记录的可重定位 ELF 节，通过在 \texttt{vmlinux.lds.h} 中通配特殊代码段（\texttt{.sched.text.*}、\texttt{.noinstr.text.*}、\texttt{.spinlock.text.*}、\texttt{.ref.text.*}），Kbuild 包装器得以严格在 \texttt{objtool} 之前将 JIT 目标替换进 \texttt{vmlinux.o}（并将启动函数归入 \texttt{.init.text}）。
+On the build path, our compiler passes, extended BPF backend, and AOT builder running in KVM turn an upstream Clang, LLVM, and LLD 18.1.3 LTO build into a bootable eBPF kernel image.
+% 在构建路径上，自定义编译 pass、扩展 BPF 后端与在 KVM 中运行的 AOT 构建器将 Clang、LLVM 与 LLD 18.1.3 的 LTO 上游构建转化为可启动的 eBPF 内核镜像。
+Before partitioning the IR by function, LTO passes emit BTF declaration and type tags encoding buffer sizes, nonnull and readonly parameters, structures owned by a single component, protocol loops, and dereference sites already validated by callers (\S\ref{sec:compile}).
+% 在按函数切分 IR 之前，LTO 分析 pass 发射 BTF 声明与类型标签，编码缓冲区长度、非空与只读参数、单一组件独占的结构体、协议循环以及调用方已判空的解引用位置（\S\ref{sec:compile}）。
+The extended BPF backend, verifier, and x86-64 JIT map a sixth argument register, pass integer structures up to 16 bytes by value alongside two register and buffer returns, raise the stack limit to 32\,KiB in LLVM (8\,KiB default in the verifier and JIT), and lower indirect calls, per-CPU accesses, and early boot globals directly to native x86 instructions.
+% 扩展的 BPF 后端、verifier 与 x86-64 JIT 映射第六个参数寄存器，支持最多 16 字节整数结构体按值传递及双寄存器与缓冲区返回，将 LLVM 栈上限提升至 32\,KiB（verifier 与 JIT 默认为 8\,KiB），并将间接调用、per-CPU 访问与早期启动全局变量直接降级为原生 x86 指令。
+During image construction, a native kernel of the same configuration boots inside KVM to run our two pass AOT pipeline (\S\ref{sec:aot}): the AOT JIT emits relocatable ELF sections per function with preserved kernel patch, exception, and stack unwinding records, and a Kbuild link wrapper swaps those JIT objects into the kernel image ahead of final validation and table generation.
+% 在构建镜像时，同一配置的原生内核在 KVM 中启动并运行两阶段 AOT 流水线（\S\ref{sec:aot}）：AOT JIT 按函数输出保留内核修补、异常与栈展开记录的可重定位 ELF 节，并由 Kbuild 链接包装器在最终校验与元数据表生成之前将这些 JIT 目标替换进内核镜像。
+On the runtime path, extended BPF system calls, direct jump patching, and lightweight subsystem hooks implement atomic publication and isolated execution.
+% 在运行路径上，扩展的 BPF 系统调用、直接跳转修补与轻量级子系统钩子共同支撑原子发布与隔离执行。
 
-On the runtime path, extended BPF system calls, direct jump patching, and lightweight subsystem hooks implement atomic publication and scoped execution.
-% 在运行路径上，扩展的 BPF 系统调用、直接跳转修补与轻量级子系统钩子共同支撑原子发布与按作用域执行。
-Specifically, the user-space loader uses \texttt{BPF\_PROG\_LOAD}, \texttt{BPF\_LINK\_CREATE} (binding targets by BTF ID), and \texttt{BPF\_LINK\_UPDATE} to swap components atomically, collecting direct call sites beforehand for functions lacking entry NOP padding, while our extended \texttt{bpf\_arch\_text\_poke} saves original entry bytes (\texttt{saved\_nop}) to restore them byte for byte on rollback.
-% 具体而言，用户态加载器通过 \texttt{BPF\_PROG\_LOAD}、按 BTF ID 绑定目标的 \texttt{BPF\_LINK\_CREATE} 以及 \texttt{BPF\_LINK\_UPDATE} 原子切换组件（对缺少入口填充字节的函数预先收集直接调用点），并由扩展的 \texttt{bpf\_arch\_text\_poke} 保存原始字节（\texttt{saved\_nop}）以实现逐字节回滚。
-A 12-line guard in \texttt{kernel/sched/core.c} disables lazy-TLB borrowing when switching from a private kernel view to a kernel thread (\texttt{!next->mm}), reverting to \texttt{init\_mm}; lightweight hooks synthesize BTF operations tables in \texttt{fs/inode.c}, \texttt{fs/file\_table.c}, \texttt{fs/open.c}, and \texttt{net/socket.c}, carry \texttt{ebpfos\_binding} on each \texttt{io\_kiocb} in \texttt{io\_uring/io\_uring.c} and \texttt{io\_uring/tw.c}, and refresh or reclaim bindings on \texttt{fork}, \texttt{exec}, exit, and \texttt{cgroup} migration.
-% \texttt{kernel/sched/core.c} 中 12 行保护逻辑在从私有内核视图切换至内核线程（\texttt{!next->mm}）时禁止 lazy-TLB 借用并切回 \texttt{init\_mm}；轻量钩子在 \texttt{fs/inode.c}、\texttt{fs/file\_table.c}、\texttt{fs/open.c} 与 \texttt{net/socket.c} 中基于 BTF 合成操作表，在 \texttt{io\_uring/io\_uring.c} 与 \texttt{io\_uring/tw.c} 中通过 \texttt{io\_kiocb} 传递 \texttt{ebpfos\_binding}，并在 \texttt{fork}、\texttt{exec}、退出与 \texttt{cgroup} 迁移时刷新或回收绑定。
+% \begin{table}[t]
+% \centering
+% \footnotesize
+% \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lr@{}}
+% \toprule
+% \textbf{Kernel area} & \textbf{LoC (+ / --)} \\
+% \midrule
+% \texttt{kernel/bpf/} & +10,181 / --851 \\
+% \texttt{kernel/ebpfos/} & +7,269 / --0 \\
+% \texttt{arch/x86/} & +2,362 / --136 \\
+% \texttt{include/} & +1,631 / --88 \\
+% Subsystems \& tooling & +5,330 / --228 \\
+% \midrule
+% \textbf{Total (vs.\ upstream)} & \textbf{+26,773 / --1,303} \\
+% \bottomrule
+% \end{tabular*}
+% \caption{Breakdown of \sys{}'s kernel modifications across 250 files (128 new files totaling 13,612 LoC) relative to upstream Linux 7.1.8.}
+% % 表注：\sys{} 相对上游 Linux 7.1.8 在全部 250 个文件（含 128 个新建文件共 13,612 行）上的内核改动分布。
+% \label{tab:kernel-diff}
+% \end{table}
 
-\begin{table}[t]
-\centering
-\scriptsize
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}lrrl@{}}
-\toprule
-\textbf{Kernel area} & \textbf{Files (new)} & \textbf{LoC (+ / --)} & \textbf{Primary role} \\
-\midrule
-\texttt{kernel/bpf/} & 23 (5) & +10,181 / --851 & Verifier, BTF, link/ABI \\
-\texttt{kernel/ebpfos/} & 94 (94) & +7,269 / --0 & Views, rules, updates \\
-\texttt{arch/x86/} & 17 (3) & +2,362 / --136 & AOT/native JIT, poke \\
-\texttt{include/} & 33 (17) & +1,631 / --88 & Internal \& UAPI headers \\
-Subsystems \& tooling & 83 (9) & +5,330 / --228 & $<200$ core hooks + tools \\
-\midrule
-\textbf{Total (vs.\ upstream)} & \textbf{250 (128)} & \textbf{+26,773 / --1,303} & \textbf{13,612 LoC in new files} \\
-\bottomrule
-\end{tabular}
-\caption{Breakdown of \sys{}'s kernel modifications (\texttt{git diff} across all 250 files relative to upstream Linux 7.1.8).}
-% 表注：\sys{} 相对上游 Linux 7.1.8 的内核改动分布（全部 250 个文件的完整 \texttt{git diff}）。
-\label{tab:kernel-diff}
-\end{table}
-
-Table~\ref{tab:kernel-diff} breaks down our kernel diff: core subsystems (\texttt{fs/}, \texttt{net/}, \texttt{io\_uring/}, \texttt{kernel/sched/}, \texttt{cgroup/}, and linker scripts) require under 200 LoC of lifecycle hooks with zero specialization logic, while the rest of the last row updates build tools and scripts.
-% 表~\ref{tab:kernel-diff} 给出了内核改动分布：核心业务子系统（\texttt{fs/}、\texttt{net/}、\texttt{io\_uring/}、\texttt{kernel/sched/}、\texttt{cgroup/} 与链接脚本）仅需不足 200 行生命周期钩子且不含任何特化逻辑，末行其余改动为构建工具与脚本更新。
-Outside the running kernel, the C++/Python compiler passes (153K LoC), AOT builder (18K), loader/CLI (53K), user-space verifier and test harnesses (48K), and mechanized Lean~4 model (30K LoC; 1,704 theorems and lemmas proved from core axioms) operate entirely as offline or user-space tooling.
-% 在运行中内核之外，C++/Python 编译 pass（153K 行）、AOT 构建器（18K）、加载器与 CLI（53K）、用户态验证与测试工具（48K）以及机械化 Lean~4 模型（30K 行，基于核心公理证明 1,704 条定理与引理）全部作为离线或用户态工具运行。
+Relative to upstream Linux 7.1.8, our kernel modifications total +26,773 / --1,303 LoC across 250 files (13,612 LoC in 128 new files), with core subsystems requiring under 200 LoC of lifecycle hooks and zero specialization logic.
+% 相对上游 Linux 7.1.8，内核改动在 250 个文件上共计 +26,773 / --1,303 行（其中 128 个新建文件占 13,612 行），核心业务子系统仅需不足 200 行生命周期钩子且不含任何特化逻辑。
+Outside the running kernel, the C++/Python compiler passes (153K LoC), AOT builder (18K), loader/CLI (53K), userspace verifier and test harnesses (48K), and formal Lean~4 model (30K LoC; 1,704 theorems and lemmas proved from core axioms) operate entirely as offline or userspace tooling.
+% 在运行中内核之外，C++/Python 编译 pass（153K 行）、AOT 构建器（18K）、加载器与 CLI（53K）、用户态验证与测试工具（48K）以及形式化 Lean~4 模型（30K 行，基于核心公理证明 1,704 条定理与引理）全部作为离线或用户态工具运行。

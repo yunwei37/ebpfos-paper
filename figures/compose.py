@@ -1,68 +1,87 @@
-"""Per-service composition figure: (a) four sequential intervals of upstream ext4 scoped to nginx's cgroup, (b) five-round paired duration delta of the BPF map ID allocator change across workloads; python figures/compose.py writes figures/compose.pdf."""
+"""Resolving policy conflicts across co-located workloads: (a) fair scheduler wakeup conflict vs Native Linux (0%), (b) TCP congestion control by port (HTTP p99 latency vs Native CUBIC baseline); python figures/compose.py writes figures/compose.pdf."""
 from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.patches import Patch
 
 HERE = Path(__file__).resolve().parent
-INTERVALS = ["1: initial", "2: global", "3: nginx cgroup", "4: restored"]
-COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#8a8986"]
-HATCH = ["", "///", "", "\\\\\\"]
-# (a) throughput across four sequential intervals of one boot (normalized to restored warm baseline)
-EXT4 = {"Postgres": [404.33, 408.30, 409.53, 445.45],
-        "HTTP": [18542.7, 18820.5, 18465.0, 20367.0],
-        "Redis\nSET": [4369.6, 3705.8, 4800.8, 4799.2],
-        "Redis\nGET": [4595.6, 4304.3, 5042.6, 5043.1]}
-# (b) paired duration change (seconds) under global allocator change (5 paired rounds; <0 is faster, >0 is slower)
-ALLOC_DELTA = [("LLVM\nbuild", -40.9), ("kernel\nbuild", -1.57), ("npm\nsuite", +19.2)]
+BLUE = "#1d63dc"
+RED = "#dc382c"
+GRAY = "#8c939d"
 
-plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "Times", "DejaVu Serif"],
-                     "font.size": 8.6, "axes.labelsize": 8.5, "xtick.labelsize": 7.8, "ytick.labelsize": 7.8,
-                     "axes.linewidth": 0.65, "pdf.fonttype": 42, "hatch.linewidth": 0.45})
+plt.rcParams.update({
+    "font.family": "serif",
+    "font.serif": ["Times New Roman", "Times", "DejaVu Serif"],
+    "font.size": 9.2,
+    "axes.labelsize": 9.2,
+    "xtick.labelsize": 8.6,
+    "ytick.labelsize": 8.6,
+    "axes.linewidth": 0.7,
+    "pdf.fonttype": 42,
+})
 
 
 def tidy(ax):
-    ax.yaxis.grid(True, color="#e4e3df", linewidth=0.5, zorder=0)
+    ax.yaxis.grid(True, color="#e5e7eb", linewidth=0.55, zorder=0)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
-    ax.tick_params(axis="both", length=2.2, width=0.55)
+    ax.tick_params(axis="both", length=2.4, width=0.6)
 
 
-fig, (a1, a2) = plt.subplots(1, 2, figsize=(3.33, 1.70), gridspec_kw={"width_ratios": [1.85, 1.15]})
-w = 0.18
-for wi, (name, color, hatch) in enumerate(zip(INTERVALS, COLORS, HATCH)):
-    xs = [i * 1.06 + (wi - 1.5) * (w + 0.02) for i in range(len(EXT4))]
-    # normalize to interval 0 so values match 1.0 initial reference
-    a1.bar(xs, [v[wi] / v[0] for v in EXT4.values()], width=w, color=color, hatch=hatch,
-           edgecolor="white", linewidth=0.3, label=name, zorder=2)
-a1.axhline(1.0, color="#52514e", linewidth=0.65, linestyle=(0, (3, 2)), zorder=3)
-a1.set_xticks([i * 1.06 for i in range(len(EXT4))], list(EXT4), fontsize=7.3)
-a1.set_ylabel("norm. throughput", fontsize=8.4)
-a1.set_ylim(0, 1.24)
-a1.set_yticks([0.0, 0.5, 1.0])
-a1.set_title("(a) scoped ext4", fontsize=8.4, loc="left", pad=2.5)
+fig, (a1, a2) = plt.subplots(1, 2, figsize=(3.33, 1.84), gridspec_kw={"width_ratios": [1.52, 0.96]})
+
+# (a) Fair scheduler wakeup conflict relative to Native Linux baseline (0%)
+# Verified numbers:
+# Global v2: PG +15.6%, Redis SET -14.1%, Redis GET -43.0%
+# Global v1: Redis SET +478% (capped cleanly at +105), Redis GET +91.3%, nginx -21.6%
+# eBPF OS (per cgroup): PG +15.6%, Redis SET +478%, Redis GET +91.3%, nginx +37.4% (zero regressions)
+a1.axhline(0.0, color="#1f2937", linewidth=0.85, zorder=3)
+
+g0_x = [-0.20, 0.02, 0.24]
+a1.bar(g0_x, [15.6, -14.1, -43.0], width=0.20, color=[GRAY, RED, RED], zorder=2)
+a1.text(-0.18, 19, "+16%", ha="center", va="bottom", fontsize=7.5, color="#374151")
+a1.text(0.22, -45, "-43%", ha="center", va="top", fontsize=8.1, fontweight="bold", color=RED)
+
+g1_x = [0.88, 1.11, 1.34]
+a1.bar(g1_x, [105.0, 91.3, -21.6], width=0.20, color=[GRAY, GRAY, RED], zorder=2)
+a1.text(0.88, 108, "+478%", ha="center", va="bottom", fontsize=7.7, fontweight="bold", color="#374151")
+a1.text(1.34, -24, "-22%", ha="center", va="top", fontsize=8.1, fontweight="bold", color=RED)
+
+g2_x = [1.94, 2.16, 2.38, 2.64]
+a1.bar(g2_x, [15.6, 105.0, 91.3, 37.4], width=0.18, color=BLUE, zorder=2)
+a1.text(2.16, 108, "+478%", ha="center", va="bottom", fontsize=7.7, fontweight="bold", color=BLUE)
+a1.text(2.74, 40, "+37%", ha="center", va="bottom", fontsize=7.6, fontweight="bold", color=BLUE)
+
+a1.set_xlim(-0.46, 3.00)
+a1.set_ylim(-64, 134)
+a1.set_yticks([-50, 0, 50, 100], ["-50%", "0%\n(native)", "+50%", "+100%"], fontsize=7.9)
+a1.set_xticks([0.0, 1.11, 2.26], ["Global\nv2", "Global\nv1", "eBPF\nOS"], fontsize=8.4)
+a1.set_ylabel("vs. native Linux", labelpad=1)
+a1.set_title("(a) Wakeup conflict", fontsize=9.0, fontweight="bold", loc="left", pad=5)
 tidy(a1)
 
-xs_b = [0.0, 1.05, 2.10]
-deltas = [d for _, d in ALLOC_DELTA]
-b_colors = ["#1baf7a" if d < 0 else "#eb6834" for d in deltas]
-a2.bar(xs_b, deltas, width=0.52, color=b_colors, zorder=2)
-a2.axhline(0.0, color="#222222", linewidth=0.65, zorder=3)
-for x, d in zip(xs_b, deltas):
-    va = "top" if d < 0 else "bottom"
-    off = -2.8 if d < 0 else 2.2
-    lbl = f"{d:+.1f}s" if abs(d) >= 10 else f"{d:+.2f}s"
-    a2.text(x, d + off, lbl, ha="center", va=va, fontsize=7.4)
-a2.set_xlim(-0.52, 2.62)
-a2.set_ylim(-60, 36)
-a2.set_yticks([-40, 0, 20])
-a2.set_xticks(xs_b, [n for n, _ in ALLOC_DELTA], fontsize=7.3)
-a2.set_ylabel(r"$\Delta$ time (s)", fontsize=8.4, labelpad=1)
-a2.set_title(r"(b) alloc $\Delta$time", fontsize=8.4, loc="left", pad=2.5)
+# (b) Congestion control by port: HTTP p99 latency under Native CUBIC (10.8s) vs eBPF OS BBR by port (1.2s)
+xs_b = [0.0, 1.05]
+vals_b = [10.8, 1.2]
+a2.bar(xs_b, vals_b, width=0.52, color=[GRAY, BLUE], zorder=2)
+a2.text(0.0, 10.8 + 0.4, "10.8s", ha="center", va="bottom", fontsize=8.5, fontweight="bold", color="#374151")
+a2.text(1.05, 1.2 + 0.4, "1.2s", ha="center", va="bottom", fontsize=8.6, fontweight="bold", color=BLUE)
+a2.set_xlim(-0.50, 1.55)
+a2.set_ylim(0, 13.4)
+a2.set_yticks([0, 5, 10], ["0", "5s", "10s"])
+a2.set_xticks(xs_b, ["Native\nCUBIC", "eBPF\nOS"], fontsize=8.4)
+a2.set_ylabel("HTTP p99 latency", labelpad=1.5)
+a2.set_title("(b) TCP by port", fontsize=9.0, fontweight="bold", loc="left", pad=5)
 tidy(a2)
 
-handles, labels = a1.get_legend_handles_labels()
-fig.legend(handles, labels, loc="upper center", ncol=4, frameon=False, fontsize=7.5, bbox_to_anchor=(0.5, 1.01),
-           handlelength=0.85, columnspacing=0.55, handletextpad=0.28)
-fig.tight_layout(pad=0.25, rect=(0, 0, 1, 0.88), w_pad=0.55)
+leg = [
+    Patch(facecolor=RED, label="Peer regression"),
+    Patch(facecolor=GRAY, label="Native / global"),
+    Patch(facecolor=BLUE, label="eBPF OS"),
+]
+fig.legend(handles=leg, loc="upper center", ncol=3, frameon=False, fontsize=8.3,
+           bbox_to_anchor=(0.5, 1.01), handlelength=0.9, columnspacing=0.7, handletextpad=0.3)
+fig.tight_layout(pad=0.22, rect=(0, 0, 1, 0.88), w_pad=0.52)
 fig.savefig(HERE / "compose.pdf")
+print("compose.pdf written")

@@ -1,16 +1,16 @@
 \begin{abstract}
-Monolithic operating system kernels achieve high performance and ecosystem compatibility through direct calls over shared kernel objects in a single address space, yet compile all subsystems into one static image that cannot evolve or specialize per workload at runtime.
-% 单体操作系统内核通过在单一地址空间内对共享内核对象执行直接调用获得了高性能与生态兼容性，却将所有子系统编译进单一静态镜像，无法在运行期按负载动态演进或特化。
-Existing approaches force a trade-off: live patches apply unverified function updates globally and hook-based eBPF extensions remain confined to predefined callbacks, whereas microkernels, library OSes, virtual machines, and safe-language OSes gain modularity or per-workload isolation only by giving up in-place shared state or rewriting Linux.
-% 现有方案迫使系统做出妥协：热补丁仅对整机应用未经验证的单函数更新，基于钩子的 eBPF 扩展受限于预定义回调；而微内核、库操作系统、虚拟机与安全语言操作系统则必须放弃原地共享状态或重写 Linux 才能换取模块化或按负载隔离。
-We invert eBPF's conventional role from small extensions attached \emph{beside} a static kernel to the substrate of the kernel \emph{itself}, compiling unmodified C functions into replaceable components guarded by load-time verification, scoped dispatch, and atomic rollback so a monolithic kernel retains shared objects and direct function calls while evolving per workload.
-% 我们反转了 eBPF 的传统定位，将其从挂接在静态内核\emph{外部}的小型扩展转变为构建内核\emph{本体}的底座，将存量 C 函数编译为由加载期验证、按作用域分发与原子回滚护航的可替换组件，使单体内核在保留共享对象与直接函数调用的同时支持按负载敏捷演进。
-Realizing this vision poses three challenges: compiling unmodified kernel C into verifiable components without manual annotations; tracking each workload's execution boundary across system calls, operations tables, and asynchronous work without per-call checks; and preserving consistency when concurrent operations run different versions over shared state.
-% 实现这一构想面临三大挑战：在零人工注解下将存量内核 C 代码编译为可验证组件；在不引入逐次调用检查的前提下跨系统调用、操作表与异步工作追踪负载执行边界；以及在并发操作以不同版本访问共享状态时保持一致性。
-We present \sys{}, which infers type contracts to compile Linux ahead of time through an extended eBPF verifier and relocatable JIT, binds component versions once per operation via per-scope page tables and operations tables, and enforces shared-state consistency backed by mechanized proofs in Lean~4.
-% 我们提出 \sys{}：它自动推导类型契约并通过扩展的 eBPF verifier 与可重定位 JIT 提前编译 Linux，借助按作用域页表与操作表在单次操作入口绑定组件版本，并在 Lean~4 机械化证明支撑下保障共享状态一致性。
-\sys{} boots Linux 7.1.8 with 31,691 of 31,692 C functions compiled to eBPF (66.2\% statically verified), passes all tested LTP and kselftest suites, and runs applications at 1.014$\times$ to 1.142$\times$ native cost.
-% \sys{} 启动了将 31,692 个 C 函数中的 31,691 个编译为 eBPF（66.2\% 通过静态验证）的 Linux 7.1.8 内核，通过全部测试的 LTP 与 kselftest 套件，应用运行开销仅为原生的 1.014 至 1.142 倍。
-Under active load, it replaces and rolls back entire subsystems such as ext4, \texttt{virtio-net}, and the fair scheduler with zero errors (switching links in under a millisecond and activating scoped policies in 0.30--1.03\,s vs.\ 71--171\,s guest restarts), lets co-located workloads run conflicting subsystem versions side by side, and reaches 2.5$\times$ to 14.0$\times$ native throughput via verified fast paths across eight real-world services.
-% 在活跃负载下，它零错误在线整块替换并回滚子系统（包括 ext4、\texttt{virtio-net} 与公平调度器，link 切换低于 1\,ms，按作用域策略启用仅需 0.30--1.03\,s，对比客户机重启的 71--171\,s），支持同机混部负载并行运行相互冲突的子系统版本，并通过经验证的快路径在八类真实服务上取得 2.5 至 14.0 倍原生吞吐。
+AI agents and modern services have significantly accelerated software and kernel iteration, yet current monolithic OS kernels are hard to evolve or specialize per workload at runtime.
+% AI agent 与现代服务已显著加快软件与内核的迭代速度，但现有单体操作系统内核仍难以在运行期按负载演进或特化。
+Existing approaches force a tradeoff: live patches apply unsafe updates globally and eBPF is confined to predefined callbacks, whereas microkernels, library OSes, virtual machines, and safe language OSes sacrifice performance or compatibility.
+% 现有方案迫使系统做出妥协：热补丁对整机施加不安全的全局更新，eBPF 受限于预定义回调；而微内核、库操作系统、虚拟机与安全语言操作系统则必须牺牲性能或兼容性。
+We invert eBPF's conventional role from small extensions to the substrate of the kernel \emph{itself} with a compiler-centric approach, turning C functions into replaceable components that allow Linux to retain its monolithic nature while evolving per workload.
+% 我们反转了 eBPF 的传统定位，以编译器为核心将其从小型扩展转变为内核\emph{本体}的底座，将 C 函数转化为可替换组件，使 Linux 在保留单体内核特性的同时支持按负载动态演进。
+Realizing this vision poses three challenges: compiling kernel C into components without manual annotations; tracking each workload's kernel execution without checks on every call; and preserving safety and consistency when concurrent operations run different versions over shared state.
+% 实现这一构想面临三大挑战：在零人工注解下将内核 C 代码编译为组件；在不引入逐次调用检查的前提下追踪每个负载的内核执行；以及在并发操作以不同版本访问共享状态时保障安全与一致性。
+We present \sys{}, which processes Linux source through an extended eBPF compiler and JIT, binds component versions once per operation, and enforces safety and consistency with the verifier and formal proofs.
+% 我们提出 \sys{}：它通过扩展的 eBPF 编译器与 JIT 处理 Linux 源码，在单次操作入口绑定组件版本，并借助 verifier 与形式化证明保障安全与一致性。
+\sys{} boots Linux 7.1.8 with 31,691 of 31,692 C functions compiled to eBPF (66.2\% verified), passes all tests, and runs applications with 1\% to 14\% overhead.
+% \sys{} 启动了将 31,692 个 C 函数中的 31,691 个编译为 eBPF（66.2\% 通过验证）的 Linux 7.1.8 内核，通过全部测试，应用运行开销仅为 1\% 至 14\%。
+Under active load, it goes beyond conventional eBPF and kernel extensions to replace and roll back entire subsystems in milliseconds, let co-located workloads run different kernel code per application or request, and reach 2.5$\times$ to 14.0$\times$ native throughput across production services.
+% 在活跃负载下，它突破传统 eBPF 与内核扩展的边界，在毫秒级时间内在线整块替换并回滚子系统，支持混部负载按应用或请求运行不同内核代码，并在真实生产服务上取得 2.5 至 14.0 倍原生吞吐。
 \end{abstract}
