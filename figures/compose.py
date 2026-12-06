@@ -40,7 +40,7 @@ a1.set_xticks([i * 1.06 for i in range(len(EXT4))], list(EXT4), fontsize=7.3)
 a1.set_ylabel("norm. throughput", fontsize=8.4)
 a1.set_ylim(0, 1.24)
 a1.set_yticks([0.0, 0.5, 1.0])
-a1.set_title("(a) scoped ext4", fontsize=8.4, loc="left", pad=2.5)
+a1.set_title("(a) ext4 per cgroup", fontsize=8.4, loc="left", pad=2.5)
 tidy(a1)
 
 xs_b = [0.0, 1.05, 2.10]

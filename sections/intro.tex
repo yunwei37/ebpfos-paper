@@ -68,8 +68,8 @@ Unlike OSes that rewrite the kernel around new module boundaries, we observe tha
 % 不同于围绕新模块边界重写内核的系统，我们观察到 Linux 自身本就具备组件系统的两半基础：现有的 C 函数与类型构成了天然的替换边界，而其 eBPF verifier、JIT 与 link 提供了现成的代码加载与切换运行时。
 Our core insight is to connect the two by placing a compiler and verifier at the center of the OS.
 % 我们的核心洞察是将编译器与 verifier 置于操作系统核心以打通二者。
-To realize that, we invert eBPF from small extensions attached \emph{beside} a static kernel into the substrate of the monolithic kernel \emph{itself} and compile Linux's existing C functions into replaceable components, which preserves full compatibility, shared objects, and direct function calls, while verification, workload isolation, and atomic updates serve as guardrails for evolving kernel code per workload.
-% 为此，我们将 eBPF 从挂载在静态内核\emph{外部}的小型扩展反转为单体内核\emph{本体}的底座，并将 Linux 存量 C 函数编译为可替换组件；这既完整保留了兼容性、共享对象与直接函数调用，又以验证、负载隔离与原子更新作为按负载演进内核代码的护栏。
+To realize that, we invert eBPF from small extensions attached \emph{beside} a static kernel into the substrate of the monolithic kernel \emph{itself} and compile Linux's existing C functions into replaceable components, preserving full compatibility, shared objects, and direct function calls while verification, workload isolation, and atomic rollback protect live updates per workload.
+% 为此，我们将 eBPF 从挂载在静态内核\emph{外部}的小型扩展反转为单体内核\emph{本体}的底座，并将 Linux 存量 C 函数编译为可替换组件；这既完整保留了兼容性、共享对象与直接函数调用，又通过验证、负载隔离与原子回滚保护按负载的在线更新。
 
 Realizing this vision poses three systems challenges.
 % 实现这一构想面临三大系统挑战。
@@ -93,8 +93,8 @@ On Linux 7.1.8 with cgroups, namespaces, networking, and ext4, \sys{} compiles 3
 % 在启用 cgroup、namespace、网络与 ext4 的 Linux 7.1.8 上，\sys{} 将 31,692 个 C 函数中的 31,691 个编译为 eBPF JIT 代码（66.2\% 通过验证），通过全部 214 个 LTP 与 125 个 kselftest 测试（\S\ref{sec:eval-coverage}），应用运行开销仅为 1\% 至 14\%（\S\ref{sec:eval-perf}）。
 Under continuous load, \sys{} replaces and rolls back entire upstream subsystems, including ext4, \texttt{virtio-net}, and the fair scheduler, with zero errors and switches under a millisecond (\S\ref{sec:eval-replace}).
 % 在持续负载下，\sys{} 零错误在线整块替换并回滚了 ext4、\texttt{virtio-net} 与公平调度类等完整上游子系统，切换耗时低于一毫秒（\S\ref{sec:eval-replace}）。
-Across PostgreSQL, Redis, Memcached, nginx, Apache, HAProxy, BIND, Unbound, Wine, and Bazel, \sys{} isolates conflicting upgrades, applies security hardening and legacy compatibility per service or process, lets AI coding agents safely deploy kernel specializations in their own cgroup, and delivers 2.5$\times$ to 14.0$\times$ native throughput via verified fast paths (\S\ref{sec:eval-compose}).
-% 在涵盖 PostgreSQL、Redis、Memcached、nginx、Apache、HAProxy、BIND、Unbound、Wine 与 Bazel 的真实应用评估中，\sys{} 隔离了混部冲突升级，按服务或进程启用了安全加固与遗留兼容，支持 AI 编码 agent 在自身 cgroup 内安全部署内核特化组件，并通过经验证的快路径取得 2.5 至 14.0 倍原生吞吐（\S\ref{sec:eval-compose}）。
+Across PostgreSQL, Redis, Memcached, nginx, Apache, HAProxy, BIND, Unbound, Wine, and Bazel, \sys{} supports adaptations beyond conventional eBPF and kernel extensions: isolating conflicting upgrades, applying security hardening and legacy compatibility per service or process, letting AI coding agents safely deploy kernel specializations in their own cgroup, and delivering 2.5$\times$ to 14.0$\times$ native throughput via verified fast paths (\S\ref{sec:eval-compose}).
+% 在涵盖 PostgreSQL、Redis、Memcached、nginx、Apache、HAProxy、BIND、Unbound、Wine 与 Bazel 的真实应用评估中，\sys{} 实现了传统 eBPF 钩子与内核扩展无法支持的动态定制：隔离混部冲突升级，按服务或进程启用安全加固与遗留兼容，支持 AI 编码 agent 在自身 cgroup 内安全部署内核特化组件，并通过经验证的快路径取得 2.5 至 14.0 倍原生吞吐（\S\ref{sec:eval-compose}）。
 
 \paragraph{Contributions.}
 % 贡献。

@@ -120,7 +120,7 @@ for x, v in zip([0, 1.08], ws_vals):
     a2.text(x, v + 1.6, f"{v:.1f}K", ha="center", va="bottom", fontsize=7.6)
 a2.set_xlim(-0.52, 1.60)
 a2.set_ylim(0, 58)
-a2.set_xticks([0, 1.08], ["OverlayFS", "scoped\nlookup"], fontsize=7.4)
+a2.set_xticks([0, 1.08], ["OverlayFS", "custom\nlookup"], fontsize=7.4)
 a2.set_ylabel("workspaces/s (K)")
 a2.set_title("(b) workspaces", fontsize=8.4, loc="left", pad=2.5)
 tidy(a2)

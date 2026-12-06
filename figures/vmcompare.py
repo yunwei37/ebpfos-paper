@@ -23,7 +23,7 @@ def panel(ax, data, ylabel, title, fmt, log=False, ylim=None, yticks=None):
     err2 = [[m2 - min(two)], [max(two) - m2]]
     ax.bar([0], [m1], width=0.50, color=ONE, yerr=err1, capsize=3.0,
            error_kw={"elinewidth": 0.9, "capthick": 0.9, "ecolor": "#222222"},
-           label="1 eBPF OS VM (scoped zeroing)", zorder=2)
+           label="1 eBPF OS VM (live zeroing)", zorder=2)
     ax.bar([1.12], [m2], width=0.50, color=TWO, yerr=err2, capsize=3.0,
            error_kw={"elinewidth": 0.9, "capthick": 0.9, "ecolor": "#222222"},
            label="2 native VMs (reboot to zero)", zorder=2)
