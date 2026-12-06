@@ -56,28 +56,27 @@ Meanwhile, all workloads sharing a Linux kernel, from latency-sensitive database
 
 For decades, OS architectures have treated monolithic compatibility and fine-grained runtime composability as mutually exclusive.
 % 数十年来，操作系统架构一直将“单体内核的共享生态”与“细粒度的运行时动态组合”视为鱼与熊掌。
-Within Linux, live patching~\cite{livepatch,ksplice} updates individual functions without rebooting, but applies unsafe updates globally across all tasks and cannot swap whole subsystems or operations tables; hook-based eBPF extensions (\texttt{XDP}, \texttt{struct\_ops}, \texttt{sched\_ext}, XRP)~\cite{tcpstructops,schedext,xrp} provide verified customization, yet remain confined to narrow callback points fixed in advance; and in-kernel Rust~\cite{rustlinux,rex} covers only newly written modules rather than existing C subsystems.
-% 在 Linux 内部，热补丁~\cite{livepatch,ksplice} 虽免去了重启，但每次不安全的函数更新均对所有任务全局生效，无法替换完整子系统或操作表；基于钩子的 eBPF 扩展（\texttt{XDP}、\texttt{struct\_ops}、\texttt{sched\_ext}、XRP）~\cite{tcpstructops,schedext,xrp} 虽支持验证定制，却被限制在预先写死的少数回调点内；内核 Rust 方案~\cite{rustlinux,rex} 也仅覆盖新编写模块而非存量 C 子系统。
-Conversely, architectures that decompose or duplicate the OS sacrifice either performance or compatibility: microkernels~\cite{minix3,genode,sel4} isolate subsystems in separate address-space servers at the cost of IPC overhead and global server instances; exokernels, library OSes, unikernels, and VMs or sandboxes~\cite{exokernel,ebbrt,unikraft,gvisor,firecracker} customize or isolate OS stacks per tenant, but may imposing overhead, and still requiring guest restarts for kernel updates; and safe-language OSes such as Singularity, RedLeaf, and Theseus~\cite{singularity,redleaf,theseus} achieve runtime cell swapping only by rewriting the entire OS from scratch to eliminate cross-component state sharing (\S\ref{sec:background}, \S\ref{sec:related}).
-% 反过来，拆分或复制操作系统的架构则不得不牺牲性能或兼容性：微内核~\cite{minix3,genode,sel4} 将子系统隔离在独立地址空间服务中，引入 IPC 开销且通常仍由单一全局服务管理状态；exokernel、库操作系统、unikernel 以及虚拟机与沙箱~\cite{exokernel,ebbrt,unikraft,gvisor,firecracker} 按租户定制或隔离 OS 栈，却无法在未修改进程间原地共享活跃的页缓存、\texttt{inode} 与 \texttt{socket}，从而导致内存占用翻倍、引入虚拟化或系统调用拦截开销，且更新内核时仍需中断服务的客户机重启；Singularity、RedLeaf 和 Theseus~\cite{singularity,redleaf,theseus} 等安全语言操作系统则必须从零重写整个系统以消除跨组件状态共享，才能换取运行期组件热换（\S\ref{sec:background}、\S\ref{sec:related}）。
+Within Linux, live patching~\cite{livepatch,ksplice} updates individual functions without rebooting, but applies unsafe updates globally across all tasks and cannot swap whole subsystems; hook-based eBPF extensions (\texttt{XDP}, \texttt{struct\_ops}, \texttt{sched\_ext}, XRP)~\cite{tcpstructops,schedext,xrp} provide verified customization, yet remain confined to predefined callbacks; and in-kernel Rust~\cite{rustlinux,rex} covers only newly written modules rather than existing C subsystems.
+% 在 Linux 内部，热补丁~\cite{livepatch,ksplice} 虽免去了重启，但每次不安全的函数更新均对所有任务全局生效，无法替换完整子系统；基于钩子的 eBPF 扩展（\texttt{XDP}、\texttt{struct\_ops}、\texttt{sched\_ext}、XRP）~\cite{tcpstructops,schedext,xrp} 虽支持验证定制，却受限于预定义回调；内核 Rust 方案~\cite{rustlinux,rex} 也仅覆盖新编写模块而非存量 C 子系统。
+Conversely, architectures that decompose or duplicate the OS sacrifice either performance or compatibility: microkernels~\cite{minix3,genode,sel4} isolate subsystems in separate servers at the cost of IPC overhead; exokernels, library OSes, unikernels, and VMs or sandboxes~\cite{exokernel,ebbrt,unikraft,gvisor,firecracker} customize or isolate OS stacks per tenant, but cannot share live kernel state across processes, add memory and runtime overhead, and still require restarts for kernel updates; and safe-language OSes such as Singularity, RedLeaf, and Theseus~\cite{singularity,redleaf,theseus} support live component swapping only by rewriting the entire OS from scratch (\S\ref{sec:background}, \S\ref{sec:related}).
+% 反过来，拆分或复制操作系统的架构则不得不牺牲性能或兼容性：微内核~\cite{minix3,genode,sel4} 将子系统隔离在独立服务中而引入 IPC 开销；exokernel、库操作系统、unikernel 以及虚拟机与沙箱~\cite{exokernel,ebbrt,unikraft,gvisor,firecracker} 按租户定制或隔离 OS 栈，却无法在进程间共享活跃的内核状态，增加了内存与运行开销，且更新内核仍需重启；Singularity、RedLeaf 和 Theseus~\cite{singularity,redleaf,theseus} 等安全语言操作系统则必须从零重写整个系统才能支持组件热换（\S\ref{sec:background}、\S\ref{sec:related}）。
 
 This paper asks a fundamental question: \emph{can a shared-memory monolithic kernel itself become dynamically composable at runtime, allowing co-located workloads to evolve and run different kernel code concurrently over the same in-memory kernel objects?}
 % 本文提出一个基础性的系统问题：\emph{共享内存单体内核自身能否在运行期变得动态可组合，使同机混部负载在同一批内存内核对象上并发演进并运行不同的内核代码？}
 
-Our core insight is a paradigm inversion in how extensible kernels are built.
-% 我们的核心洞察是对可扩展内核构建范式的反转。
-For the past decade, eBPF has been treated as small extensions attached \emph{beside} a static C kernel at predefined hooks.
-% 过去十年间，eBPF 一直被视为挂载在静态 C 内核\emph{外部}预定义钩子上的小型受限扩展。
-We observe instead that \emph{the monolithic kernel itself can be compiled into dynamically composable components whose boundaries persist at runtime}: Linux's existing C functions, kernel type metadata, and whole-program IR already encode natural replacement boundaries and verifiable pointer/type contracts, while its in-kernel verifier, JIT, and link infrastructure provide a uniform substrate for admitting and swapping component versions over shared state.
-% 我们反其道而行之，指出\emph{单体内核自身即可编译为边界在运行期持续保留的可动态组合组件集合}：Linux 现有的 C 函数、内核类型元数据与全程序 IR 本就隐含了天然的替换边界和可推导的指针/类型契约，而其内置的 verifier、JIT 与 link 机制恰好构成了在共享状态上准入并热换组件版本的统一底座。
-In effect, placing a compiler, verifier, and relocatable JIT at the center of the kernel brings rapid, reversible component deployment to a monolithic Linux kernel, using build- and load-time verification, scoped views, and atomic rollback as deployment guardrails while retaining full compatibility, shared objects, and near-native performance via direct function calls.
-% 本质上，将编译器、verifier 与可重定位 JIT 置于内核核心，为单体 Linux 内核赋予了快速且可逆的组件上线能力，以构建期与加载期验证、作用域视图和原子回滚作为部署护栏，同时完整保留兼容性、共享对象与直接函数调用带来的近原生性能。
+Our core insight is to place a compiler, verifier, and relocatable JIT at the center of the kernel, inverting eBPF from small extensions attached \emph{beside} a static C kernel into the substrate of the monolithic kernel \emph{itself}.
+% 我们的核心洞察是将编译器、verifier 与可重定位 JIT 置于内核核心，从而反转 eBPF 的定位：从挂载在静态 C 内核\emph{外部}的小型扩展，转变为单体内核\emph{本体}的底座。
+Rather than rewriting subsystems or predefining hooks, we compile Linux's existing C functions into dynamically replaceable components whose boundaries persist at runtime.
+% 无需重写子系统或预埋钩子，我们将 Linux 现有的 C 函数直接编译为边界在运行期持续保留的可动态替换组件。
+Verification, scoped views, and atomic rollback then act as deployment guardrails for evolving and specializing kernel code per workload over shared state, while retaining full compatibility and near-native performance via direct function calls.
+% 由此，验证、作用域视图与原子回滚构成了在共享状态上按负载演进和特化内核代码的部署护栏，同时完整保留兼容性以及直接函数调用带来的近原生性能。
 
 Realizing this architecture requires overcoming three core systems challenges.
 % 将这一架构变为现实需要攻克三大核心系统挑战。
 First, \emph{compiling legacy kernel C without manual annotations}: Linux's 31,000+ C functions pass up to six register arguments and structures by value, and use large stack frames, inline assembly, indirect calls, and unchecked pointer dereferences.
-Turning every function into a directly callable, verifiable component without modifying subsystem source or manually adding annotations requires automatic contract inference across the kernel and ahead-of-time (AOT) relocatable JIT linking.
-% 第一，\emph{免人工注解编译存量内核 C 代码}：Linux 的 3.1 万余个 C 函数广泛使用六寄存器与结构体按值传参、大栈帧、内联汇编、间接调用及未判空指针解引用；要在不修改子系统源码的前提下将每个函数转化为保持直接调用的可验证组件，必须实现自动契约推导与提前（AOT）可重定位 JIT 链接。
+% 第一，\emph{免人工注解编译存量内核 C 代码}：Linux 的 3.1 万余个 C 函数广泛使用六寄存器与结构体按值传参、大栈帧、内联汇编、间接调用及未判空指针解引用。
+Turning every function into a directly callable, replaceable component without modifying subsystem source or manually adding annotations requires automatic contract inference across the kernel and ahead-of-time (AOT) relocatable JIT linking.
+% 要在不修改子系统源码且免人工注解的前提下将每个函数转化为保持直接调用的可替换组件，必须实现跨内核的自动契约推导与提前（AOT）可重定位 JIT 链接。
 Second, \emph{tracking service execution boundaries in a shared kernel}: without per-service address spaces, a workload's kernel execution crosses system calls, VFS/socket operations tables, interrupts, timers, workqueues, and \texttt{io\_uring} workers, so routing each service to its chosen versions without per-function \texttt{cgroup} checks or lazy-TLB leakage into kernel threads requires caching execution scopes in page tables and object operations tables.
 % 第二，\emph{共享内核中的服务执行边界追踪}：在缺乏独立服务地址空间的内核中，一次负载执行横跨系统调用、VFS/socket 操作表、中断、定时器、工作队列与 \texttt{io\_uring} 工作线程，要在不插入逐函数 \texttt{cgroup} 检查且防止内核线程通过 lazy-TLB 串页表的前提下精确路由版本，必须将执行作用域缓存在页表与对象操作表中。
 Third, \emph{preserving multi-version consistency over shared state}: unlike user-space components with isolated memories~\cite{wasmcm}, coexisting kernel versions directly mutate the same \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects while live updates occur under load, requiring per-operation version pinning, layout and lock contracts, and mechanized concurrency proofs to prevent torn operations and state corruption.
@@ -105,8 +104,8 @@ This paper makes four contributions:
 % 本文做出以下四项贡献：
 \begin{itemize}
 \setlength{\itemsep}{0pt}
-\item \textbf{Compiling Linux into eBPF components in place:} Turning an unmodified Linux kernel into verifiable, directly callable components via automatic contract inference and relocatable AOT JIT linking (\S\ref{sec:compile}--\S\ref{sec:aot}).
-% \textbf{将 Linux 原地编译为 eBPF 组件：}通过自动契约推导与可重定位 AOT JIT 链接，将未修改的 Linux 内核转化为可验证、保持直接调用的组件集合（\S\ref{sec:compile}--\S\ref{sec:aot}）。
+\item \textbf{Compiling Linux into eBPF components in place:} Turning an unmodified Linux kernel into replaceable, directly callable components via automatic contract inference and relocatable AOT JIT linking (\S\ref{sec:compile}--\S\ref{sec:aot}).
+% \textbf{将 Linux 原地编译为 eBPF 组件：}通过自动契约推导与可重定位 AOT JIT 链接，将未修改的 Linux 内核转化为可替换、保持直接调用的组件集合（\S\ref{sec:compile}--\S\ref{sec:aot}）。
 \item \textbf{Per-operation multi-version runtime:} Enforcing per-service execution boundaries over shared kernel objects via verified selection rules, sparse kernel views, per-object operations tables, and deferred-work binding (\S\ref{sec:scope}).
 % \textbf{按操作绑定的多版本运行时：}借助经验证选择规则、稀疏内核视图、按对象操作表与延后工作绑定，在共享内核对象上强制执行单服务边界（\S\ref{sec:scope}）。
 \item \textbf{Mechanized concurrency and isolation proofs:} A 30K-line Lean~4 model proving four safety and consistency guarantees for concurrent multi-version execution over x86-TSO shared memory (\S\ref{sec:safety}).
