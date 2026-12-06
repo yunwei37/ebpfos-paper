@@ -35,9 +35,8 @@ Throughout, a measurement \emph{interval} denotes a steady state window under on
 
 \begin{table*}[t]
 \centering
-\footnotesize
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{36mm}>{\raggedright\arraybackslash}p{21mm}>{\raggedright\arraybackslash}p{63mm}>{\raggedright\arraybackslash}p{49mm}@{}}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{41mm}>{\raggedright\arraybackslash}p{24mm}>{\raggedright\arraybackslash}p{60mm}>{\raggedright\arraybackslash}p{41mm}@{}}
 \toprule
 \textbf{Experiment} & \textbf{Guest} & \textbf{Workload} & \textbf{Protocol}\\
 \midrule
@@ -107,7 +106,6 @@ To measure the inherent overhead of executing Linux compiled as eBPF without any
 
 \begin{table}[t]
 \centering
-\footnotesize
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lr@{}}
 \toprule
 \textbf{Workload / Metric} & \textbf{\sys{} vs.\ native} \\
@@ -131,12 +129,8 @@ Published upstream ext4 (842 progs) & +24.2\,MB JIT code \\
 \label{tab:cost}
 \end{table}
 
-Across ten alternating rounds with zero request errors (Table~\ref{tab:cost}), application runtime cost ranges from 1.014$\times$ (Redis GET) to 1.142$\times$ (nginx).
-% 在零请求错误的十轮交替测量中（表~\ref{tab:cost}），应用运行时间开销介于 1.014 倍（Redis GET）至 1.142 倍（nginx）之间。
-Because calls inside the kernel remain native direct calls (\S\ref{sec:aot}, \S\ref{sec:scope}), this modest 1.4\%--14.2\% overhead stems primarily from eBPF JIT code generation compared to full native x86 optimization and task system call table dispatch.
-% 由于内核内部调用保持为原生直接调用（\S\ref{sec:aot}、\S\ref{sec:scope}），这一 1.4\% 至 14.2\% 的适度开销主要来自 eBPF JIT 代码生成相对原生全优化的差异以及任务系统调用表分发。
-Image and memory footprints remain similarly compact (+15,128\,KiB booted kernel memory; 1.16--1.34$\times$ image size), and the 24.2\,MB JIT allocation when publishing all 842 programs of upstream ext4 is reclaimed once rolled back and superseded frames drain.
-% 镜像与内存占用同样紧凑（启动后内核内存仅增 15,128\,KiB，镜像体积为 1.16--1.34 倍），在线发布完整上游 ext4（842 个程序）额外分配的 24.2\,MB JIT 内存也在回滚且旧栈帧退出后全部回收。
+Because calls inside the kernel remain native direct calls (\S\ref{sec:aot}, \S\ref{sec:scope}), the 1.4\%--14.2\% runtime overhead in Table~\ref{tab:cost} stems primarily from eBPF JIT code generation compared to full native x86 optimization and task system call table dispatch, while JIT memory allocated for live subsystem updates is reclaimed once rolled back and superseded frames drain.
+% 由于内核内部调用保持为原生直接调用（\S\ref{sec:aot}、\S\ref{sec:scope}），表~\ref{tab:cost} 中 1.4\% 至 14.2\% 的运行开销主要来自 eBPF JIT 代码生成相对原生全优化的差异以及任务系统调用表分发，而在线升级子系统所分配的 JIT 内存会在回滚且旧栈帧退出后全部回收。
 
 \subsection{Live Replacement of Whole Upstream Subsystems}
 % 负载下在线替换完整上游子系统
@@ -174,8 +168,8 @@ Within 100\,ms of each switch, p99 latencies for PostgreSQL (218\,ms), nginx (8.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/switching.pdf}
-\caption{Live subsystem replacement under active load: (a) median switch time for \texttt{virtio-net} (0.05\,ms) and \texttt{fair\_sched\_class} (0.21\,ms) versus rebooting a VM (121\,s), and (b) p99 latency within 100\,ms of 100 live scheduler switches normalized to a steady native run (1.0$\times$, zero latency spikes).}
-% 图注：活跃负载下的子系统在线替换：(a) \texttt{virtio-net}（0.05\,ms）与 \texttt{fair\_sched\_class}（0.21\,ms）的中位切换耗时对比虚拟机重启（121\,s），(b) 连续 100 次调度器在线切换前后 100\,ms 窗口内相对原生稳态运行（1.0 倍）的归一化 p99 延迟（零尖刺）。
+\caption{Live subsystem replacement under active load: (a) median switch time for \texttt{virtio-net} (0.05\,ms) and \texttt{fair\_sched\_class} (0.21\,ms) versus rebooting the kernel (121\,s), and (b) p99 latency within 100\,ms of 100 live scheduler switches normalized to a steady native run (1.0$\times$, zero latency spikes).}
+% 图注：活跃负载下的子系统在线替换：(a) \texttt{virtio-net}（0.05\,ms）与 \texttt{fair\_sched\_class}（0.21\,ms）的中位切换耗时对比重启内核（121\,s），(b) 连续 100 次调度器在线切换前后 100\,ms 窗口内相对原生稳态运行（1.0 倍）的归一化 p99 延迟（零尖刺）。
 \label{fig:switching}
 \end{figure}
 
@@ -200,9 +194,8 @@ All 14 use cases in Table~\ref{tab:usecases} modify core VFS, TCP, allocator, me
 
 \begin{table*}[t]
 \centering
-\footnotesize
-\setlength{\tabcolsep}{3.2pt}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llll@{}}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{41mm}>{\raggedright\arraybackslash}p{31mm}>{\raggedright\arraybackslash}p{17mm}>{\raggedright\arraybackslash}p{77mm}@{}}
 \toprule
 \textbf{Use Case} & \textbf{Kernel Area} & \textbf{Scope} & \textbf{Key Empirical Outcome} \\
 \midrule
@@ -226,7 +219,7 @@ Block index \& real-time loop & Block / sched+timer & disk / proc & 5 level inde
 \multicolumn{4}{@{}l}{\emph{Automated synthesis of kernel components}} \\
 Synthesized kernel components & VFS / PID / lookup & cgroup & Verified \texttt{filemap\_get\_entry}/\texttt{alloc\_pid}; 46.2K vs.\ 25.9K workspaces/s; Bazel --15.1\% \\
 \bottomrule
-\end{tabular*}
+\end{tabular}
 \caption{Overview of kernel composition use cases per workload evaluated in \sys{}, spanning file systems, networking, scheduling, memory safety, storage, containers, and real-time control.}
 % 表注：\sys{} 所评估的按服务内核组合用例总览，覆盖文件系统、网络、调度、内存安全、存储、容器与实时控制。
 \label{tab:usecases}
@@ -256,8 +249,8 @@ Finally, when co-locating an LLVM build and an npm test suite in separate cgroup
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/vmcompare.pdf}
-\caption{Enabling slab memory zeroing for PostgreSQL alone in one \sys{} guest versus isolating PostgreSQL in a dedicated native VM across repeated runs (mean and min--max range, same total 8 vCPUs and 4\,GiB): (a) activation time, (b) guest resident memory, and (c) PostgreSQL throughput.}
-% 图注：在一台 \sys{} 客户机中仅为 PostgreSQL 开启 slab 内存清零，对比将其拆入独立原生虚拟机（总计同为 8 vCPU、4\,GiB，显示多次运行均值与极值范围）：(a) 开启耗时，(b) 客户机驻留内存，(c) PostgreSQL 吞吐。
+\caption{Enabling slab memory zeroing for PostgreSQL per cgroup on one shared \sys{} kernel versus isolating PostgreSQL in a separate VM across repeated runs (mean and min--max range, same total 8 vCPUs and 4\,GiB): (a) activation time, (b) total resident memory, and (c) PostgreSQL throughput.}
+% 图注：在单一共享 \sys{} 内核上仅为 PostgreSQL 的 cgroup 开启 slab 内存清零，对比将其拆入独立虚拟机（总计同为 8 vCPU、4\,GiB，显示多次运行均值与极值范围）：(a) 开启耗时，(b) 总驻留内存，(c) PostgreSQL 吞吐。
 \label{fig:vm}
 \end{figure}
 
@@ -294,8 +287,8 @@ Finally, publishing \tier{verified} machine code into a container's kernel view 
 % 服务特化与经验证的内核快路径。
 Because \sys{} exposes arbitrary TCP, VFS, block, and scheduler functions as selectable components, services can install verified fast paths that neither eBPF extensions nor \texttt{livepatch} can express: XDP caches such as BMC~\cite{xdp,bmc} run before the network stack and handle only stateless UDP rather than established TCP connections, whereas \texttt{livepatch}~\cite{livepatch} lacks static verification and cannot isolate a fast path to one service or instance.
 % 由于 \sys{} 将任意 TCP、VFS、块层与调度函数暴露为可选组件，服务得以安装 eBPF 扩展与 \texttt{livepatch} 均无法表达的经验证快路径：BMC 等 XDP 缓存~\cite{xdp,bmc} 位于协议栈之前，仅能处理无状态 UDP 而无法服务已建立的 TCP 连接；\texttt{livepatch}~\cite{livepatch} 则缺乏静态验证，且无法将快路径隔离至单个服务或实例。
-Components bound to one service answer cacheable TCP requests (TCP DNS queries, static HTTP GETs, and Memcached/Redis GETs) directly inside Linux's TCP receive functions while forwarding all other traffic to userspace (Figure~\ref{fig:fastpath}): across five paired rounds alongside a co-located nginx server, initial \tier{trusted} versions achieve 2.2--11.1$\times$ native throughput, and adding source bounds and pointer checks moves every program into the \tier{verified} tier at 2.5--14.0$\times$ native throughput (14.0$\times$ BIND, 11.6$\times$ Unbound, 11.0$\times$ Apache, 2.9$\times$ Memcached GET, 2.5$\times$ Redis GET), while offloading Apache into the kernel frees CPU cycles that raise the co-located nginx server's throughput by 97.7\%.
-% 绑定于单个服务的组件直接在 Linux TCP 接收函数内应答可缓存请求（TCP DNS 查询、静态 HTTP GET 及 Memcached/Redis GET），其余流量正常交回用户态（图~\ref{fig:fastpath}）：在与 nginx 混部的五轮配对测试中，初版 \tier{trusted} 组件达到原生的 2.2--11.1 倍吞吐，补齐源码边界与指针检查进入 \tier{verified} 层级后达到原生的 2.5--14.0 倍（BIND 14.0 倍、Unbound 11.6 倍、Apache 11.0 倍、Memcached GET 2.9 倍、Redis GET 2.5 倍），且将 Apache 下沉至内核释放的 CPU 使同机 nginx 吞吐同步提高 97.7\%。
+Components bound to one service answer cacheable TCP requests (TCP DNS queries, static HTTP GETs, and Memcached/Redis GETs) directly inside Linux's TCP receive functions while forwarding all other traffic to userspace (Figure~\ref{fig:fastpath}): across five paired rounds alongside a co-located nginx server, initial \tier{trusted} versions achieve 2.2--11.1$\times$ native throughput, and adding source bounds and pointer checks moves every program into the \tier{verified} tier at 2.5--14.0$\times$ native throughput, while offloading Apache into the kernel frees CPU cycles that raise the co-located nginx server's throughput by 97.7\%.
+% 绑定于单个服务的组件直接在 Linux TCP 接收函数内应答可缓存请求（TCP DNS 查询、静态 HTTP GET 及 Memcached/Redis GET），其余流量正常交回用户态（图~\ref{fig:fastpath}）：在与 nginx 混部的五轮配对测试中，初版 \tier{trusted} 组件达到原生的 2.2--11.1 倍吞吐，补齐源码边界与指针检查进入 \tier{verified} 层级后达到原生的 2.5--14.0 倍，且将 Apache 下沉至内核释放的 CPU 使同机 nginx 吞吐同步提高 97.7\%。
 Standalone Apache reaches 13.5$\times$ native throughput (249,369 vs.\ 18,539 req/s); Redis GET p99 drops from 2.6--2.9\,ms to 0.58--0.85\,ms; nginx's cached static file receive component hits 5.7$\times$ median throughput with identical response bytes; standalone 16 connection DNS components lower median latency from 0.14--0.24\,ms to 0.005--0.019\,ms; a passthrough DNS variant forwarding one query every 50\,ms per connection sustains 14,733/15,687 vs.\ 13,125/11,884 qps with zero dropped queries; a \tier{trusted} kernel HAProxy relay reaches 1.44$\times$ native throughput across 32,000 verified responses; and a 91\,s live switching test on nginx (published at 30\,s, restored at 60\,s) transitions across 27,438 $\to$ 216,307 $\to$ 31,923 req/s without errors.
 % 单机独占时 Apache 达原生的 13.5 倍（249,369 对 18,539 req/s）；Redis GET p99 从 2.6--2.9\,ms 降至 0.58--0.85\,ms；nginx 静态缓存文件接收组件中位吞吐达 5.7 倍且响应逐字节一致；16 连接单机 DNS 组件将中位延迟从 0.14--0.24\,ms 降至 0.005--0.019\,ms；每连接每 50\,ms 透传一次查询的 DNS 版本在零丢包下实现 14,733/15,687 对 13,125/11,884 qps；\tier{trusted} 内核 HAProxy 转发在 32,000 个核验响应上达原生 1.44 倍；91\,s 的 nginx 在线切换测试（30\,s 发布、60\,s 恢复）零错误过渡于 27,438 $\to$ 216,307 $\to$ 31,923 req/s。
 Specialization also works at finer granularities and deeper subsystems: within one nginx process, a component selected per request accelerates only 4,096 byte file reads while 8,192 byte requests keep the baseline path (raising served throughput by 297\% across 994,872 responses verified byte for byte), and binding the kernel GET component to one of two co-located Redis instances yields 24,035 vs.\ 5,379 GET/s on its unmodified peer; in the storage and timer layers, chasing a five level index over 2,097,152 keys inside the block read completion callback completes 64 lookups across 320 block reads with exact matches on one disk alone, while binding custom scheduler and timer components to a 1\,ms real-time loop alongside PostgreSQL and a kernel build cuts 1\,ms period overruns from 0.76\% to 0.35\%--0.59\% without compiling a global \texttt{PREEMPT\_RT} kernel~\cite{preemptrt}.

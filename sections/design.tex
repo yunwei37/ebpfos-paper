@@ -167,9 +167,8 @@ This model also defines clear boundaries on what is excluded from standalone rep
 
 \begin{table}[t]
 \centering
-\footnotesize
-\setlength{\tabcolsep}{2.8pt}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{32mm}>{\raggedright\arraybackslash}p{48mm}@{}}
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{33mm}>{\raggedright\arraybackslash}p{47mm}@{}}
 \toprule
 \textbf{Guarantee (Lean~4 theorem)} & \textbf{Enforcing mechanism \& extra premises} \\
 \midrule
@@ -188,8 +187,8 @@ This model also defines clear boundaries on what is excluded from standalone rep
 % 形式化并发与隔离保证。
 Because verifying individual functions alone cannot prevent races during live updates across multiple functions, we formalize \sys{}'s runtime in Lean~4~\cite{lean4}, modeling components, selection rules, reversible patching transactions, operations, deferred work, preemptible migrating threads, and per-CPU x86-TSO store buffers~\cite{x86tso}.
 % 由于单函数验证本身不足以排除跨函数在线更新期间的并发竞争，我们在 Lean~4~\cite{lean4} 中对 \sys{} 运行时（组件、选择规则、可逆入口重定向事务、操作、延后工作、跨 CPU 迁移的可抢占线程及 x86-TSO 存储缓冲区~\cite{x86tso}）进行了形式化建模。
-Conditioned on each version's verified memory \emph{footprint} (its private state plus declared shared memory) and consistent rule caches, we prove four theorems (Table~\ref{tab:formal}): (G1) no operation or its deferred work ever observes a torn mix of old and new versions; (G2) an operation's behavior on private state matches running alone in a dedicated kernel configured with those versions; (G3) versions affect other scopes only through explicitly declared shared footprints; and (G4) updates across multiple functions linearize at a single point and retain undo logs sufficient to restore the exact prior state.
-% 在各版本内存\emph{访问范围（footprint）}（私有状态加声明的共享内存）与规则缓存一致的前提下，我们证明了四条定理（表~\ref{tab:formal}）：（G1）任何操作及其延后工作绝不会观测到新旧版本混杂的撕裂状态；（G2）操作在私有状态上的可观测行为等价于独占一台配置相同版本的内核；（G3）跨作用域影响严格受限于显式声明的共享内存；（G4）跨函数更新在单一线性化点生效并保留足以精确还原先前状态的撤销日志。
+Conditioned on each version's verified memory \emph{footprint} (private state plus declared shared memory) and consistent rule caches, we prove the four guarantees in Table~\ref{tab:formal}, ensuring that concurrent operations and live updates neither tear executions across versions nor leak mutations outside declared shared memory.
+% 在各版本内存\emph{访问范围（footprint）}（私有状态加声明的共享内存）与规则缓存一致的前提下，我们证明了表~\ref{tab:formal} 中的四条保证，确保并发操作与在线更新既不会造成跨版本的撕裂执行，也不会向声明共享内存之外泄露状态修改。
 
 \subsection{Compiling Unmodified Kernel C}
 % 编译未修改的内核 C 代码
