@@ -28,34 +28,32 @@ We evaluate four kernel configurations built progressively atop Kbuild's \texttt
 % 我们在 Kbuild 的 \texttt{tinyconfig} 之上逐步扩展出四种内核配置：\emph{minimal}（运行于 virtio 控制台与块设备的 BusyBox）、\emph{network}（增加 virtio-net、TCP 与 Unix socket）、\emph{file systems}（增加 ext4 等文件系统）以及 \emph{isolation}（集成网络、ext4、OverlayFS、cgroup、namespace、高精度定时器与 1\,kHz 时钟节拍）。
 Our baseline is the standard native Clang build of the exact same source and configuration, whereas the \sys{} image boots with its compiled eBPF JIT code linked in place (\S\ref{sec:aot}).
 % 基线为同一源码与配置的标准原生 Clang 构建，而 \sys{} 镜像则将编译生成的 eBPF JIT 代码原地链接后启动（\S\ref{sec:aot}）。
-Table~\ref{tab:setup} summarizes guest sizing, workloads, and measurement protocols across all experiments.
-% 表~\ref{tab:setup} 汇总了全部实验组的客户机规格、负载与测量流程。
-Throughout, a measurement \emph{interval} denotes a steady state window under one kernel version within a single boot, and a \emph{round} pairs a native baseline interval with an immediately following interval running a published component.
-% 全文中，测量\emph{区间}指同一次启动内某一版本下的稳态窗口，一\emph{轮}则由一个原生基线区间紧接一个发布组件后的区间配对组成。
+Unless noted otherwise in individual experiments, guests use 4 vCPUs and 2\,GiB RAM (4\,GiB for congestion control by port) and measure 30--40\,s steady state \emph{intervals} after a 5\,s warmup, where each paired \emph{round} compares a native baseline interval against an immediately following interval running a published component.
+% 除具体实验另有说明外，客户机默认配置 4 vCPU 与 2\,GiB 内存（按端口拥塞控制为 4\,GiB），在 5\,s 预热后采集 30--40\,s 的稳态测量\emph{区间}；每\emph{轮}配对测试由一个原生基线区间紧接一个运行已发布组件的区间组成。
 
-\begin{table*}[t]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llll@{}}
-\toprule
-\textbf{Experiment} & \textbf{Guest} & \textbf{Workload} & \textbf{Protocol}\\
-\midrule
-Baseline cost (RQ2) & 4 vCPU & \texttt{wrk} on nginx, \texttt{pgbench}, \texttt{redis-benchmark} (1M reqs) & 10 alternating rounds, 5\,s warmup, 30\,s\\
-Whole subsystems (RQ3) & 4 vCPU, 2\,GiB & HTTP, Redis, \texttt{pgbench} (scale 1, 16 clients, 4 jobs) & 1 boot, 5 rounds across 11 intervals of 30\,s\\
-Three services co-located (RQ4) & 4 vCPU, 2\,GiB & PostgreSQL, Redis, and HTTP in one guest & 1 boot, 30--40\,s interval per version\\
-Congestion control by port (RQ4) & 4 vCPU, 4\,GiB & nginx on target port, Redis on another & 1 boot (native, BBR, restored), 3$\times$30\,s\\
-EEVDF fix \& slab zeroing (RQ4) & 8 vCPU, 4\,GiB & PostgreSQL, Redis, and HTTP in one guest & 1 boot, 30--40\,s interval per version\\
-Allocator tuning per cgroup (RQ4) & 4 vCPU, 12\,GiB & LLVM build and npm test suite & 1 boot, 1 interval per version\\
-Scheduler wakeup variants (RQ4) & 4 vCPU, 2\,GiB & \texttt{pgbench} (16 clients), \texttt{redis-benchmark}, \texttt{wrk} & 1 boot per service, 5\,s warmup + 30\,s\\
-Fast paths per service (RQ4) & 4 vCPU & \texttt{memtier}, \texttt{dnsperf}, or \texttt{wrk} + co-located nginx (4t/32c) & 5 rounds of paired 30\,s intervals\\
-% Concurrent version switches (RQ5) & 4 vCPU, 2\,GiB & Worker threads invoking component of two functions & 4,000 live switches on each image\\
-\bottomrule
-\end{tabular*}
-\caption{Guest resources, workloads, and measurement protocols across evaluation groups.}
-% 表注：各实验组的客户机资源、负载与测量流程汇总。
-\label{tab:setup}
-\end{table*}
+% \begin{table*}[t]
+% \centering
+% \footnotesize
+% \setlength{\tabcolsep}{4pt}
+% \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llll@{}}
+% \toprule
+% \textbf{Experiment} & \textbf{Guest} & \textbf{Workload} & \textbf{Protocol}\\
+% \midrule
+% Baseline cost (RQ2) & 4 vCPU & \texttt{wrk} on nginx, \texttt{pgbench}, \texttt{redis-benchmark} (1M reqs) & 10 alternating rounds, 5\,s warmup, 30\,s\\
+% Whole subsystems (RQ3) & 4 vCPU, 2\,GiB & HTTP, Redis, \texttt{pgbench} (scale 1, 16 clients, 4 jobs) & 1 boot, 5 rounds across 11 intervals of 30\,s\\
+% Three services co-located (RQ4) & 4 vCPU, 2\,GiB & PostgreSQL, Redis, and HTTP in one guest & 1 boot, 30--40\,s interval per version\\
+% Congestion control by port (RQ4) & 4 vCPU, 4\,GiB & nginx on target port, Redis on another & 1 boot (native, BBR, restored), 3$\times$30\,s\\
+% EEVDF fix \& slab zeroing (RQ4) & 8 vCPU, 4\,GiB & PostgreSQL, Redis, and HTTP in one guest & 1 boot, 30--40\,s interval per version\\
+% Allocator tuning per cgroup (RQ4) & 4 vCPU, 12\,GiB & LLVM build and npm test suite & 1 boot, 1 interval per version\\
+% Scheduler wakeup variants (RQ4) & 4 vCPU, 2\,GiB & \texttt{pgbench} (16 clients), \texttt{redis-benchmark}, \texttt{wrk} & 1 boot per service, 5\,s warmup + 30\,s\\
+% Fast paths per service (RQ4) & 4 vCPU & \texttt{memtier}, \texttt{dnsperf}, or \texttt{wrk} + co-located nginx (4t/32c) & 5 rounds of paired 30\,s intervals\\
+% % Concurrent version switches (RQ5) & 4 vCPU, 2\,GiB & Worker threads invoking component of two functions & 4,000 live switches on each image\\
+% \bottomrule
+% \end{tabular*}
+% \caption{Guest resources, workloads, and measurement protocols across evaluation groups.}
+% % 表注：各实验组的客户机资源、负载与测量流程汇总。
+% \label{tab:setup}
+% \end{table*}
 
 \subsection{Kernel Compilation and Verification Coverage}
 % 全内核编译与验证覆盖率

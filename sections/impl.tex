@@ -16,28 +16,28 @@ During image construction, a native kernel of the same configuration boots insid
 On the runtime path, extended BPF system calls, direct jump patching, and lightweight subsystem hooks implement atomic publication and isolated execution.
 % 在运行路径上，扩展的 BPF 系统调用、直接跳转修补与轻量级子系统钩子共同支撑原子发布与隔离执行。
 
-\begin{table}[t]
-\centering
-\footnotesize
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lr@{}}
-\toprule
-\textbf{Kernel area} & \textbf{LoC (+ / --)} \\
-\midrule
-\texttt{kernel/bpf/} & +10,181 / --851 \\
-\texttt{kernel/ebpfos/} & +7,269 / --0 \\
-\texttt{arch/x86/} & +2,362 / --136 \\
-\texttt{include/} & +1,631 / --88 \\
-Subsystems \& tooling & +5,330 / --228 \\
-\midrule
-\textbf{Total (vs.\ upstream)} & \textbf{+26,773 / --1,303} \\
-\bottomrule
-\end{tabular*}
-\caption{Breakdown of \sys{}'s kernel modifications across 250 files (128 new files totaling 13,612 LoC) relative to upstream Linux 7.1.8.}
-% 表注：\sys{} 相对上游 Linux 7.1.8 在全部 250 个文件（含 128 个新建文件共 13,612 行）上的内核改动分布。
-\label{tab:kernel-diff}
-\end{table}
+% \begin{table}[t]
+% \centering
+% \footnotesize
+% \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lr@{}}
+% \toprule
+% \textbf{Kernel area} & \textbf{LoC (+ / --)} \\
+% \midrule
+% \texttt{kernel/bpf/} & +10,181 / --851 \\
+% \texttt{kernel/ebpfos/} & +7,269 / --0 \\
+% \texttt{arch/x86/} & +2,362 / --136 \\
+% \texttt{include/} & +1,631 / --88 \\
+% Subsystems \& tooling & +5,330 / --228 \\
+% \midrule
+% \textbf{Total (vs.\ upstream)} & \textbf{+26,773 / --1,303} \\
+% \bottomrule
+% \end{tabular*}
+% \caption{Breakdown of \sys{}'s kernel modifications across 250 files (128 new files totaling 13,612 LoC) relative to upstream Linux 7.1.8.}
+% % 表注：\sys{} 相对上游 Linux 7.1.8 在全部 250 个文件（含 128 个新建文件共 13,612 行）上的内核改动分布。
+% \label{tab:kernel-diff}
+% \end{table}
 
-Table~\ref{tab:kernel-diff} breaks down our kernel diff: core subsystems require under 200 LoC of lifecycle hooks with zero specialization logic, while the rest of the last row updates build tools and scripts.
-% 表~\ref{tab:kernel-diff} 给出了内核改动分布：核心业务子系统仅需不足 200 行生命周期钩子且不含任何特化逻辑，末行其余改动为构建工具与脚本更新。
+Relative to upstream Linux 7.1.8, our kernel modifications total +26,773 / --1,303 LoC across 250 files (13,612 LoC in 128 new files), with core subsystems requiring under 200 LoC of lifecycle hooks and zero specialization logic.
+% 相对上游 Linux 7.1.8，内核改动在 250 个文件上共计 +26,773 / --1,303 行（其中 128 个新建文件占 13,612 行），核心业务子系统仅需不足 200 行生命周期钩子且不含任何特化逻辑。
 Outside the running kernel, the C++/Python compiler passes (153K LoC), AOT builder (18K), loader/CLI (53K), userspace verifier and test harnesses (48K), and formal Lean~4 model (30K LoC; 1,704 theorems and lemmas proved from core axioms) operate entirely as offline or userspace tooling.
 % 在运行中内核之外，C++/Python 编译 pass（153K 行）、AOT 构建器（18K）、加载器与 CLI（53K）、用户态验证与测试工具（48K）以及形式化 Lean~4 模型（30K 行，基于核心公理证明 1,704 条定理与引理）全部作为离线或用户态工具运行。
