@@ -31,13 +31,17 @@
 % noindent textbf 同机服务的版本选择
 % - 固定扩展接口与按应用内核视图允许各服务选择或替换的代码范围
 % - 独立内核按服务定制的能力，以及保留原有共享对象时仍待解决的版本选择问题
+%
+% [Reply]:
+% 1. 非常赞同“问题 1”指出的逻辑层次问题：已在下方 2.1 中补入“多进程跨多函数操作原地共享长生命周期 inode/socket 对象、却被绑定在同一套全局子系统代码”的背景区分，顺畅串联第 2/3 段的两类同机混部冲突（性能策略冲突 vs. 安全加固与兼容冲突），并将第 4 段小标题与正文对齐为主动演进需求（Rapid in-kernel specialization and iteration with AI agents）。
+% 2. 关于是否按 2.1--2.4 大拆重写：建议保持第 2 章现有的紧凑两节篇幅（约 1.5 页），不拆成四节围绕“状态兼容/迁移”展开。原因是本文第一核心卖点是“内核开发与在线部署演进速度（尤其在 AI agent 时代）+ 按负载动态组合”，而非传统 DSU 状态迁移；若在 2.1--2.3 大篇幅讨论对象状态兼容条件，容易冲淡开篇抓人的实测痛点数据（71--171s 重启、ext4 拖慢 Redis、2.5--14.0x 快路径），也会把审稿人火力引向“C 共享状态如何自动迁移”（我们在 3.3 明确将不兼容布局/语义变更划在原地共享边界之外）。
 
 \section{Background and Motivation}
 % 背景与动机
 \label{sec:background}
 \label{sec:motivation}
 
-\note{[zhengjie]: see comments on top of background.tex}
+\note{[zhengjie]: see comments on top of background.tex; [reply]: see inline replies on top of background.tex and end of main.tex}
 
 We motivate why monolithic kernels need dynamic composability across four production scenarios (\S\ref{sec:mot-conflicts}) and situate \sys{} against existing OS architectures across the design space (\S\ref{sec:mot-space}).
 % 本节从四类真实生产痛点阐述单体内核为何需要动态可组合性（\S\ref{sec:mot-conflicts}），并在设计空间中横向对比既有操作系统架构的局限（\S\ref{sec:mot-space}）。
@@ -57,8 +61,8 @@ Linux livepatch~\cite{livepatch} updates individual C functions without rebootin
 
 \paragraph{Conflicting policies across co-located workloads.}
 % 同机混部负载在内核实现与策略上的正面冲突。
-To raise hardware utilization, deployments often pack latency-sensitive web tiers, databases, caches, real-time control loops, and batch builds in containers and cgroups onto a shared Linux kernel, yet these workloads rarely agree on a single optimal kernel implementation.
-% 为提升硬件利用率，生产环境常将延迟敏感的 Web 服务、数据库、缓存、实时控制环与批处理编译以容器和 cgroup 混部在同一 Linux 内核上，但这些负载很难对单一最优内核实现达成一致。
+To raise hardware utilization, deployments often pack latency-sensitive web tiers, databases, caches, real-time control loops, and batch builds in containers and cgroups onto a shared Linux kernel where processes share live, long-lived \texttt{inode} and \texttt{socket} objects in place across multi-function operations, yet remain bound to one global implementation of each subsystem.
+% 为提升硬件利用率，生产环境常将延迟敏感的 Web 服务、数据库、缓存、实时控制环与批处理编译以容器和 cgroup 混部在同一 Linux 内核上；各进程虽在跨函数操作中原地共享活跃的长生命周期 \texttt{inode} 与 \texttt{socket} 对象，却被迫绑定每个子系统的单一全局实现。
 Deploying upstream \texttt{ext4} globally raises nginx throughput from 18,543 to 18,821 HTTP req/s, yet drops co-located Redis SET throughput from 4,370 to 3,706 req/s (\S\ref{sec:eval-compose}).
 % 全局启用上游 \texttt{ext4} 虽能将 nginx 吞吐从 18,543 提升至 18,821 HTTP req/s，却使同机 Redis SET 吞吐从 4,370 跌至 3,706 req/s（\S\ref{sec:eval-compose}）。
 Scheduler wakeup policies diverge even more sharply: three variants of Linux's fair-class wakeup path boost standalone PostgreSQL (+15.6\%), Redis SET/GET (+478\%/+91.3\%), and nginx (+37.4\%), yet applying PostgreSQL's preferred variant to Redis degrades SET/GET by 14.1\% and 43.0\%; similar conflicts arise across allocator policies between build and test suites (\S\ref{sec:eval-usecases}).
@@ -66,17 +70,17 @@ Scheduler wakeup policies diverge even more sharply: three variants of Linux's f
 
 \paragraph{All-or-nothing security hardening and legacy compatibility.}
 % 安全加固与遗留兼容性“一刀切”耦合。
-Security mitigations, real-time preemption, and legacy compatibility knobs exhibit the same global coupling on a shared kernel: \texttt{init\_on\_free} zeroes freed slab objects for every process from boot, \texttt{PREEMPT\_RT} is selected at compile time~\cite{preemptrt}, and relaxing \texttt{mmap\_min\_addr} for a legacy binary requires either lowering the global sysctl or granting broad \texttt{CAP\_SYS\_RAWIO} privilege~\cite{capabilities} (as BPF LSM hooks can only tighten, not relax, checks~\cite{bpflsm}).
-% 在共享内核上，安全缓解、实时抢占与遗留兼容开关同样呈全局耦合：\texttt{init\_on\_free} 从开机起对所有进程清零释放的 slab 对象，\texttt{PREEMPT\_RT} 在编译期全局锁定~\cite{preemptrt}，而为遗留程序放宽 \texttt{mmap\_min\_addr} 要么调低全局 sysctl，要么授予权限过宽的 \texttt{CAP\_SYS\_RAWIO}~\cite{capabilities}（BPF LSM 钩子也只能收紧而无法按进程放宽~\cite{bpflsm}）。
+Security mitigations, real-time preemption, and legacy compatibility knobs create a second class of conflict across co-located workloads: \texttt{init\_on\_free} zeroes freed slab objects for every process from boot, \texttt{PREEMPT\_RT} is selected at compile time~\cite{preemptrt}, and relaxing \texttt{mmap\_min\_addr} for a legacy binary requires either lowering the global sysctl or granting broad \texttt{CAP\_SYS\_RAWIO} privilege~\cite{capabilities} (as BPF LSM hooks can only tighten, not relax, checks~\cite{bpflsm}).
+% 安全缓解、实时抢占与遗留兼容开关在混部负载之间造成了第二类全局冲突：\texttt{init\_on\_free} 从开机起对所有进程清零释放的 slab 对象，\texttt{PREEMPT\_RT} 在编译期全局锁定~\cite{preemptrt}，而为遗留程序放宽 \texttt{mmap\_min\_addr} 要么调低全局 sysctl，要么授予权限过宽的 \texttt{CAP\_SYS\_RAWIO}~\cite{capabilities}（BPF LSM 钩子也只能收紧而无法按进程放宽~\cite{bpflsm}）。
 Operators must therefore either impose hardening overhead and compatibility relaxations on every tenant, or partition services into separate VMs that sacrifice shared page caches and sockets while more than doubling resident memory (\S\ref{sec:eval-compose}).
 % 运维人员因此不得不让所有租户共同承担加固开销或放宽安全限制，或者将各服务拆入独立虚拟机，从而放弃共享页缓存与 socket 并付出逾两倍的驻留内存代价（\S\ref{sec:eval-compose}）。
 
-\paragraph{Hook-bound extensibility for workload specialization.}
-% 预埋钩子对单服务特化与新功能演进的束缚。
-Finally, domain-specific services and automated coding agents gain substantial speedups when custom fast paths run inside the kernel, whether answering cached DNS, HTTP, or KV requests along TCP receive paths (2.5--14.0$\times$ throughput), chasing disk indices in block completion callbacks, or creating lightweight build workspaces (\S\ref{sec:eval-usecases}).
-% 最后，领域特定服务与自动化编码 agent 若能将定制快路径下沉至内核运行，如在 TCP 接收路径内直接应答缓存的 DNS、HTTP 或键值请求（2.5--14.0 倍吞吐）、在块完成回调中追踪磁盘索引或构建轻量级编译工作区，均可获得显著收益（\S\ref{sec:eval-usecases}）。
-Today, however, safe in-kernel extensibility via eBPF is restricted to fixed hooks merged upstream in advance (\texttt{sched\_ext}~\cite{schedext}, for example, moves tasks into a separate scheduling class rather than evolving \texttt{fair} itself); customizing arbitrary VFS, TCP, allocator, or scheduler functions outside those hooks requires maintaining out-of-tree kernel forks or loading unverified global patches.
-% 然而，现有的 eBPF 安全扩展仅限于预先合入上游的固定钩子（例如 \texttt{sched\_ext}~\cite{schedext} 只能将任务迁入独立调度类而非演进 \texttt{fair} 本身）；若想定制钩子之外的任意 VFS、TCP、分配器或调度函数，仍不得不维护树外内核分支或加载未验证的全局补丁。
+\paragraph{Rapid in-kernel specialization and iteration with AI agents.}
+% 内核态快路径特化与 AI agent 快速迭代。
+Finally, services and AI coding or tuning agents~\cite{kgent,policysmith,schedcp} can now synthesize custom kernel fast paths and subsystem optimizations in seconds: services gain 2.5--14.0$\times$ throughput by answering cached DNS, HTTP, or KV requests along TCP receive paths or chasing disk indices in block completion callbacks, while AI agents generate custom VFS, allocator, and path lookup components to accelerate their own build and test sandboxes (\S\ref{sec:eval-usecases}).
+% 最后，现代服务以及 AI 编码与调优 agent~\cite{kgent,policysmith,schedcp} 已能在数秒内生成定制的内核快路径与子系统优化：业务服务通过在 TCP 接收路径内直接应答缓存的 DNS、HTTP 或键值请求以及在块完成回调中追踪磁盘索引可获得 2.5--14.0 倍吞吐，AI agent 也能自动合成定制的 VFS、分配器与路径查找组件来加速自身的编译测试沙箱（\S\ref{sec:eval-usecases}）。
+Today, however, safe in-kernel iteration via eBPF is confined to fixed hooks merged upstream in advance (\texttt{sched\_ext}~\cite{schedext}, for example, moves tasks into a separate scheduling class rather than evolving \texttt{fair} itself); testing or deploying changes to arbitrary VFS, TCP, allocator, or scheduler functions outside those hooks still requires maintaining out-of-tree kernel forks, rebooting guests, or risking the entire host with unverified global patches.
+% 然而，现有的 eBPF 安全迭代被限制在预先合入上游的固定钩子之内（例如 \texttt{sched\_ext}~\cite{schedext} 只能将任务迁入独立调度类而非演进 \texttt{fair} 本身）；要想测试或上线钩子之外任意 VFS、TCP、分配器或调度函数的改动，依然不得不维护树外内核分支、重启客户机，或让整机承担未验证全局补丁的风险。
 
 \subsection{Design Space and Existing Limitations}
 % 设计空间与既有架构局限
