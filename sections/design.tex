@@ -158,10 +158,10 @@ Beyond individual functions, \sys{} governs how coexisting versions interact ove
 % 共存版本在同一地址空间内遵循发布前检查的三条规则访问共享结构（\texttt{inode}、\texttt{socket}、\texttt{task\_struct}）：
 (1) semantics-preserving specializations from the same source share objects freely and withdraw if a recorded invariant changes;
 % (1) 同源保语义特化版本可自由共享对象，记录的不变式变化时自动撤回；
-(2) versions that alter struct layouts are restricted to objects proved private to a single view (incompatible format changes to live shared structures require explicit state migration);
-% (2) 改变结构体布局的版本仅限作用于经静态证明归单一视图私有的对象（对活跃共享结构做不兼容格式改写仍需显式状态迁移）；
-and (3) versions that preserve field layouts, lock protocols, and invariants run concurrently per scope over shared objects.
-% (3) 保持字段布局、锁协议与不变式的版本可按作用域在共享对象上并发运行。
+(2) versions that alter struct layouts or reinterpret existing field semantics are restricted to objects proved private to a single view (incompatible format or semantic changes to live shared structures require explicit state migration);
+% (2) 改变结构体布局或重定义既有字段语义的版本仅限作用于经静态证明归单一视图私有的对象（对活跃共享结构做不兼容格式或语义改写仍需显式状态迁移）；
+and (3) versions that preserve field layouts checked via BTF alongside lock protocols and field invariants run concurrently per scope over shared objects and roll back cleanly to prior code without state conversion.
+% (3) 保持经 BTF 校验的字段布局以及锁协议与字段不变式的版本，可按作用域在共享对象上并发运行，并在无需状态转换的前提下无损回滚至旧代码。
 This model also defines clear boundaries on what is excluded from standalone or per-service replacement: boot-only \texttt{.init.text} code reclaimed after startup, low-level hand-written assembly (\texttt{.S}) entry stubs, unpatchable \texttt{noinstr} primitives, and \sys{}'s own TCB are not replaced individually (\S\ref{sec:eval-coverage}), while tightly coupled global state (such as the core page allocator or global run queues) can be hot-swapped globally but not run with conflicting algorithms per cgroup over the same queue.
 % 该模型同时划定了不可独立替换或不可按单服务隔离的清晰边界：启动后释放的 \texttt{.init.text} 代码、底层手写汇编（\texttt{.S}）入口桩、无修补入口的 \texttt{noinstr} 原语以及 \sys{} 自身的 TCB 不做独立在线替换（\S\ref{sec:eval-coverage}）；核心页分配器或全局运行队列等强耦合全局状态支持整机原子热换，但不能在同一全局队列上按 cgroup 并行运行冲突算法。
 
@@ -251,8 +251,8 @@ Unlike upstream Linux's JIT, which bakes live runtime addresses into emitted cod
 % 动态加载与按作用域执行
 \label{sec:scope}
 
-At runtime, \sys{} loads and checks new component versions in the control plane and routes operations to each scope's chosen versions at monolithic speed in the data plane (Figure~\ref{fig:design}b), enforcing G1--G4 (\S\ref{sec:safety}).
-% 在运行期，\sys{} 在控制面加载并校验新组件版本，在数据面以单体内核速度将各操作路由至所属作用域选定的版本（图~\ref{fig:design}b），从而落实 G1--G4（\S\ref{sec:safety}）。
+At runtime, \sys{} coordinates three orthogonal mechanisms across the control and data planes (Figure~\ref{fig:design}b): atomic link publication governs when updates and rollbacks become visible (G4), sparse kernel views and per-object operations tables isolate which machine code each workload executes without per-call checks (G2, G3), and one-shot binding at operation entry keeps every in-flight operation and its deferred work on a single version across concurrent switches (G1, \S\ref{sec:safety}).
+% 在运行期，\sys{} 在控制面与数据面协同三项正交机制（图~\ref{fig:design}b）：原子 link 发布控制更新与回滚何时对外可见（G4），稀疏内核视图与按对象操作表在不引入逐次调用检查的前提下隔离各负载执行的机器码（G2、G3），而操作入口的单次绑定则确保并发切换期间每个在途操作及其延后工作始终运行在单一版本上（G1，\S\ref{sec:safety}）。
 \paragraph{Admission checks, atomic links, and rollback.}
 % 准入检查、原子切换与精确回滚。
 Before any loaded update (or new kernel feature without predefined hooks) becomes visible, \sys{} verifies invariants across the component and commits all entry updates in one reversible transaction.
@@ -261,8 +261,8 @@ Specifically, the running kernel's verifier and JIT check and compile each funct
 % 具体而言，运行中内核的 verifier 与 JIT 逐个检查并编译函数，准入检查器结合运行中版本映射核验十项条件，涵盖依赖闭包、共享数据与结构体布局兼容性（\S\ref{sec:safety}）、作用域层级策略、静默点发布、回滚就绪状态及入口完整覆盖。
 If multiple components share an unpatchable callee (\texttt{inline} or \texttt{noinstr}), \sys{} bundles them into one publication transaction so callers and callees switch together.
 % 若多个组件共用同一个不可独立修补的被调函数（\texttt{inline} 或 \texttt{noinstr}），\sys{} 将它们合并进同一发布事务以同步切换。
-An extended BPF link binds all target functions and patches their entries with single direct x86 \texttt{jmp} instructions in one synchronized batch (enforcing G4): it records the original entry bytes in an undo log so closing the link or aborting any failed step restores prior machine code byte for byte, while superseded versions remain in memory until livepatch stack checks and RCU grace periods confirm all frames and callbacks have exited~\cite{livepatch}.
-% 扩展的 BPF link 绑定全部目标函数，跨越单一 epoch 边界成批在入口写入单条直接 x86 \texttt{jmp} 指令（落实 G4）：它将原始入口字节记录在撤销日志中，使关闭 link 或中途报错时可逐字节还原旧机器码，而被替换版本常驻内存直至类 livepatch 栈检查与 RCU 宽限期确认所有栈帧与回调均已退出~\cite{livepatch}。
+An extended BPF link then commits the update in one reversible step (enforcing G4): global updates patch all target function entries with single direct x86 \texttt{jmp} instructions in one synchronized batch, whereas scoped updates leave shared kernel text untouched and instead atomically publish prebuilt kernel views and operations tables into the active version map; in both cases, an undo log records the prior state (such as original entry bytes) so closing the link restores prior execution immediately, while superseded code remains in memory until livepatch stack checks and RCU grace periods confirm all frames and callbacks have exited~\cite{livepatch}.
+% 随后，扩展的 BPF link 在单一可逆步骤中提交更新（落实 G4）：全局更新成批在所有目标函数入口写入单条直接 x86 \texttt{jmp} 指令，而按作用域更新则不改动共享内核代码段，改为将预构建的内核视图与操作表原子发布至活跃版本映射；两种路径均通过撤销日志记录旧状态（如原始入口字节），关闭 link 即可立即恢复原有执行，被替换代码则常驻内存直至类 livepatch 栈检查与 RCU 宽限期确认所有栈帧与回调均已退出~\cite{livepatch}。
 
 \paragraph{One-shot selection rules and cached scope dispatch.}
 % 单次选择规则与缓存分发。
