@@ -35,8 +35,9 @@ Throughout, a measurement \emph{interval} denotes a steady state window under on
 
 \begin{table*}[t]
 \centering
-\scriptsize
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{33mm}>{\raggedright\arraybackslash}p{19mm}>{\raggedright\arraybackslash}p{58mm}>{\raggedright\arraybackslash}p{50mm}@{}}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{36mm}>{\raggedright\arraybackslash}p{21mm}>{\raggedright\arraybackslash}p{63mm}>{\raggedright\arraybackslash}p{49mm}@{}}
 \toprule
 \textbf{Experiment} & \textbf{Guest} & \textbf{Workload} & \textbf{Protocol}\\
 \midrule
@@ -106,9 +107,8 @@ To measure the inherent overhead of executing Linux compiled as eBPF without any
 
 \begin{table}[t]
 \centering
-\scriptsize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lr@{}}
+\footnotesize
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lr@{}}
 \toprule
 \textbf{Workload / Metric} & \textbf{\sys{} vs.\ native} \\
 \midrule
@@ -125,7 +125,7 @@ nginx (\texttt{wrk}) & 1.142$\times$ \\
 Booted kernel memory delta & +15,128\,KiB \\
 Published upstream ext4 (842 progs) & +24.2\,MB JIT code \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \caption{Baseline time and space overhead of \sys{} relative to native Linux across ten alternating rounds (zero request errors).}
 % 表注：十轮交替测量中 \sys{} 相对原生 Linux 的基线时间与空间开销（请求错误数为零）。
 \label{tab:cost}
@@ -174,8 +174,8 @@ Within 100\,ms of each switch, p99 latencies for PostgreSQL (218\,ms), nginx (8.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/switching.pdf}
-\caption{Tail latency during 100 live switches of the entire fair scheduling class under concurrent PostgreSQL, Redis, and nginx load. Within 100\,ms of each switch, p99 latency stays below a native baseline run.}
-% 图注：在 PostgreSQL、Redis 与 nginx 并发负载下连续 100 次在线切换完整公平调度类的尾延迟表现。切换前后 100\,ms 窗口内的 p99 延迟保持在原生基线运行之下。
+\caption{Live subsystem replacement under active load: (a) median switch time for \texttt{virtio-net} (0.05\,ms) and \texttt{fair\_sched\_class} (0.21\,ms) versus rebooting a VM (121\,s), and (b) p99 latency within 100\,ms of 100 live scheduler switches normalized to a steady native run (1.0$\times$, zero latency spikes).}
+% 图注：活跃负载下的子系统在线替换：(a) \texttt{virtio-net}（0.05\,ms）与 \texttt{fair\_sched\_class}（0.21\,ms）的中位切换耗时对比虚拟机重启（121\,s），(b) 连续 100 次调度器在线切换前后 100\,ms 窗口内相对原生稳态运行（1.0 倍）的归一化 p99 延迟（零尖刺）。
 \label{fig:switching}
 \end{figure}
 
@@ -200,9 +200,9 @@ All 14 use cases in Table~\ref{tab:usecases} modify core VFS, TCP, allocator, me
 
 \begin{table*}[t]
 \centering
-\scriptsize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}llll@{}}
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llll@{}}
 \toprule
 \textbf{Use Case} & \textbf{Kernel Area} & \textbf{Scope} & \textbf{Key Empirical Outcome} \\
 \midrule
@@ -226,7 +226,7 @@ Block index \& real-time loop & Block / sched+timer & disk / proc & 5 level inde
 \multicolumn{4}{@{}l}{\emph{Automated synthesis of kernel components}} \\
 Synthesized kernel components & VFS / PID / lookup & cgroup & Verified \texttt{filemap\_get\_entry}/\texttt{alloc\_pid}; 46.2K vs.\ 25.9K workspaces/s; Bazel --15.1\% \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \caption{Overview of kernel composition use cases per workload evaluated in \sys{}, spanning file systems, networking, scheduling, memory safety, storage, containers, and real-time control.}
 % 表注：\sys{} 所评估的按服务内核组合用例总览，覆盖文件系统、网络、调度、内存安全、存储、容器与实时控制。
 \label{tab:usecases}
@@ -235,8 +235,8 @@ Synthesized kernel components & VFS / PID / lookup & cgroup & Verified \texttt{f
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/compose.pdf}
-\caption{Resolving policy conflicts across services: (a) normalized throughput across four sequential intervals within one boot (1: initial, 2: global, 3: nginx cgroup, 4: restored) when isolating upstream ext4 to nginx, and (b) paired build/test time delta over five rounds under the BPF map ID allocator change (negative is faster).}
-% 图注：化解服务间策略冲突：(a) 将上游 ext4 限定于 nginx 时同一次启动内四个顺序区间（1：初始、2：全局、3：仅 nginx cgroup、4：恢复）的归一化吞吐，(b) 五轮配对测量中 BPF map ID 分配器改动对构建与测试耗时的影响（负值表示加速）。
+\caption{Eliminating policy regressions across co-located workloads: (a) co-located Redis SET throughput drops by 23\% under a global \texttt{ext4} upgrade (3.7K req/s) but suffers zero loss when \sys{} isolates \texttt{ext4} to nginx's cgroup (4.8K req/s), and (b) BPF map ID allocator tuning speeds up LLVM builds (--40.9\,s) while \sys{} insulates the co-located npm suite (--1.0\,s vs.\ +19.2\,s global slowdown).}
+% 图注：消除混部负载间的策略退化：(a) 全局升级 \texttt{ext4} 使同机 Redis SET 吞吐下跌 23\%（3.7K req/s），而 \sys{} 将其限定于 nginx cgroup 时零损失（4.8K req/s）；(b) 分配器调优加速 LLVM 编译（--40.9\,s）的同时，\sys{} 避免了全局开启对同机 npm 测试造成的 +19.2\,s 退化（--1.0\,s）。
 \label{fig:compose}
 \end{figure}
 
@@ -264,8 +264,8 @@ Finally, when co-locating an LLVM build and an npm test suite in separate cgroup
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/usecases.pdf}
-\caption{Specialization gains per service: (a) preferred fair scheduler wakeup variants measured per service, and (b) workspace creation/removal throughput using the agent's custom path lookup component versus mount namespaces and OverlayFS.}
-% 图注：单服务特化收益：(a) 各服务运行偏好公平调度唤醒变体的吞吐提升，(b) 使用 agent 专用路径查找组件对比挂载命名空间加 OverlayFS 的工作区创建与销毁吞吐。
+\caption{Workload specialization without peer interference: (a) global fair scheduler wakeup variants hurt neighboring services (up to --43\%), whereas \sys{} gives each cgroup its preferred variant with zero regressions, and (b) agent sandbox creation/removal reaches 1.8$\times$ OverlayFS throughput via a custom path lookup component.}
+% 图注：无邻近干扰的按负载特化：(a) 全局启用任一公平调度唤醒变体均会拖慢其他服务（最高 --43\%），而 \sys{} 让各 cgroup 运行各自最优变体且零退化；(b) 自定义路径查找组件使 agent 沙箱创建与销毁吞吐达到 OverlayFS 的 1.8 倍。
 \label{fig:usecases}
 \end{figure}
 
