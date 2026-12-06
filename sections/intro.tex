@@ -56,8 +56,8 @@ Meanwhile, co-located workloads sharing a Linux kernel, from databases and web s
 
 For decades, OS designs have treated monolithic compatibility and runtime composability as mutually exclusive.
 % 长期以来，操作系统设计一直将单体内核的兼容性与运行期动态可组合性视为鱼与熊掌。
-Within Linux, live patching~\cite{livepatch,ksplice} applies unsafe function updates globally and cannot swap whole subsystems; eBPF extensions~\cite{xdp,tcpstructops,schedext,xrp} remain confined to predefined callbacks; and kernel Rust~\cite{rustlinux,rex} covers only newly written modules rather than existing C code.
-% 在 Linux 内部，热补丁~\cite{livepatch,ksplice} 对整机施加不安全的单函数更新且无法替换完整子系统；eBPF 扩展~\cite{xdp,tcpstructops,schedext,xrp} 受限于预定义回调；内核 Rust~\cite{rustlinux,rex} 也仅覆盖新编写模块而非存量 C 代码。
+Within Linux, live patching~\cite{livepatch,ksplice} applies unsafe function updates globally and cannot swap whole subsystems; eBPF extensions~\cite{xdp,tcpstructops,schedext,xrp} remain confined to predefined callbacks; and kernel modules operate globally behind module interfaces, with safe Rust~\cite{rustlinux,rex} covering only newly written modules rather than existing C code.
+% 在 Linux 内部，热补丁~\cite{livepatch,ksplice} 对整机施加不安全的单函数更新且无法替换完整子系统；eBPF 扩展~\cite{xdp,tcpstructops,schedext,xrp} 受限于预定义回调；内核模块仅在模块接口后全局生效，且安全 Rust~\cite{rustlinux,rex} 仅覆盖新编写模块而非存量 C 代码。
 Conversely, architectures that split or duplicate the OS sacrifice performance or compatibility: microkernels~\cite{minix3,genode,sel4} incur IPC overhead across isolated servers; exokernels, library OSes, unikernels, and VMs or sandboxes~\cite{exokernel,ebbrt,unikraft,gvisor,firecracker} isolate OS stacks per tenant, but add overhead and still require restarts for kernel updates; and safe language OSes~\cite{singularity,redleaf,theseus} require rewriting the entire OS from scratch (\S\ref{sec:background}, \S\ref{sec:related}).
 % 反过来，拆分或复制操作系统的架构则牺牲了性能或兼容性：微内核~\cite{minix3,genode,sel4} 在独立服务间引入 IPC 开销；exokernel、库操作系统、unikernel 以及虚拟机与沙箱~\cite{exokernel,ebbrt,unikraft,gvisor,firecracker} 按租户隔离 OS 栈，但带来额外开销且更新内核仍需重启；安全语言操作系统~\cite{singularity,redleaf,theseus} 则必须从头重写整个系统（\S\ref{sec:background}、\S\ref{sec:related}）。
 

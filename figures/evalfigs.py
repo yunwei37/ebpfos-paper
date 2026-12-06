@@ -102,7 +102,7 @@ cols_c = [RED, BLUE, BLUE]
 a1.bar(xs_c, vals_c, width=0.56, color=cols_c, zorder=2)
 a1.text(0.0, 7.3 + 3.2, "7.3%", ha="center", va="bottom", fontsize=8.3, fontweight="bold", color=RED)
 a1.text(1.08, 69.9 + 3.2, "69.9%", ha="center", va="bottom", fontsize=8.3, fontweight="bold", color=BLUE)
-a1.text(2.16, 93.3 + 5.5, "93.3%", ha="center", va="bottom", fontsize=8.3, fontweight="bold", color=BLUE)
+a1.text(2.16, 103.5, "93.3%", ha="center", va="bottom", fontsize=8.3, fontweight="bold", color=BLUE)
 
 a1.set_xlim(-0.52, 2.70)
 a1.set_ylim(0, 126)

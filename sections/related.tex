@@ -10,28 +10,19 @@ In Linux, eBPF supports callback extensions across networking~\cite{xdp,bmc,hxdp
 % 在 Linux 中，eBPF 支撑了网络~\cite{xdp,bmc,hxdp,spright,dint,etran,k2,merlin,enetstl,netedit,electrode,syrup}、存储与内存~\cite{xrp,bpfstorage,extfuse,syncord,cacheext,fetchbpf,pageflex}、CPU 与 GPU 调度~\cite{schedext,ghost,gpuext}、安全~\cite{bpflsm,bpftoken}、卸载与替代运行时~\cite{kerneloffload,bpftime,peer,vbpf,kflex}、自动化合成~\cite{kgent,policysmith,schedcp} 及生态研究~\cite{xdpsurvey,ebpfapp,ebpfdev,depsurf} 等回调扩展。
 Complementary work verifies or fuzzes the eBPF verifier~\cite{agni,tnum,shachnai,statembed,bvf,brf,prevail,proveit,vep,pcbpf,verifiersafe} and JITs~\cite{jitterbug,jitk,certrbpf}, writes extensions in Rust~\cite{rex,untenable}, or sandboxes extension execution~\cite{moat,safebpf,hive,beebox,sandbpf,krakenguard,sokebpf,ebpfsecurity}.
 % 互补研究验证或模糊测试了 eBPF verifier~\cite{agni,tnum,shachnai,statembed,bvf,brf,prevail,proveit,vep,pcbpf,verifiersafe} 与 JIT~\cite{jitterbug,jitk,certrbpf}、用 Rust 编写扩展~\cite{rex,untenable}，或对扩展执行做沙箱加固~\cite{moat,safebpf,hive,beebox,sandbpf,krakenguard,sokebpf,ebpfsecurity}。
-Whereas eBPF extensions are confined to predefined callbacks and kernel Rust~\cite{rex,rustlinux} covers only newly written Rust code, \sys{} compiles Linux's existing C codebase directly and benefits from ongoing verifier and JIT advances.
-% 不同于受限于预定义回调的 eBPF 扩展以及仅覆盖新编写 Rust 代码的内核 Rust~\cite{rex,rustlinux}，\sys{} 直接编译 Linux 存量 C 代码库，并可持续受益于 verifier 与 JIT 的演进。
+Whereas eBPF extensions are confined to predefined callbacks and kernel modules (including Rust modules~\cite{rex,rustlinux}) cannot evolve core C subsystems per workload, \sys{} compiles Linux's existing C codebase directly and benefits from ongoing verifier and JIT advances.
+% 不同于受限于预定义回调的 eBPF 扩展以及无法按负载演进核心 C 子系统的内核模块（含 Rust 模块~\cite{rex,rustlinux}），\sys{} 直接编译 Linux 存量 C 代码库，并可持续受益于 verifier 与 JIT 的演进。
 
-\paragraph{Decomposed, safe language, and compartmentalized OSes.}
-% 拆分式、安全语言与隔舱化操作系统。
-Microkernels, multikernels, and shared address space OSes reorganize services and state across isolated servers or nodes~\cite{liedtke,l3sel4,minix3,genode,sel4,oskit,barrelfish,nros,opal,twizzler,mufork}.
-% 微内核、多内核与共享地址空间操作系统在独立服务或节点间重新组织系统服务与状态~\cite{liedtke,l3sel4,minix3,genode,sel4,oskit,barrelfish,nros,opal,twizzler,mufork}。
-Safe language OSes such as Singularity, RedLeaf, and Theseus enforce isolation or live component replacement through language semantics, while other efforts write subsystems in Rust or prove functional correctness on new kernels built from scratch~\cite{singularity,redleaf,theseus,tock,biscuit,asterinas,bento,rustlinux,hyperkernel,serval,certikos,sekvm,spoq,atmosphere,ticktock}.
-% Singularity、RedLeaf 与 Theseus 等安全语言操作系统利用语言语义实现隔离或组件在线替换，另一些工作用 Rust 编写子系统或在从头构建的新内核上证明功能正确性~\cite{singularity,redleaf,theseus,tock,biscuit,asterinas,bento,rustlinux,hyperkernel,serval,certikos,sekvm,spoq,atmosphere,ticktock}。
-Compartmentalization frameworks isolate kernel drivers or library compartments across protection domains~\cite{nooks,lxfi,lxds,lvd,ksplit,virtuos,hakc,ddreuse,cubicleos,librettos}, and WebAssembly isolates modules behind separate linear memories~\cite{wasmcm}.
-% 隔舱化框架跨保护域隔离内核驱动或库隔舱~\cite{nooks,lxfi,lxds,lvd,ksplit,virtuos,hakc,ddreuse,cubicleos,librettos}，WebAssembly 则以独立线性内存隔离模块~\cite{wasmcm}。
-\sys{} instead checks modular boundaries at compile and load time while keeping one monolithic C kernel over shared objects without IPC or domain switches.
-% \sys{} 则将模块边界检查置于编译期与加载期，在免除 IPC 与保护域切换的前提下维持共享对象上的单一单体 C 内核。
-
-\paragraph{Library OSes, kernel bypass, and specialized kernels.}
-% 库操作系统、内核旁路与专用内核。
-Exokernels, library OSes, and unikernels link specialized OS stacks into each application at build time~\cite{exokernel,ebbrt,mirage,flexos,unikraft,rump,linuxwasm,graphene,drawbridge}, while kernel bypass data planes and userspace runtimes move networking, storage, and scheduling out of the kernel~\cite{arrakis,ix,demikernel,junction,dune,shenango,caladan,shinjuku,skyloft}.
-% Exokernel、库操作系统与 unikernel 在构建期将专用 OS 栈链接进各应用~\cite{exokernel,ebbrt,mirage,flexos,unikraft,rump,linuxwasm,graphene,drawbridge}，内核旁路数据面与用户态运行时则将网络、存储与调度移出内核~\cite{arrakis,ix,demikernel,junction,dune,shenango,caladan,shinjuku,skyloft}。
-Other systems build separate real-time, trimmed, or tuned Linux images~\cite{preemptrt,xenomai,lupine,ukl,xcontainers,kasr,tailoring,cozart,xkernel} or isolate each tenant in its own sandbox kernel, microVM, or container unit~\cite{gvisor,firecracker,metteagle,vboids}.
-% 另一类系统构建独立的实时、裁剪或调优 Linux 镜像~\cite{preemptrt,xenomai,lupine,ukl,xcontainers,kasr,tailoring,cozart,xkernel}，或将每个租户放入独立沙箱内核、微虚拟机或容器单元~\cite{gvisor,firecracker,metteagle,vboids}。
-\sys{} instead lets co-located workloads specialize kernel code dynamically at runtime while sharing live \texttt{inode} and \texttt{socket} objects in one Linux kernel.
-% 相比之下，\sys{} 允许混部负载在同一 Linux 内核中原地共享活跃 \texttt{inode} 与 \texttt{socket} 对象的同时，在运行期动态特化内核代码。
+\paragraph{Decomposed, safe language, and specialized OSes.}
+% 拆分式、安全语言与专用化操作系统。
+Microkernels, multikernels, and shared address space OSes reorganize services and state across isolated servers or nodes~\cite{liedtke,l3sel4,minix3,genode,sel4,oskit,barrelfish,nros,opal,twizzler,mufork}, while compartmentalization frameworks isolate kernel drivers or library compartments across protection domains~\cite{nooks,lxfi,lxds,lvd,ksplit,virtuos,hakc,ddreuse,cubicleos,librettos} and WebAssembly isolates modules behind separate linear memories~\cite{wasmcm}.
+% 微内核、多内核与共享地址空间操作系统在独立服务或节点间重新组织系统服务与状态~\cite{liedtke,l3sel4,minix3,genode,sel4,oskit,barrelfish,nros,opal,twizzler,mufork}，隔舱化框架跨保护域隔离内核驱动或库隔舱~\cite{nooks,lxfi,lxds,lvd,ksplit,virtuos,hakc,ddreuse,cubicleos,librettos}，WebAssembly 则以独立线性内存隔离模块~\cite{wasmcm}。
+Safe language OSes such as Singularity, RedLeaf, and Theseus enforce isolation or live component replacement through language semantics, and related efforts write subsystems in Rust or prove functional correctness on new kernels built from scratch~\cite{singularity,redleaf,theseus,tock,biscuit,asterinas,bento,rustlinux,hyperkernel,serval,certikos,sekvm,spoq,atmosphere,ticktock}.
+% Singularity、RedLeaf 与 Theseus 等安全语言操作系统利用语言语义实现隔离或组件在线替换，相关工作用 Rust 编写子系统或在从头构建的新内核上证明功能正确性~\cite{singularity,redleaf,theseus,tock,biscuit,asterinas,bento,rustlinux,hyperkernel,serval,certikos,sekvm,spoq,atmosphere,ticktock}。
+To specialize OS behavior, exokernels, library OSes, and unikernels link specialized OS stacks into each application at build time~\cite{exokernel,ebbrt,mirage,flexos,unikraft,rump,linuxwasm,graphene,drawbridge}; kernel bypass data planes and userspace runtimes move networking, storage, and scheduling out of the kernel~\cite{arrakis,ix,demikernel,junction,dune,shenango,caladan,shinjuku,skyloft}; and other systems build separate real-time, trimmed, or tuned Linux images~\cite{preemptrt,xenomai,lupine,ukl,xcontainers,kasr,tailoring,cozart,xkernel} or isolate each tenant in its own sandbox kernel, microVM, or container unit~\cite{gvisor,firecracker,metteagle,vboids}.
+% 为特化操作系统行为，exokernel、库操作系统与 unikernel 在构建期将专用 OS 栈链接进各应用~\cite{exokernel,ebbrt,mirage,flexos,unikraft,rump,linuxwasm,graphene,drawbridge}；内核旁路数据面与用户态运行时将网络、存储与调度移出内核~\cite{arrakis,ix,demikernel,junction,dune,shenango,caladan,shinjuku,skyloft}；另一类系统则构建独立的实时、裁剪或调优 Linux 镜像~\cite{preemptrt,xenomai,lupine,ukl,xcontainers,kasr,tailoring,cozart,xkernel}，或将每个租户放入独立沙箱内核、微虚拟机或容器单元~\cite{gvisor,firecracker,metteagle,vboids}。
+\sys{} instead checks modular boundaries at compile and load time while letting co-located workloads specialize kernel code dynamically at runtime over shared \texttt{inode} and \texttt{socket} objects in one monolithic C kernel without IPC or domain switches.
+% \sys{} 则将模块边界检查置于编译期与加载期，免除 IPC 与保护域切换，允许混部负载在单一单体 C 内核中原地共享活跃 \texttt{inode} 与 \texttt{socket} 对象的同时在运行期动态特化内核代码。
 
 \paragraph{Live kernel updates and concurrent versions.}
 % 内核在线更新与多版本并发执行。

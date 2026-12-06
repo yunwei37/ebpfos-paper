@@ -2,8 +2,8 @@
 % 评估
 \label{sec:eval}
 
-We evaluate \sys{} to answer five research questions aligned with our design goals (\S\ref{sec:overview}):
-% 我们对 \sys{} 进行评估，以回答与设计目标对应的五个研究问题（\S\ref{sec:overview}）：
+We evaluate \sys{} to answer four research questions aligned with our design goals (\S\ref{sec:overview}):
+% 我们对 \sys{} 进行评估，以回答与设计目标对应的四个研究问题（\S\ref{sec:overview}）：
 \begin{itemize}
 \setlength{\itemsep}{0pt}
 \item[\textbf{RQ1}] \textbf{Coverage and verification:} How much of an unmodified Linux kernel compiles into eBPF JIT code, what fraction passes the verifier, and what prevents the remainder from entering the \tier{verified} tier (\S\ref{sec:eval-coverage})?
@@ -14,8 +14,8 @@ We evaluate \sys{} to answer five research questions aligned with our design goa
 % \textbf{整子系统在线演进：}\sys{} 能否在应用持续承压时在线替换完整的上游子系统，而不仅限于单函数热补丁（\S\ref{sec:eval-replace}）？
 \item[\textbf{RQ4}] \textbf{Composition per service:} What performance, hardening, compatibility, and specialization benefits do co-located workloads gain when each selects its own kernel code (\S\ref{sec:eval-compose})?
 % \textbf{按服务动态组合：}同机混部的不同负载各自选择所需的内核代码时，能获得哪些性能、安全加固、兼容性与特化收益（\S\ref{sec:eval-compose}）？
-\item[\textbf{RQ5}] \textbf{Concurrent guarantees:} Do our four formal guarantees hold empirically under heavy concurrent switching and execution across multiple scopes (\S\ref{sec:eval-scope})?
-% \textbf{并发保证实测：}我们的四条形式化保证在高强度并发切换与多作用域执行下是否真实成立（\S\ref{sec:eval-scope}）？
+% \item[\textbf{RQ5}] \textbf{Concurrent guarantees:} Do our four formal guarantees hold empirically under heavy concurrent switching and execution across multiple scopes (\S\ref{sec:eval-scope})?
+% % \textbf{并发保证实测：}我们的四条形式化保证在高强度并发切换与多作用域执行下是否真实成立（\S\ref{sec:eval-scope}）？
 \end{itemize}
 
 \paragraph{Experimental setup.}
@@ -35,8 +35,9 @@ Throughout, a measurement \emph{interval} denotes a steady state window under on
 
 \begin{table*}[t]
 \centering
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{41mm}>{\raggedright\arraybackslash}p{24mm}>{\raggedright\arraybackslash}p{60mm}>{\raggedright\arraybackslash}p{41mm}@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llll@{}}
 \toprule
 \textbf{Experiment} & \textbf{Guest} & \textbf{Workload} & \textbf{Protocol}\\
 \midrule
@@ -48,9 +49,9 @@ EEVDF fix \& slab zeroing (RQ4) & 8 vCPU, 4\,GiB & PostgreSQL, Redis, and HTTP i
 Allocator tuning per cgroup (RQ4) & 4 vCPU, 12\,GiB & LLVM build and npm test suite & 1 boot, 1 interval per version\\
 Scheduler wakeup variants (RQ4) & 4 vCPU, 2\,GiB & \texttt{pgbench} (16 clients), \texttt{redis-benchmark}, \texttt{wrk} & 1 boot per service, 5\,s warmup + 30\,s\\
 Fast paths per service (RQ4) & 4 vCPU & \texttt{memtier}, \texttt{dnsperf}, or \texttt{wrk} + co-located nginx (4t/32c) & 5 rounds of paired 30\,s intervals\\
-Concurrent version switches (RQ5) & 4 vCPU, 2\,GiB & Worker threads invoking component of two functions & 4,000 live switches on each image\\
+% Concurrent version switches (RQ5) & 4 vCPU, 2\,GiB & Worker threads invoking component of two functions & 4,000 live switches on each image\\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \caption{Guest resources, workloads, and measurement protocols across evaluation groups.}
 % 表注：各实验组的客户机资源、负载与测量流程汇总。
 \label{tab:setup}
@@ -106,6 +107,7 @@ To measure the inherent overhead of executing Linux compiled as eBPF without any
 
 \begin{table}[t]
 \centering
+\footnotesize
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lr@{}}
 \toprule
 \textbf{Workload / Metric} & \textbf{\sys{} vs.\ native} \\
@@ -121,7 +123,7 @@ nginx (\texttt{wrk}) & 1.142$\times$ \\
 \texttt{bzImage} size & 6.7 vs.\ 5.0\,MB (1.34$\times$) \\
 \texttt{vmlinux} size & 177 vs.\ 153\,MB (1.16$\times$) \\
 Booted kernel memory delta & +15,128\,KiB \\
-Published ext4 (842 progs) & +24.2\,MB JIT code \\
+Published upstream ext4 (842 progs) & +24.2\,MB JIT code \\
 \bottomrule
 \end{tabular*}
 \caption{Baseline time and space overhead of \sys{} relative to native Linux across ten alternating rounds (zero request errors).}
@@ -147,8 +149,8 @@ As a stress test of runtime loading and entry redirection, a running guest loads
 % 上游网卡驱动（\texttt{virtio-net}）。
 \sys{} replaces an active network driver in place without dropping packets or resetting links: we compile the Linux v7.2-rc1 \texttt{virtio-net} driver into 21 \tier{verified} and 80 \tier{trusted} programs and publish it atomically over the running v7.1.8 driver while HTTP and Redis traffic continue.
 % \sys{} 能在不丢包、不重置链路的情况下原地替换活跃网卡驱动：我们将 Linux v7.2-rc1 的 \texttt{virtio-net} 驱动编译为 21 个 \tier{verified} 与 80 个 \tier{trusted} 程序，并在 HTTP 与 Redis 流量持续运行时原子替换运行中的 v7.1.8 驱动。
-Publication and rollback cover all 96 function entries and 6 operations tables with zero client errors.
-% 发布与回滚完整覆盖全部 96 个函数入口与 6 张操作表，客户端零错误。
+Publication and rollback cover all 96 function entries and 6 operations tables with zero client errors, completing 100 consecutive live switches under client load in a median of 0.05\,ms per update (Figure~\ref{fig:switching}).
+% 发布与回滚完整覆盖全部 96 个函数入口与 6 张操作表且客户端零错误，在客户端负载下连续切换 100 次的中位更新时间仅为 0.05\,ms（图~\ref{fig:switching}）。
 Over five paired rounds within one boot, the v7.2-rc1 driver improves HTTP throughput by 4.4\%, reduces HTTP p99 latency by 4.6\%, and boosts Redis SET and GET throughput by 2.6\% and 3.4\%, respectively.
 % 在同一次启动的五轮配对测试中，v7.2-rc1 驱动使 HTTP 吞吐提升 4.4\%、HTTP p99 延迟降低 4.6\%，并使 Redis SET 与 GET 吞吐分别提升 2.6\% 与 3.4\%。
 
@@ -189,13 +191,14 @@ Beyond swapping entire subsystems, \sys{} also rolls out 12 consecutive upstream
 
 We now examine what co-located workloads gain when each service runs its own kernel component versions over shared kernel objects (RQ4, testing our fourth design goal).
 % 下面考察同机混部负载在共享内核对象上各自运行专属内核组件版本时所获得的收益（RQ4，对应第四项设计目标）。
-All 14 use cases in Table~\ref{tab:usecases} modify core VFS, TCP, allocator, memory management, block, or scheduler paths that lack predefined hooks or require concurrent versions per workload, placing them beyond conventional eBPF extensions, kernel modules, and live patching across four categories: resolving conflicting subsystem needs, selective hardening and compatibility, service specialization, and automated kernel adaptation.
-% 表~\ref{tab:usecases} 中的全部 14 个用例均修改了缺少预定义钩子或需按负载并发多版本运行的核心 VFS、TCP、分配器、内存管理、块层或调度路径，均为传统 eBPF 扩展、内核模块与热补丁所无法支持，覆盖四类场景：化解混部冲突、按服务安全加固与兼容、单服务特化，以及自动化内核调优。
+All 14 use cases in Table~\ref{tab:usecases} modify core VFS, TCP, allocator, memory management, block, or scheduler paths that lack predefined hooks or require concurrent versions per workload, placing them beyond conventional eBPF extensions, kernel modules, and live patching across four categories: resolving conflicting subsystem needs, selective hardening and compatibility, service specialization, and AI agent driven customization.
+% 表~\ref{tab:usecases} 中的全部 14 个用例均修改了缺少预定义钩子或需按负载并发多版本运行的核心 VFS、TCP、分配器、内存管理、块层或调度路径，均为传统 eBPF 扩展、内核模块与热补丁所无法支持，覆盖四类场景：化解混部冲突、按服务安全加固与兼容、单服务特化，以及 AI Agent 驱动的内核定制。
 
 \begin{table*}[t]
 \centering
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{41mm}>{\raggedright\arraybackslash}p{31mm}>{\raggedright\arraybackslash}p{17mm}>{\raggedright\arraybackslash}p{77mm}@{}}
+\footnotesize
+\setlength{\tabcolsep}{0pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llll@{}}
 \toprule
 \textbf{Use Case} & \textbf{Kernel Area} & \textbf{Scope} & \textbf{Key Empirical Outcome} \\
 \midrule
@@ -212,14 +215,14 @@ Process \texttt{mmap\_min\_addr} & VM mmap check & process & Runs Windows 7-Zip 
 Verified container kernel view & 1,368 verified funcs & container & PG 93.3\%, nginx 69.9\% of native (gVisor: 7.3\%); isolated \texttt{clone\_mnt}/BTF fixes \\
 \midrule
 \multicolumn{4}{@{}l}{\emph{Service specialization \& verified kernel fast paths}} \\
-Verified TCP/DNS/HTTP fast paths & TCP receive path & service & BIND 14.0$\times$, Unbound 11.6$\times$, Apache 11.0$\times$, nginx 5.7$\times$, Memcached 2.9$\times$, Redis 2.5$\times$ \\
+Verified TCP/DNS/HTTP fast paths & TCP receive path & service & BIND 14.0$\times$, Unbound 11.6$\times$, Apache 11.0$\times$, nginx 5.7$\times$, Memc.\ 2.9$\times$, Redis 2.5$\times$ \\
 Paths per request \& instance & VFS / TCP path & req / inst & 4\,KiB nginx path +297\% (994K verified); 1 of 2 Redis insts 24,035 vs.\ 5,379 GET/s \\
-Block index \& real-time loop & Block / sched+timer & disk / proc & 5 level index in completion callback (64/64 exact); 1\,ms overruns 0.76\% $\to$ 0.35--0.59\% \\
+Block index \& real-time loop & Block / sched+timer & disk / proc & 5 level index in block callback (64/64 exact); 1\,ms overruns 0.76\% $\to$ 0.35--0.59\% \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{Automated synthesis of kernel components}} \\
-Synthesized kernel components & VFS / PID / lookup & cgroup & Verified \texttt{filemap\_get\_entry}/\texttt{alloc\_pid}; 46.2K vs.\ 25.9K workspaces/s; Bazel --15.1\% \\
+\multicolumn{4}{@{}l}{\emph{AI Agent driven kernel customization}} \\
+AI Agent driven customization & VFS / PID / lookup & cgroup & Verified \texttt{filemap\_get\_entry}/\texttt{alloc\_pid}; 46.2K vs.\ 25.9K workspaces/s; Bazel --15.1\% \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \caption{Overview of kernel composition use cases per workload evaluated in \sys{}, spanning file systems, networking, scheduling, memory safety, storage, containers, and real-time control.}
 % 表注：\sys{} 所评估的按服务内核组合用例总览，覆盖文件系统、网络、调度、内存安全、存储、容器与实时控制。
 \label{tab:usecases}
@@ -295,7 +298,7 @@ Specialization also works at finer granularities and deeper subsystems: within o
 % 特化同样适用于更细粒度与更底层子系统：在同一 nginx 进程内，按请求选择的组件仅加速 4,096 字节文件读而保持 8,192 字节请求走基线路径（在 994,872 个逐字节核验响应上使目标请求吞吐提升 297\%），仅为同机两个 Redis 实例之一启用内核态 GET 组件实现 24,035 对 5,379 GET/s；在块层与定时层，在专用磁盘的块读完成回调内追踪 2,097,152 键五层索引于 320 次块读中精确完成 64 次查找，而仅为与 PostgreSQL 和内核编译混部的 1\,ms 实时控制环发布调度与定时器组件即将超时率从 0.76\% 降至 0.35\%--0.59\%，免去了整机编译 \texttt{PREEMPT\_RT} 内核~\cite{preemptrt}。
 
 \paragraph{AI Agent driven kernel customization.}
-% 自动化内核组件合成与定制。
+% AI Agent 驱动的内核定制。
 Finally, \sys{} enables automated coding agents to safely synthesize and deploy kernel components strictly within their own cgroup.
 % 最后，\sys{} 使自动化编码 agent 能够在严格限定于自身 cgroup 的范围内安全合成并部署内核组件。
 Beyond the allocator tuning for the build cgroup above, an agent generates C implementations of \texttt{filemap\_get\_entry} and \texttt{alloc\_pid} that pass compilation, verification, and differential effect checking, and publishes them inside its own cgroup while an external peer process observes normal behavior.
@@ -303,30 +306,30 @@ Beyond the allocator tuning for the build cgroup above, an agent generates C imp
 To accelerate ephemeral agent workspaces without mount namespaces and OverlayFS overhead, a custom path lookup component creates and removes 46,165 workspaces/s versus 25,940 with OverlayFS (Figure~\ref{fig:usecases}b), shortening Bazel~6.5.0 action sandbox setup (64 inputs) by 21.2\% and overall action time by 15.1\%.
 % 为摆脱挂载命名空间与 OverlayFS 构建临时工作区的开销，专用于 agent cgroup 的路径查找组件实现了每秒 46,165 个工作区的创建与销毁（OverlayFS 为 25,940 次，图~\ref{fig:usecases}b），并将 64 输入的 Bazel~6.5.0 动作沙箱准备时间缩短 21.2\%、全动作耗时缩短 15.1\%。
 
-\subsection{Empirical Validation of Formal Guarantees}
-% 并发负载下形式化保证的实证检验
-\label{sec:eval-scope}
-
-Finally, we validate all four theorems of our Lean~4 model (\S\ref{sec:safety}) empirically under heavy concurrent switching (RQ5, testing our third and fourth design goals).
-% 最后，我们在高强度并发切换下对 Lean~4 模型的四条定理（\S\ref{sec:safety}）逐一进行实证检验（RQ5，对应第三与第四项设计目标）。
-
-First, frequent version switching confirms version consistency per operation (G1) with zero torn executions: while worker threads invoke operations spanning two functions of a component, a selection rule toggles between versions 4,000 times on both the native and \sys{} images.
-% 首先，高频版本切换证实了零撕裂执行的单操作版本一致性（G1）：在工作线程持续执行跨越同一组件两个函数的操作时，选择规则在原生与 \sys{} 镜像上各高速切换 4,000 次。
-Across all 1,473,518 completed operations, zero torn executions occur, as every operation executes both functions from a single version.
-% 在全部完成的 1,473,518 次操作中零撕裂执行，每次操作的两个函数均来自同一版本。
-Repeating 4,000 updates on a component of two functions along nginx's request path during the fair scheduler switching run (\S\ref{sec:eval-replace}) likewise maintains version consistency across all 1,223,127 operations.
-% 在公平调度类切换运行（\S\ref{sec:eval-replace}）期间对 nginx 请求路径上的双函数组件执行 4,000 次更新，全部 1,223,127 次操作同样保持版本一致。
-Moreover, across 104 asynchronous work items queued before a switch and executed after it in our concurrent scope test below, every item runs under the exact version and scope bound by its originating operation.
-% 此外，在下文多作用域并发实验中，104 个在切换前排队、切换后执行的异步工作项全部精确沿用了其发起操作绑定的版本与作用域。
-
-Second, concurrent execution across cgroups confirms execution equivalence per scope and isolation to declared shared memory (G2, G3): two continuously running applications in separate cgroups deploy independent versions of four components spanning the file, network, process, and block paths while sharing the remainder of the kernel.
-% 其次，多 cgroup 并发运行证实了按作用域的执行等价性与限于声明共享内存的隔离（G2、G3）：位于两个独立 cgroup 中的持续运行应用分别部署覆盖文件、网络、进程与块路径的四个组件自有版本，同时共享其余内核。
-Across 104 live publications and 104 restorations, 100\% of instruction pointer samples taken inside published component code execute within the target scope, while 16 concurrent client streams verify 8,000 shared keys with zero mismatches.
-% 在 104 次在线发布与 104 次恢复中，落在已发布组件代码内的全部指令指针采样 100\% 归属于目标作用域，同时 16 路持续客户端流核对 8,000 个跨作用域共享键全部一致。
-Five shipped example components likewise publish, take effect exclusively inside their target scopes, and roll back without error (with the minimal sentinel component returning 63,001 inside its scope and 0 outside).
-% 随系统提供的五个示例组件也均完成发布、仅在目标作用域内生效以及干净回滚（其中最小哨兵组件在作用域内返回 63,001，作用域外返回 0）。
-
-Third, repeated driver swaps confirm atomic publication and exact rollback (G4): whereas \texttt{livepatch} transitions tasks asynchronously across individual safe points~\cite{livepatch}, \sys{} switches every entry of a component in a single \texttt{BPF\_LINK\_UPDATE} transaction and restores original code upon closing the link.
-% 第三，高频驱动切换证实了原子发布与精确回滚（G4）：不同于 \texttt{livepatch} 在单个安全点逐任务异步迁移~\cite{livepatch}，\sys{} 通过单次 \texttt{BPF\_LINK\_UPDATE} 事务原子切换组件的全部入口，并在关闭 link 时恢复原始代码。
-Switching the entire \texttt{virtio-net} driver every two seconds for 100 consecutive switches under client load completes each link update in a median of 0.05\,ms, and every restoration across \S\ref{sec:eval-replace} and this section restores all original function entries with zero errors.
-% 在客户端负载下每两秒切换一次完整 \texttt{virtio-net} 驱动、连续切换 100 次时，每次 link 更新的中位耗时仅为 0.05\,ms；\S\ref{sec:eval-replace} 与本节中的每一次恢复均零错误地将全部入口精确还原至原函数。
+% \subsection{Empirical Validation of Formal Guarantees}
+% % 并发负载下形式化保证的实证检验
+% \label{sec:eval-scope}
+%
+% Finally, we validate all four theorems of our Lean~4 model (\S\ref{sec:safety}) empirically under heavy concurrent switching (RQ5, testing our third and fourth design goals).
+% % 最后，我们在高强度并发切换下对 Lean~4 模型的四条定理（\S\ref{sec:safety}）逐一进行实证检验（RQ5，对应第三与第四项设计目标）。
+%
+% First, frequent version switching confirms version consistency per operation (G1) with zero torn executions: while worker threads invoke operations spanning two functions of a component, a selection rule toggles between versions 4,000 times on both the native and \sys{} images.
+% % 首先，高频版本切换证实了零撕裂执行的单操作版本一致性（G1）：在工作线程持续执行跨越同一组件两个函数的操作时，选择规则在原生与 \sys{} 镜像上各高速切换 4,000 次。
+% Across all 1,473,518 completed operations, zero torn executions occur, as every operation executes both functions from a single version.
+% % 在全部完成的 1,473,518 次操作中零撕裂执行，每次操作的两个函数均来自同一版本。
+% Repeating 4,000 updates on a component of two functions along nginx's request path during the fair scheduler switching run (\S\ref{sec:eval-replace}) likewise maintains version consistency across all 1,223,127 operations.
+% % 在公平调度类切换运行（\S\ref{sec:eval-replace}）期间对 nginx 请求路径上的双函数组件执行 4,000 次更新，全部 1,223,127 次操作同样保持版本一致。
+% Moreover, across 104 asynchronous work items queued before a switch and executed after it in our concurrent scope test below, every item runs under the exact version and scope bound by its originating operation.
+% % 此外，在下文多作用域并发实验中，104 个在切换前排队、切换后执行的异步工作项全部精确沿用了其发起操作绑定的版本与作用域。
+%
+% Second, concurrent execution across cgroups confirms execution equivalence per scope and isolation to declared shared memory (G2, G3): two continuously running applications in separate cgroups deploy independent versions of four components spanning the file, network, process, and block paths while sharing the remainder of the kernel.
+% % 其次，多 cgroup 并发运行证实了按作用域的执行等价性与限于声明共享内存的隔离（G2、G3）：位于两个独立 cgroup 中的持续运行应用分别部署覆盖文件、网络、进程与块路径的四个组件自有版本，同时共享其余内核。
+% Across 104 live publications and 104 restorations, 100\% of instruction pointer samples taken inside published component code execute within the target scope, while 16 concurrent client streams verify 8,000 shared keys with zero mismatches.
+% % 在 104 次在线发布与 104 次恢复中，落在已发布组件代码内的全部指令指针采样 100\% 归属于目标作用域，同时 16 路持续客户端流核对 8,000 个跨作用域共享键全部一致。
+% Five shipped example components likewise publish, take effect exclusively inside their target scopes, and roll back without error (with the minimal sentinel component returning 63,001 inside its scope and 0 outside).
+% % 随系统提供的五个示例组件也均完成发布、仅在目标作用域内生效以及干净回滚（其中最小哨兵组件在作用域内返回 63,001，作用域外返回 0）。
+%
+% Third, repeated driver swaps confirm atomic publication and exact rollback (G4): whereas \texttt{livepatch} transitions tasks asynchronously across individual safe points~\cite{livepatch}, \sys{} switches every entry of a component in a single \texttt{BPF\_LINK\_UPDATE} transaction and restores original code upon closing the link.
+% % 第三，高频驱动切换证实了原子发布与精确回滚（G4）：不同于 \texttt{livepatch} 在单个安全点逐任务异步迁移~\cite{livepatch}，\sys{} 通过单次 \texttt{BPF\_LINK\_UPDATE} 事务原子切换组件的全部入口，并在关闭 link 时恢复原始代码。
+% Switching the entire \texttt{virtio-net} driver every two seconds for 100 consecutive switches under client load completes each link update in a median of 0.05\,ms, and every restoration across \S\ref{sec:eval-replace} and this section restores all original function entries with zero errors.
+% % 在客户端负载下每两秒切换一次完整 \texttt{virtio-net} 驱动、连续切换 100 次时，每次 link 更新的中位耗时仅为 0.05\,ms；\S\ref{sec:eval-replace} 与本节中的每一次恢复均零错误地将全部入口精确还原至原函数。

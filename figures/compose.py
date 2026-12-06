@@ -48,12 +48,12 @@ a1.bar(g1_x, [105.0, 91.3, -21.6], width=0.20, color=[GRAY, GRAY, RED], zorder=2
 a1.text(0.88, 108, "+478%", ha="center", va="bottom", fontsize=7.7, fontweight="bold", color="#374151")
 a1.text(1.34, -24, "-22%", ha="center", va="top", fontsize=8.1, fontweight="bold", color=RED)
 
-g2_x = [1.96, 2.18, 2.40, 2.64]
+g2_x = [1.94, 2.16, 2.38, 2.64]
 a1.bar(g2_x, [15.6, 105.0, 91.3, 37.4], width=0.18, color=BLUE, zorder=2)
-a1.text(2.18, 108, "+478%", ha="center", va="bottom", fontsize=7.7, fontweight="bold", color=BLUE)
-a1.text(2.69, 40, "+37%", ha="center", va="bottom", fontsize=7.6, fontweight="bold", color=BLUE)
+a1.text(2.16, 108, "+478%", ha="center", va="bottom", fontsize=7.7, fontweight="bold", color=BLUE)
+a1.text(2.74, 40, "+37%", ha="center", va="bottom", fontsize=7.6, fontweight="bold", color=BLUE)
 
-a1.set_xlim(-0.46, 2.94)
+a1.set_xlim(-0.46, 3.00)
 a1.set_ylim(-64, 134)
 a1.set_yticks([-50, 0, 50, 100], ["-50%", "0%\n(native)", "+50%", "+100%"], fontsize=7.9)
 a1.set_xticks([0.0, 1.11, 2.26], ["Global\nv2", "Global\nv1", "eBPF\nOS"], fontsize=8.4)

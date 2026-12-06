@@ -19,10 +19,10 @@ First, it compiles every C function of a Linux configuration into a replaceable 
 % 第一，在不修改业务子系统源码的前提下，将目标配置中的每个 C 函数编译为可替换组件（RQ1）。
 Second, it keeps ordinary calls inside the kernel as native direct calls so unmodified applications run near native speed (RQ1, RQ2).
 % 第二，将常规内核内部调用保持为原生直接调用，使未修改应用接近原生运行速度（RQ1、RQ2）。
-Third, it publishes, switches, and rolls back whole subsystems or new kernel features under active load without reboots or guest restarts (RQ3, RQ5).
-% 第三，在活跃负载下免重启在线发布、切换与回滚完整子系统或新增内核功能（RQ3、RQ5）。
-Fourth, it lets co-located workloads independently select verified component versions over shared \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects in place (RQ4, RQ5).
-% 第四，支持同机混部负载在原地共享 \texttt{inode}、\texttt{socket} 和 \texttt{task\_struct} 对象的同时，独立选择经验证的组件版本（RQ4、RQ5）。
+Third, it publishes, switches, and rolls back whole subsystems or new kernel features under active load without reboots or guest restarts (RQ3).
+% 第三，在活跃负载下免重启在线发布、切换与回滚完整子系统或新增内核功能（RQ3）。
+Fourth, it lets co-located workloads independently select verified component versions over shared \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects in place (RQ4).
+% 第四，支持同机混部负载在原地共享 \texttt{inode}、\texttt{socket} 和 \texttt{task\_struct} 对象的同时，独立选择经验证的组件版本（RQ4）。
 
 Three design principles aligned with the challenges in \S\ref{sec:intro} govern how \sys{} achieves these goals.
 % 与 \S\ref{sec:intro} 三大挑战对应的三条设计原则，指导 \sys{} 实现上述目标。
@@ -167,8 +167,9 @@ This model also defines clear boundaries on what is excluded from standalone rep
 
 \begin{table}[t]
 \centering
-\setlength{\tabcolsep}{2.2pt}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{33mm}>{\raggedright\arraybackslash}p{47mm}@{}}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{33mm}>{\raggedright\arraybackslash}p{49mm}@{}}
 \toprule
 \textbf{Guarantee (Lean~4 theorem)} & \textbf{Enforcing mechanism \& extra premises} \\
 \midrule
@@ -177,7 +178,7 @@ This model also defines clear boundaries on what is excluded from standalone rep
 (G3) Shared memory isolation & Rule updates and direct loads/stores constrained to declared shared footprints \\
 (G4) Atomic publication \& rollback & Batched transactions with undo logs, inverse transactions, and preserved target code \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \caption{Concurrency and isolation guarantees proved in our Lean~4 formal model over x86-TSO memory with CPU migration and deferred work.}
 % 表注：在包含 x86-TSO 内存、CPU 迁移与延后工作的 Lean~4 形式化模型中证明的四条并发与隔离保证。
 \label{tab:formal}

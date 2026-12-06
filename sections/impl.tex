@@ -18,21 +18,22 @@ On the runtime path, extended BPF system calls, direct jump patching, and lightw
 
 \begin{table}[t]
 \centering
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrr@{}}
+\footnotesize
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lr@{}}
 \toprule
-\textbf{Kernel area} & \textbf{Files (new)} & \textbf{LoC (+ / --)} \\
+\textbf{Kernel area} & \textbf{LoC (+ / --)} \\
 \midrule
-\texttt{kernel/bpf/} & 23 (5) & +10,181 / --851 \\
-\texttt{kernel/ebpfos/} & 94 (94) & +7,269 / --0 \\
-\texttt{arch/x86/} & 17 (3) & +2,362 / --136 \\
-\texttt{include/} & 33 (17) & +1,631 / --88 \\
-Subsystems \& tooling & 83 (9) & +5,330 / --228 \\
+\texttt{kernel/bpf/} & +10,181 / --851 \\
+\texttt{kernel/ebpfos/} & +7,269 / --0 \\
+\texttt{arch/x86/} & +2,362 / --136 \\
+\texttt{include/} & +1,631 / --88 \\
+Subsystems \& tooling & +5,330 / --228 \\
 \midrule
-\textbf{Total (vs.\ upstream)} & \textbf{250 (128)} & \textbf{+26,773 / --1,303} \\
+\textbf{Total (vs.\ upstream)} & \textbf{+26,773 / --1,303} \\
 \bottomrule
 \end{tabular*}
-\caption{Breakdown of \sys{}'s kernel modifications relative to upstream Linux 7.1.8 (13,612 LoC reside in new files).}
-% 表注：\sys{} 相对上游 Linux 7.1.8 的内核改动分布（其中 13,612 行位于新建文件中）。
+\caption{Breakdown of \sys{}'s kernel modifications across 250 files (128 new files totaling 13,612 LoC) relative to upstream Linux 7.1.8.}
+% 表注：\sys{} 相对上游 Linux 7.1.8 在全部 250 个文件（含 128 个新建文件共 13,612 行）上的内核改动分布。
 \label{tab:kernel-diff}
 \end{table}
 
