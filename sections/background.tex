@@ -88,23 +88,22 @@ Today, however, safe kernel iteration via eBPF is confined to fixed hooks merged
 
 \begin{table}[t]
 \centering
-\footnotesize
-\setlength{\tabcolsep}{1.6pt}
-\begin{tabular}{@{}lccccc@{}}
+\setlength{\tabcolsep}{1.7pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lccccc@{}}
 \toprule
-\textbf{Architecture} & \begin{tabular}[b]{@{}c@{}}\textbf{Unmod.}\\ \textbf{Linux}\end{tabular} & \begin{tabular}[b]{@{}c@{}}\textbf{No Fixed}\\ \textbf{Hooks}\end{tabular} & \begin{tabular}[b]{@{}c@{}}\textbf{Per}\\ \textbf{Workload}\end{tabular} & \begin{tabular}[b]{@{}c@{}}\textbf{Shared}\\ \textbf{Objects}\end{tabular} & \begin{tabular}[b]{@{}c@{}}\textbf{Static}\\ \textbf{Safety}\end{tabular} \\
+\textbf{System} & \begin{tabular}[b]{@{}c@{}}\textbf{Linux}\\ \textbf{C}\end{tabular} & \begin{tabular}[b]{@{}c@{}}\textbf{No}\\ \textbf{Hooks}\end{tabular} & \begin{tabular}[b]{@{}c@{}}\textbf{Per}\\ \textbf{App}\end{tabular} & \begin{tabular}[b]{@{}c@{}}\textbf{Shared}\\ \textbf{State}\end{tabular} & \begin{tabular}[b]{@{}c@{}}\textbf{Static}\\ \textbf{Safety}\end{tabular} \\
 \midrule
 Livepatch~\cite{livepatch} & $\checkmark$ & $\triangle$ & -- & $\checkmark$ & -- \\
 eBPF Hooks~\cite{schedext,xrp} & $\checkmark$ & -- & $\triangle$ & $\checkmark$ & $\checkmark$ \\
 Kernel Rust~\cite{rustlinux,rex} & $\triangle$ & $\triangle$ & $\triangle$ & $\checkmark$ & $\checkmark$ \\
 Microkernels~\cite{minix3,sel4} & -- & $\checkmark$ & -- & -- & $\triangle$ \\
-LibOS / Exokernel~\cite{exokernel,ebbrt,unikraft} & -- & $\checkmark$ & $\triangle$ & -- & -- \\
-Safe Language OS~\cite{theseus,redleaf} & -- & $\checkmark$ & -- & $\triangle$ & $\checkmark$ \\
+LibOS~\cite{exokernel,unikraft} & -- & $\checkmark$ & $\triangle$ & -- & -- \\
+Safe OS~\cite{theseus,redleaf} & -- & $\checkmark$ & -- & $\triangle$ & $\checkmark$ \\
 Sandbox / VM~\cite{gvisor,firecracker} & $\checkmark$ & $\checkmark$ & $\triangle$ & -- & -- \\
 \midrule
 \textbf{\sys{}} & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\triangle$ \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \caption{Design space of OS customization and evolution ($\checkmark$: supported; $\triangle$: partial, \tier{verified} or new Rust/hook/function code only, or at build/boot time only; --: unsupported).}
 % 表注：操作系统定制与演进的设计空间对比（$\checkmark$：支持；$\triangle$：部分支持，覆盖 \tier{verified} 代码、新写 Rust/钩子/单函数代码，或仅限构建/启动期；--：不支持）。
 \label{tab:design-space}
