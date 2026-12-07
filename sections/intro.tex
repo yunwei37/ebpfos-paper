@@ -86,8 +86,8 @@ At build time, \sys{} analyzes the kernel through an extended eBPF compiler to i
 % 在构建期，\sys{} 通过扩展的 eBPF 编译器自动推导安全契约，将每个函数显式划分为 \tier{verified}、\tier{trusted} 或 \tier{native} 层级（\S\ref{sec:compile}），并将 JIT 代码链接进启动镜像以保持内核内部的原生直接调用（\S\ref{sec:aot}）。
 At runtime, a verified \emph{selection rule} binds component versions once at operation entry, caches them in kernel page tables or operations tables, and carries that binding across kernel execution, letting workloads evolve subsystems or add safe fast paths anywhere without predefined hooks or reboots (\S\ref{sec:scope}).
 % 在运行期，经验证的\emph{选择规则}在操作入口仅绑定一次版本，将其缓存在内核页表或操作表中并沿内核执行传递，使负载无需预定义钩子或重启即可演进子系统或注入安全的快路径（\S\ref{sec:scope}）。
-Finally, a Lean~4 formal model proves version consistency within each operation, isolated execution per workload to declared shared memory, and atomic publication and rollback (\S\ref{sec:safety}).
-% 最后，Lean~4 形式化模型证明了单次操作内的版本一致性、按负载的隔离执行、限于声明共享内存的隔离，以及原子发布与回滚（\S\ref{sec:safety}）。
+Finally, a Lean~4 formal model proves version consistency within each operation, shared memory isolation across workloads, and atomic publication and rollback (\S\ref{sec:safety}).
+% 最后，Lean~4 形式化模型证明了单次操作内的版本一致性、跨负载的共享内存隔离，以及原子发布与回滚（\S\ref{sec:safety}）。
 
 On Linux 7.1.8 with cgroups, namespaces, networking, and ext4, \sys{} compiles 31,691 of 31,692 C functions to eBPF JIT code (66.2\% verified), passes all 214 LTP and 125 kselftest programs (\S\ref{sec:eval-coverage}), and runs applications with 1\% to 14\% overhead (\S\ref{sec:eval-perf}).
 % 在启用 cgroup、namespace、网络与 ext4 的 Linux 7.1.8 上，\sys{} 将 31,692 个 C 函数中的 31,691 个编译为 eBPF JIT 代码（66.2\% 通过验证），通过全部 214 个 LTP 与 125 个 kselftest 测试（\S\ref{sec:eval-coverage}），应用运行开销仅为 1\% 至 14\%（\S\ref{sec:eval-perf}）。
