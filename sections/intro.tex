@@ -58,8 +58,8 @@ For decades, OS designs have treated monolithic compatibility and runtime compos
 % 长期以来，操作系统设计一直将单体内核的兼容性与运行期动态可组合性视为鱼与熊掌。
 Within Linux, live patching~\cite{livepatch,ksplice} applies unsafe function updates globally and cannot swap whole subsystems; eBPF extensions~\cite{xdp,tcpstructops,schedext,xrp} remain confined to predefined callbacks; and kernel modules operate globally behind module interfaces, with safe Rust~\cite{rustlinux,rex} covering only newly written modules rather than existing C code.
 % 在 Linux 内部，热补丁~\cite{livepatch,ksplice} 对整机施加不安全的单函数更新且无法替换完整子系统；eBPF 扩展~\cite{xdp,tcpstructops,schedext,xrp} 受限于预定义回调；内核模块仅在模块接口后全局生效，且安全 Rust~\cite{rustlinux,rex} 仅覆盖新编写模块而非存量 C 代码。
-Conversely, architectures that split or duplicate the OS sacrifice performance or compatibility: microkernels~\cite{minix3,genode,sel4} incur IPC overhead across isolated servers; exokernels, library OSes, unikernels, and VMs or sandboxes~\cite{exokernel,ebbrt,unikraft,gvisor,firecracker} isolate OS stacks per tenant, but add overhead and still require restarts for kernel updates; and safe language OSes~\cite{singularity,redleaf,theseus} require rewriting the entire OS from scratch (\S\ref{sec:background}, \S\ref{sec:related}).
-% 反过来，拆分或复制操作系统的架构则牺牲了性能或兼容性：微内核~\cite{minix3,genode,sel4} 在独立服务间引入 IPC 开销；exokernel、库操作系统、unikernel 以及虚拟机与沙箱~\cite{exokernel,ebbrt,unikraft,gvisor,firecracker} 按租户隔离 OS 栈，但带来额外开销且更新内核仍需重启；安全语言操作系统~\cite{singularity,redleaf,theseus} 则必须从头重写整个系统（\S\ref{sec:background}、\S\ref{sec:related}）。
+Conversely, architectures that split or duplicate the OS sacrifice performance or compatibility: microkernels~\cite{minix3,genode,sel4} incur IPC overhead across isolated servers; exokernels, library OSes, unikernels, and VMs or sandboxes~\cite{exokernel,ebbrt,unikraft,gvisor,firecracker} isolate OS stacks per tenant, but add overhead and still require restarts for kernel updates; and safe language OSes~\cite{singularity,redleaf,theseus} require rewriting the entire OS from scratch.
+% 反过来，拆分或复制操作系统的架构则牺牲了性能或兼容性：微内核~\cite{minix3,genode,sel4} 在独立服务间引入 IPC 开销；exokernel、库操作系统、unikernel 以及虚拟机与沙箱~\cite{exokernel,ebbrt,unikraft,gvisor,firecracker} 按租户隔离 OS 栈，但带来额外开销且更新内核仍需重启；安全语言操作系统~\cite{singularity,redleaf,theseus} 则必须从头重写整个系统。
 
 This paper asks a fundamental question: \emph{can a monolithic kernel itself become dynamically composable at runtime, allowing co-located workloads to evolve and run different kernel code concurrently over shared kernel objects?}
 % 本文提出一个基础问题：\emph{单体内核自身能否在运行期实现动态可组合，使混部负载在同一批共享内核对象上并发演进并运行不同的内核代码？}
@@ -82,19 +82,19 @@ Third, \emph{preserving safety and consistency over shared state}: unlike usersp
 
 We present \sys{} to address these challenges for Linux (Figure~\ref{fig:idea}).
 % 我们面向 Linux 提出 \sys{} 以解决上述挑战（图~\ref{fig:idea}）。
-At build time, \sys{} analyzes the kernel through an extended eBPF compiler to infer safety contracts automatically, classifies each function into explicit \tier{verified}, \tier{trusted}, or \tier{native} tiers (\S\ref{sec:compile}), and links JIT code into the boot image so internal calls remain native direct calls (\S\ref{sec:aot}).
-% 在构建期，\sys{} 通过扩展的 eBPF 编译器自动推导安全契约，将每个函数显式划分为 \tier{verified}、\tier{trusted} 或 \tier{native} 层级（\S\ref{sec:compile}），并将 JIT 代码链接进启动镜像以保持内核内部的原生直接调用（\S\ref{sec:aot}）。
-At runtime, a verified \emph{selection rule} binds component versions once when a system call or I/O operation enters the kernel, maps the chosen code through kernel page tables or operations tables, and carries that binding across asynchronous work, letting workloads evolve subsystems or add safe fast paths anywhere without predefined hooks or reboots (\S\ref{sec:scope}).
-% 在运行期，经验证的\emph{选择规则}在系统调用或 I/O 操作进入内核时绑定一次版本，通过内核页表或操作表映射所选代码并沿异步工作传递，使负载无需预定义钩子或重启即可演进子系统或注入安全的快路径（\S\ref{sec:scope}）。
-Finally, to protect shared kernel objects across concurrent versions and live updates, \sys{} checks layout and data contracts before committing reversible updates, backed by a Lean~4 formal proof of version consistency, workload isolation, and atomic rollback (\S\ref{sec:safety}).
-% 最后，为在并发多版本与在线更新下保护共享内核对象，\sys{} 在提交可逆更新前校验布局与数据契约，并以 Lean~4 形式化模型证明版本一致性、负载隔离与原子回滚（\S\ref{sec:safety}）。
+At build time, \sys{} analyzes the kernel through an extended eBPF compiler to infer safety contracts automatically, classifies each function into explicit \tier{verified}, \tier{trusted}, or \tier{native} tiers, and links JIT code into the boot image so internal calls remain native direct calls.
+% 在构建期，\sys{} 通过扩展的 eBPF 编译器自动推导安全契约，将每个函数显式划分为 \tier{verified}、\tier{trusted} 或 \tier{native} 层级，并将 JIT 代码链接进启动镜像以保持内核内部的原生直接调用。
+At runtime, a verified \emph{selection rule} binds component versions once when a system call or I/O operation enters the kernel, maps the chosen code through kernel page tables or operations tables, and carries that binding across asynchronous work, letting workloads evolve subsystems or add safe fast paths anywhere without predefined hooks or reboots.
+% 在运行期，经验证的\emph{选择规则}在系统调用或 I/O 操作进入内核时绑定一次版本，通过内核页表或操作表映射所选代码并沿异步工作传递，使负载无需预定义钩子或重启即可演进子系统或注入安全的快路径。
+Finally, to protect shared kernel objects across concurrent versions and live updates, \sys{} checks layout and data contracts before committing reversible updates, backed by a Lean~4 formal proof of version consistency, workload isolation, and atomic rollback.
+% 最后，为在并发多版本与在线更新下保护共享内核对象，\sys{} 在提交可逆更新前校验布局与数据契约，并以 Lean~4 形式化模型证明版本一致性、负载隔离与原子回滚。
 
-Applied to Linux 7.1.8 with cgroups, namespaces, networking, and ext4, \sys{} compiles 31,691 of 31,692 C functions to eBPF JIT code and verifies 66.2\% statically, passes all 214 LTP and 125 kselftest programs (\S\ref{sec:eval-coverage}), and runs applications with 1\% to 14\% overhead (\S\ref{sec:eval-perf}).
-% 将这一设计应用于启用 cgroup、namespace、网络与 ext4 的 Linux 7.1.8，\sys{} 将 31,692 个 C 函数中的 31,691 个编译为 eBPF JIT 代码并静态验证其中 66.2\%，通过全部 214 个 LTP 与 125 个 kselftest 测试（\S\ref{sec:eval-coverage}），应用运行开销仅为 1\% 至 14\%（\S\ref{sec:eval-perf}）。
-Under continuous load, \sys{} replaces and rolls back entire upstream subsystems, including ext4, \texttt{virtio-net}, and the fair scheduler, with zero errors and switches under a millisecond (\S\ref{sec:eval-replace}).
-% 在持续负载下，\sys{} 零错误在线整块替换并回滚了 ext4、\texttt{virtio-net} 与公平调度类等完整上游子系统，切换耗时低于一毫秒（\S\ref{sec:eval-replace}）。
-Across PostgreSQL, Redis, Memcached, nginx, Apache, HAProxy, BIND, Unbound, Wine, and Bazel, \sys{} supports adaptations beyond conventional eBPF and kernel extensions: isolating conflicting upgrades, applying security hardening and legacy compatibility per service or process, letting AI coding agents safely deploy kernel specializations in their own cgroup, and delivering 2.5$\times$ to 14.0$\times$ native throughput via verified fast paths (\S\ref{sec:eval-compose}).
-% 在涵盖 PostgreSQL、Redis、Memcached、nginx、Apache、HAProxy、BIND、Unbound、Wine 与 Bazel 的真实应用评估中，\sys{} 实现了传统 eBPF 钩子与内核扩展无法支持的动态定制：隔离混部冲突升级，按服务或进程启用安全加固与遗留兼容，支持 AI 编码 agent 在自身 cgroup 内安全部署内核特化组件，并通过经验证的快路径取得 2.5 至 14.0 倍原生吞吐（\S\ref{sec:eval-compose}）。
+Applied to Linux 7.1.8 with cgroups, namespaces, networking, and ext4, \sys{} compiles 31,691 of 31,692 C functions to eBPF JIT code and verifies 66.2\% statically, passes all 214 LTP and 125 kselftest programs, and runs applications with 1\% to 14\% overhead.
+% 将这一设计应用于启用 cgroup、namespace、网络与 ext4 的 Linux 7.1.8，\sys{} 将 31,692 个 C 函数中的 31,691 个编译为 eBPF JIT 代码并静态验证其中 66.2\%，通过全部 214 个 LTP 与 125 个 kselftest 测试，应用运行开销仅为 1\% 至 14\%。
+Under continuous load, \sys{} replaces and rolls back entire upstream subsystems, including ext4, \texttt{virtio-net}, and the fair scheduler, with zero errors and switches under a millisecond.
+% 在持续负载下，\sys{} 零错误在线整块替换并回滚了 ext4、\texttt{virtio-net} 与公平调度类等完整上游子系统，切换耗时低于一毫秒。
+Across PostgreSQL, Redis, Memcached, nginx, Apache, HAProxy, BIND, Unbound, Wine, and Bazel, \sys{} supports adaptations beyond conventional eBPF and kernel extensions: isolating conflicting upgrades, applying security hardening and legacy compatibility per service or process, letting AI coding agents safely deploy kernel specializations in their own cgroup, and delivering 2.5$\times$ to 14.0$\times$ native throughput via verified fast paths.
+% 在涵盖 PostgreSQL、Redis、Memcached、nginx、Apache、HAProxy、BIND、Unbound、Wine 与 Bazel 的真实应用评估中，\sys{} 实现了传统 eBPF 钩子与内核扩展无法支持的动态定制：隔离混部冲突升级，按服务或进程启用安全加固与遗留兼容，支持 AI 编码 agent 在自身 cgroup 内安全部署内核特化组件，并通过经验证的快路径取得 2.5 至 14.0 倍原生吞吐。
 \sys{} is open source.
 % \sys{} 已开源。
 

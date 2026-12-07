@@ -7,14 +7,14 @@ We implement \sys{} on Linux 7.1.8 for x86-64 across three core subsystems: (1) 
 
 On the build path, our compiler passes, extended BPF backend, and AOT builder running in KVM turn an upstream Clang, LLVM, and LLD 18.1.3 LTO build into a bootable eBPF kernel image.
 % 在构建路径上，自定义编译 pass、扩展 BPF 后端与在 KVM 中运行的 AOT 构建器将 Clang、LLVM 与 LLD 18.1.3 的 LTO 上游构建转化为可启动的 eBPF 内核镜像。
-Before partitioning the IR by function, LTO passes emit BTF declaration and type tags encoding buffer sizes, nonnull and readonly parameters, structures owned by a single component, protocol loops, and dereference sites already validated by callers (\S\ref{sec:compile}).
-% 在按函数切分 IR 之前，LTO 分析 pass 发射 BTF 声明与类型标签，编码缓冲区长度、非空与只读参数、单一组件独占的结构体、协议循环以及调用方已判空的解引用位置（\S\ref{sec:compile}）。
+Before partitioning the IR by function, LTO passes emit BTF declaration and type tags encoding buffer sizes, nonnull and readonly parameters, structures owned by a single component, protocol loops, and dereference sites already validated by callers.
+% 在按函数切分 IR 之前，LTO 分析 pass 发射 BTF 声明与类型标签，编码缓冲区长度、非空与只读参数、单一组件独占的结构体、协议循环以及调用方已判空的解引用位置。
 The extended BPF backend, verifier, and x86-64 JIT map a sixth argument register, pass integer structures up to 16 bytes by value alongside two register and buffer returns, raise LLVM's frame limit from 512\,B to 32\,KiB (with an 8\,KiB default call chain limit in the verifier and JIT), and lower indirect calls, per-CPU accesses, and early boot globals directly to native x86 instructions.
 % 扩展的 BPF 后端、verifier 与 x86-64 JIT 映射第六个参数寄存器，支持最多 16 字节整数结构体按值传递及双寄存器与缓冲区返回，将 LLVM 单帧栈上限从 512\,B 提升至 32\,KiB（verifier 与 JIT 默认调用链栈上限为 8\,KiB），并将间接调用、per-CPU 访问与早期启动全局变量直接降级为原生 x86 指令。
-During image construction, a native kernel of the same configuration boots inside KVM to run our two pass AOT pipeline (\S\ref{sec:aot}): the AOT JIT emits relocatable ELF sections per function with preserved kernel patch, exception, and stack unwinding records, and a Kbuild link wrapper swaps those JIT objects into the kernel image ahead of final validation and table generation.
-% 在构建镜像时，同一配置的原生内核在 KVM 中启动并运行两阶段 AOT 流水线（\S\ref{sec:aot}）：AOT JIT 按函数输出保留内核修补、异常与栈展开记录的可重定位 ELF 节，并由 Kbuild 链接包装器在最终校验与元数据表生成之前将这些 JIT 目标替换进内核镜像。
-On the runtime path, extended BPF system calls, direct jump patching, and lightweight subsystem hooks implement atomic publication and isolated execution.
-% 在运行路径上，扩展的 BPF 系统调用、直接跳转修补与轻量级子系统钩子共同支撑原子发布与隔离执行。
+During image construction, a native kernel of the same configuration boots inside KVM to run our two pass AOT pipeline: the AOT JIT emits relocatable ELF sections per function with preserved kernel patch, exception, and stack unwinding records, and a Kbuild link wrapper swaps those JIT objects into the kernel image ahead of final validation and table generation.
+% 在构建镜像时，同一配置的原生内核在 KVM 中启动并运行两阶段 AOT 流水线：AOT JIT 按函数输出保留内核修补、异常与栈展开记录的可重定位 ELF 节，并由 Kbuild 链接包装器在最终校验与元数据表生成之前将这些 JIT 目标替换进内核镜像。
+On the runtime path, extended \texttt{bpf()} link commands, batched direct jump patching, sparse kernel page table cloning, and subsystem lifecycle hooks implement atomic publication and isolated dispatch per workload.
+% 在运行路径上，扩展的 \texttt{bpf()} link 命令、成批直接跳转修补、稀疏内核页表克隆与子系统生命周期钩子共同实现原子发布与按负载隔离分发。
 
 % \begin{table}[t]
 % \centering
