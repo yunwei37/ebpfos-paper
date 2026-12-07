@@ -58,22 +58,26 @@ Yet core file systems, drivers, and scheduling classes in Linux remain fixed for
 % 然而，Linux 的核心文件系统、驱动与调度类在开机后即固定不变，卸载内核模块也必须先卸载活跃文件系统或断开在线设备。
 Linux livepatch~\cite{livepatch} updates individual C functions without rebooting, but switches every task on the host to the new function and cannot replace whole subsystems or operations tables.
 % Linux livepatch~\cite{livepatch} 虽能免重启修补单个 C 函数，但会将整机所有任务切换至新函数，且无法替换完整子系统或操作表。
-This prevents operators both from upgrading whole subsystems such as \texttt{ext4}, \texttt{virtio-net}, or the fair scheduler in place and from testing a fix on one service before rolling it out globally (\S\ref{sec:eval-replace}).
-% 这既阻碍了 \texttt{ext4}、\texttt{virtio-net} 或公平调度类等完整子系统的原地升级，也无法先在单个服务上灰度验证修复再推广至全局（\S\ref{sec:eval-replace}）。
+These limits prevent operators both from upgrading whole subsystems such as \texttt{ext4}, \texttt{virtio-net}, or the fair scheduler in place and from testing a fix on one service before rolling it out globally (\S\ref{sec:eval-replace}).
+% 这些限制既阻碍了 \texttt{ext4}、\texttt{virtio-net} 或公平调度类等完整子系统的原地升级，也使运维人员无法先在单个服务上灰度验证修复再推广至全局（\S\ref{sec:eval-replace}）。
 
 \paragraph{Conflicting policies across co-located workloads.}
 % 同机混部负载在内核实现与策略上的正面冲突。
-To make full use of server hardware, deployments often pack web servers, databases, caches, real-time control loops, and batch builds in containers and cgroups onto a shared Linux kernel where processes share \texttt{inode}, \texttt{socket}, and page cache objects directly in memory, yet remain bound to one global implementation of each subsystem.
-% 为充分使用服务器硬件，生产环境常将 Web 服务、数据库、缓存、实时控制环与批处理编译以容器和 cgroup 混部在同一 Linux 内核上，各进程虽直接在内存中共享 \texttt{inode}、\texttt{socket} 与页缓存对象，却被迫绑定每个子系统的单一全局实现。
+To make full use of server hardware, deployments often pack web servers, databases, caches, real-time control loops, and batch builds in containers and cgroups onto a shared Linux kernel where processes share \texttt{inode}, \texttt{socket}, and page cache objects in memory, yet remain bound to one global implementation of each subsystem.
+% 为充分使用服务器硬件，生产环境常将 Web 服务、数据库、缓存、实时控制环与批处理编译以容器和 cgroup 混部在同一 Linux 内核上，各进程虽在内存中共享 \texttt{inode}、\texttt{socket} 与页缓存对象，却被迫绑定每个子系统的单一全局实现。
 Deploying Linux v7.2 \texttt{ext4} globally raises nginx throughput from 18,543 to 18,821 HTTP req/s, yet drops co-located Redis SET throughput from 4,370 to 3,706 req/s (\S\ref{sec:eval-compose}).
 % 全局启用 Linux v7.2 的 \texttt{ext4} 虽能将 nginx 吞吐从 18,543 提升至 18,821 HTTP req/s，却使同机 Redis SET 吞吐从 4,370 跌至 3,706 req/s（\S\ref{sec:eval-compose}）。
-Scheduler wakeup policies diverge even more sharply: three variants of Linux's fair scheduler wakeup path boost standalone PostgreSQL by 15.6\%, Redis SET and GET by 478\% and 91.3\%, and nginx by 37.4\%, yet applying PostgreSQL's preferred variant to Redis degrades SET and GET by 14.1\% and 43.0\%, and similar conflicts arise across allocator policies between build and test suites (\S\ref{sec:eval-usecases}).
-% 调度器唤醒策略分化更为剧烈：公平调度器唤醒路径的三个变体分别使单跑的 PostgreSQL 提速 15.6\%、Redis SET 与 GET 提速 478\% 与 91.3\%、nginx 提速 37.4\%，但将适合 PostgreSQL 的变体用于 Redis 会使其 SET 与 GET 倒退 14.1\% 与 43.0\%，类似冲突同样存在于编译与测试负载的分配器策略之间（\S\ref{sec:eval-usecases}）。
+Scheduler wakeup policies diverge even more sharply across services.
+% 调度器唤醒策略在各服务间的分化更为剧烈。
+Three variants of Linux's fair scheduler wakeup path boost standalone PostgreSQL by 15.6\%, Redis SET and GET by 478\% and 91.3\%, and nginx by 37.4\%, yet applying PostgreSQL's preferred variant to Redis degrades SET and GET by 14.1\% and 43.0\%, and similar conflicts arise across allocator policies between build and test suites (\S\ref{sec:eval-usecases}).
+% 公平调度器唤醒路径的三个变体分别使单跑的 PostgreSQL 提速 15.6\%、Redis SET 与 GET 提速 478\% 与 91.3\%、nginx 提速 37.4\%，但将适合 PostgreSQL 的变体用于 Redis 会使其 SET 与 GET 倒退 14.1\% 与 43.0\%，类似冲突同样存在于编译与测试负载的分配器策略之间（\S\ref{sec:eval-usecases}）。
 
 \paragraph{Global security hardening and legacy compatibility.}
 % 全局安全加固与遗留兼容性的耦合。
-Security mitigations, preemption modes, and legacy compatibility settings create a second class of conflict across co-located workloads: memory zeroing on free applies to every process from boot, real-time preemption is fixed at compile time~\cite{preemptrt}, and relaxing low address restrictions for a legacy binary requires weakening host limits or granting broad privileges~\cite{capabilities,bpflsm}.
-% 安全缓解、抢占模式与遗留兼容配置在混部负载间造成了第二类冲突：释放时内存清零从开机起作用于所有进程，实时抢占在编译期全局固定~\cite{preemptrt}，而为遗留程序放宽低地址映射限制则必须调低整机下限或授予宽泛特权~\cite{capabilities,bpflsm}。
+Security mitigations, preemption modes, and legacy compatibility settings create a second class of conflict across co-located workloads.
+% 安全缓解、抢占模式与遗留兼容配置在混部负载间造成了第二类冲突。
+Memory zeroing on free applies to every process from boot, real-time preemption is fixed at compile time~\cite{preemptrt}, and relaxing low address restrictions for a legacy binary requires weakening host limits or granting broad privileges~\cite{capabilities,bpflsm}.
+% 释放时内存清零从开机起作用于所有进程，实时抢占在编译期全局固定~\cite{preemptrt}，而为遗留程序放宽低地址映射限制则必须调低整机下限或授予宽泛特权~\cite{capabilities,bpflsm}。
 Operators must therefore either impose hardening overhead and compatibility relaxations on every tenant, or partition services into separate VMs that sacrifice shared page caches and sockets while more than doubling resident memory (\S\ref{sec:eval-compose}).
 % 运维人员因此不得不让所有租户共同承担加固开销或放宽安全限制，或者将各服务拆入独立虚拟机，从而放弃共享页缓存与 socket 并付出逾两倍的驻留内存代价（\S\ref{sec:eval-compose}）。
 
