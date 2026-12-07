@@ -11,8 +11,8 @@ We evaluate \sys{} to answer four research questions aligned with our design goa
 % \textbf{覆盖率与验证：}未经重写的 Linux 内核有多少函数能编译为 eBPF JIT 代码、多大比例通过 verifier，以及剩余函数因何留在 \tier{trusted} 层级（\S\ref{sec:eval-coverage}）？
 \item[\textbf{RQ2}] \textbf{Baseline cost:} What runtime and memory overhead does running Linux compiled as eBPF impose on unmodified applications (\S\ref{sec:eval-perf})?
 % \textbf{基线代价：}将 Linux 编译为 eBPF 运行会给未修改的应用带来多少时间与空间开销（\S\ref{sec:eval-perf}）？
-\item[\textbf{RQ3}] \textbf{Live subsystem evolution:} Can \sys{} replace entire upstream subsystems rather than individual functions while applications remain under active load (\S\ref{sec:eval-replace})?
-% \textbf{整子系统在线演进：}\sys{} 能否在应用持续承压时在线替换完整的上游子系统，而不仅限于单函数热补丁（\S\ref{sec:eval-replace}）？
+\item[\textbf{RQ3}] \textbf{Live subsystem evolution:} Can \sys{} replace entire upstream subsystems rather than single functions under active load (\S\ref{sec:eval-replace})?
+% \textbf{整子系统在线演进：}\sys{} 能否在活跃负载下在线替换完整的上游子系统，而不仅限于单函数热补丁（\S\ref{sec:eval-replace}）？
 \item[\textbf{RQ4}] \textbf{Composition per service:} What performance, hardening, compatibility, and specialization benefits do co-located workloads gain when each selects its own kernel code (\S\ref{sec:eval-compose})?
 % \textbf{按服务动态组合：}同机混部的不同负载各自选择所需的内核代码时，能获得哪些性能、安全加固、兼容性与特化收益（\S\ref{sec:eval-compose}）？
 % \item[\textbf{RQ5}] \textbf{Concurrent guarantees:} Do our four formal guarantees hold empirically under heavy concurrent switching and execution across multiple scopes (\S\ref{sec:eval-scope})?
@@ -88,10 +88,10 @@ To audit which kernel properties unlock \tier{verified} coverage and what keeps 
 % 为审计哪些内核代码性质支撑了 \tier{verified} 覆盖率以及其余函数留在 \tier{trusted} 的原因，我们检查了各函数的验证日志。
 In a 10\% sample of 2,089 \emph{isolation} and 1,985 \emph{file systems} \tier{verified} functions, logs rely on typed indirect calls and per-CPU accesses for 1,529 and 1,444 functions, pointers already checked by callers for 829 and 767, valid typed kernel pointers for 306 and 322, and lock or list loops for 247 and 215, while 370 in each build pass standard eBPF verification with no extra kernel assumptions.
 % 在按 10\% 抽样的 \emph{isolation} 中 2,089 个与 \emph{file systems} 中 1,985 个 \tier{verified} 函数日志里，依赖带类型间接调用与 per-CPU 访问的分别有 1,529 与 1,444 个，依赖调用方已判空指针的有 829 与 767 个，依赖有效类型化内核指针的有 306 与 322 个，依赖锁或链表循环收敛的有 247 与 215 个，而两种构建各有 370 个函数无需任何额外内核前提即可通过标准 eBPF 验证。
-Among the remaining 10,711 \tier{trusted} functions in \emph{isolation}, logs record the first rejection check for 8,165: unknown pointer origin accounts for 3,684 rejections, offsets out of range for 1,367, accesses past an object's end for 1,358, and program context accesses for 342.
-% 在 \emph{isolation} 其余 10,711 个 \tier{trusted} 函数中，日志记录了 8,165 个函数的首条拒绝原因：来源未知的指针占 3,684 次拒绝，偏移超出范围占 1,367 次，越过对象末尾的访问占 1,358 次，程序上下文访问占 342 次。
-This ranking holds across all four configurations, showing that untracked pointer provenance in legacy C code is the primary barrier to higher static verification coverage.
-% 这一排序在全部四种配置中保持一致，表明存量 C 代码中不可静态追踪的指针来源是进一步提升验证覆盖率的首要障碍。
+Among the remaining 10,711 \tier{trusted} functions in \emph{isolation}, logs classify the first rejection for 8,165, while 2,546 exceed verification budgets or contain unmodeled assembly: unknown pointer origin accounts for 3,684 rejections, offsets out of range for 1,367, accesses past an object's end for 1,358, and program context accesses for 342.
+% 在 \emph{isolation} 其余 10,711 个 \tier{trusted} 函数中，日志分类了 8,165 个函数的首条拒绝原因，另外 2,546 个因超出验证预算或含未建模汇编直接划入 \tier{trusted}：来源未知的指针占 3,684 次拒绝，偏移超出范围占 1,367 次，越过对象末尾的访问占 1,358 次，程序上下文访问占 342 次。
+This ranking holds across all four configurations, showing that untracked pointer provenance in legacy C is the main barrier to higher verification coverage.
+% 这一排序在全部四种配置中保持一致，表明存量 C 中不可静态追踪的指针来源是提升验证覆盖率的首要障碍。
 
 \subsection{Baseline Time and Space Cost}
 % 基线时间与空间代价
@@ -126,10 +126,10 @@ Published Linux v7.2 ext4 (842 progs) & +24.2\,MB JIT code \\
 \label{tab:cost}
 \end{table}
 
-Because calls inside the kernel remain native direct calls, runtime overhead stays between 1.4\% and 6.7\% on compilation, key value, and database workloads and reaches 14.2\% on \texttt{nginx}, where short HTTP requests cross task system call tables and eBPF JIT prologues at the highest rate (Table~\ref{tab:cost}).
-% 由于内核内部调用保持为原生直接调用，编译、键值与数据库负载的运行开销保持在 1.4\% 至 6.7\% 之间，仅在短 HTTP 请求以最高频率跨越任务系统调用表与 eBPF JIT 序言的 \texttt{nginx} 上达到 14.2\%（表~\ref{tab:cost}）。
-On the space side, JIT alignment and relocation metadata add 15.1\,MiB at boot, and the kernel frees JIT memory allocated for live updates once rolled back and active calls return, confirming that whole kernel replaceability avoids unbounded memory growth.
-% 在空间方面，JIT 对齐与重定位元数据在启动期增加 15.1\,MiB 内存，且在线更新分配的 JIT 内存在回滚且活跃调用返回后即由内核释放，表明整核可替换性不会带来持续累积的内存增长。
+Because calls inside the kernel remain native direct calls, runtime overhead stays between 1.4\% and 6.7\% on compilation, key value, and database workloads and reaches 14.2\% on \texttt{nginx}, where short HTTP requests most expose suppressed LTO inlining across replaceable entries, task system call dispatch, and 10 register eBPF JIT prologues (Table~\ref{tab:cost}).
+% 由于内核内部调用保持为原生直接调用，编译、键值与数据库负载的运行开销保持在 1.4\% 至 6.7\% 之间，仅在短 HTTP 请求最密集暴露可替换入口抑制跨函数 LTO 内联、任务系统调用分发及 10 寄存器 eBPF JIT 序言开销的 \texttt{nginx} 上达到 14.2\%（表~\ref{tab:cost}）。
+On the space side, JIT alignment and relocation metadata add 15.1\,MiB at boot, while dynamically loaded programs allocate separate 4\,KiB (24.2\,MB across 842 \texttt{ext4} programs) executable pages that the kernel frees once rolled back and active calls return, avoiding unbounded memory growth.
+% 在空间方面，JIT 对齐与重定位元数据在启动期增加 15.1\,MiB 内存，动态加载程序按独立 4\,KiB 可执行页分配内存，并在回滚且活跃调用返回后由内核释放，不会带来持续累积的内存增长。
 
 \subsection{Live Replacement of Whole Upstream Subsystems}
 % 负载下在线替换完整上游子系统
@@ -161,21 +161,21 @@ Across baseline, global activation, isolation to nginx's cgroup, and rollback, a
 % 在基线、整机启用、仅对 nginx cgroup 启用及回滚四个区间中，全部客户端零错误，吞吐稳定在 PostgreSQL 394--430 TPS、HTTP 18.7K--19.9K req/s、Redis SET 4.1K--4.3K/s 与 Redis GET 4.7K--4.8K/s。
 To check for tail latency spikes during transitions, we trigger 100 publications and 100 rollbacks over 410\,s under continuous load at a median of 0.21\,ms per switch (Figure~\ref{fig:switching}).
 % 为检验高频切换期间是否产生尾延迟尖刺，我们在持续负载下于 410\,s 内触发 100 次发布与 100 次回滚，每次切换中位耗时仅为 0.21\,ms（图~\ref{fig:switching}）。
-Within 100\,ms of each switch, p99 latencies stay at 218\,ms for PostgreSQL, 8.6\,ms for nginx, and 34.2\,ms for Redis SET, below steady native runs at 281, 12.9, and 57.1\,ms, and nginx logs 16 HTTP $\ge$400 responses near switches versus 183 away from switches and 165 on native Linux, confirming that batched jump patching and version pinning avoid quiescence stalls.
-% 在每次切换前后 100\,ms 窗口内，PostgreSQL、nginx 与 Redis SET 的 p99 延迟分别为 218、8.6 与 34.2\,ms，均低于原生稳态运行的 281、12.9 与 57.1\,ms，且 nginx 在切换附近的 HTTP $\ge$400 响应仅 16 个，低于远离切换窗口的 183 个与原生 Linux 的 165 个，证实成批跳转修补与版本绑定避免了静默停顿。
+Within 100\,ms of each switch, p99 latencies stay at 218\,ms for PostgreSQL, 8.6\,ms for nginx, and 34.2\,ms for Redis SET, within steady native levels of 281, 12.9, and 57.1\,ms with no transition spikes, while toggling a component of two functions along nginx's path 4,000 times during this run completes all 1,223,127 operations on one version without quiescence stalls.
+% 在每次切换前后 100\,ms 窗口内，PostgreSQL、nginx 与 Redis SET 的 p99 延迟分别为 218、8.6 与 34.2\,ms，保持在原生稳态水平（281、12.9 与 57.1\,ms）之内且无切换尖刺；同时在该运行期间对 nginx 路径上的双函数组件连续切换 4,000 次，全部 1,223,127 次操作均完整执行单一版本且无静默停顿。
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/switching.pdf}
-\caption{Live update latency in \sys{} under active load with zero client errors, showing 87\,ms end to end load and publication for upstream \texttt{ext4} fixes and atomic link switches of 0.21\,ms for \texttt{fair\_sched\_class} and 0.05\,ms for \texttt{virtio-net} versus a 121\,s guest kernel reboot.}
-% 图注：活跃负载下 \sys{} 在线更新的中位耗时（客户端零错误），上游 \texttt{ext4} 修复端到端加载发布为 87\,ms，\texttt{fair\_sched\_class} 与 \texttt{virtio-net} 原子 link 切换分别为 0.21\,ms 与 0.05\,ms，对比 121\,s 客户机内核重启耗时。
+\caption{Live update latency in \sys{} under active load with zero errors, showing 87\,ms end to end load and publication for upstream \texttt{ext4} fixes and atomic link switches of 0.21\,ms for \texttt{fair\_sched\_class} and 0.05\,ms for \texttt{virtio-net} versus a 121\,s reboot.}
+% 图注：活跃负载下 \sys{} 在线更新的中位耗时（零错误），上游 \texttt{ext4} 修复端到端加载发布为 87\,ms，\texttt{fair\_sched\_class} 与 \texttt{virtio-net} 原子 link 切换分别为 0.21\,ms 与 0.05\,ms，对比 121\,s 重启耗时。
 \label{fig:switching}
 \end{figure}
 
 \paragraph{Upstream \texttt{ext4} file system and rolling fixes.}
 % 上游 \texttt{ext4} 文件系统与连续修复。
-To test stateful storage replacement at scale, \sys{} compiles Linux v7.2 ext4 into 692 component versions across 842 eBPF programs and publishes them atomically over 800 running functions and 36 operations tables on mounted file systems across native and \sys{} images with zero errors.
-% 为检验大规模有状态存储子系统的在线替换，\sys{} 将 Linux v7.2 的 ext4 编译为含 842 个 eBPF 程序的 692 个组件版本，在文件保持挂载的情况下于原生与 \sys{} 镜像上零错误原子替换运行中的 800 个函数与 36 张操作表。
+To test stateful storage replacement at scale, \sys{} compiles Linux v7.2 ext4 into 692 component versions across 842 eBPF programs and publishes them atomically over 800 running functions and 36 operations tables on mounted file systems with zero errors.
+% 为检验大规模有状态存储子系统的在线替换，\sys{} 将 Linux v7.2 的 ext4 编译为含 842 个 eBPF 程序的 692 个组件版本，在文件保持挂载的情况下零错误原子替换运行中的 800 个函数与 36 张操作表。
 Across five rounds within one boot, global v7.2 ext4 raises HTTP throughput by 1.3\%, whereas PostgreSQL and Redis run 5.8\% and 3.4\%--4.0\% faster on baseline ext4, showing that upstream upgrades can hurt neighboring workloads and directly motivating version selection per service.
 % 同一次启动的五轮测试中，整机启用 v7.2 ext4 使 HTTP 吞吐提高 1.3\%，而 PostgreSQL 与 Redis 在基线 ext4 上分别快 5.8\% 与 3.4\%--4.0\%，表明上游升级同样可能拖慢部分同机负载，直接印证了按服务选择版本的必要性。
 Beyond whole subsystem swaps, we test routine bug maintenance by rolling out 12 consecutive upstream ext4 fixes compiled directly from upstream source functions at a median load and publication time of 87\,ms (Figure~\ref{fig:switching}), completing 200,179 PostgreSQL transactions with zero failures across all 12 sequential updates.
@@ -188,8 +188,8 @@ Beyond whole subsystem swaps, we test routine bug maintenance by rolling out 12 
 
 We now examine what co-located workloads gain when each service runs its own kernel component versions over shared kernel objects (RQ4, testing our fourth design goal).
 % 下面考察同机混部负载在共享内核对象上各自运行专属内核组件版本时所获得的收益（RQ4，对应第四项设计目标）。
-All 14 use cases in Table~\ref{tab:usecases} modify core VFS, TCP, allocator, memory management, block, or scheduler paths that lack predefined hooks or require concurrent versions per workload, placing them beyond conventional eBPF extensions, kernel modules, and live patching across four categories: (1) resolving conflicting subsystem needs, (2) selective hardening and compatibility, (3) service specialization, and (4) AI agent driven customization.
-% 表~\ref{tab:usecases} 中的全部 14 个用例均修改了缺少预定义钩子或需按负载并发多版本运行的核心 VFS、TCP、分配器、内存管理、块层或调度路径，均为传统 eBPF 扩展、内核模块与热补丁所无法支持，覆盖四类场景：(1) 化解混部冲突，(2) 按服务安全加固与兼容，(3) 单服务特化，以及 (4) AI Agent 驱动的内核定制。
+The 14 use cases in Table~\ref{tab:usecases} either modify core VFS, TCP, allocator, memory management, block, or scheduler paths without predefined hooks or compile kernel C subsystems directly into concurrent versions per workload, placing them beyond conventional eBPF extensions, kernel modules, and live patching across four categories: (1) resolving conflicting subsystem needs, (2) selective hardening and compatibility, (3) service specialization, and (4) AI agent driven customization.
+% 表~\ref{tab:usecases} 中的 14 个用例要么修改了缺少预定义钩子的核心 VFS、TCP、分配器、内存管理、块层或调度路径，要么直接将存量内核 C 子系统编译为按负载并发运行的多版本组件，为传统 eBPF 扩展、内核模块与热补丁所无法支持，覆盖四类场景：(1) 化解混部冲突，(2) 按服务安全加固与兼容，(3) 单服务特化，以及 (4) AI Agent 驱动的内核定制。
 
 \begin{table*}[t]
 \centering
@@ -228,8 +228,8 @@ AI Agent driven customization & VFS / PID / lookup & cgroup & Verified \texttt{f
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/compose.pdf}
-\caption{Resolving policy conflicts across workloads relative to native Linux: (a) fair scheduler wakeup variants accelerate their target service but hurt other workloads when applied globally, whereas \sys{} selects each cgroup's preferred variant, and (b) selecting BBR by port cuts HTTP p99 latency from 10.8\,s to 1.2\,s while Redis keeps CUBIC.}
-% 图注：相对于原生 Linux 基线化解策略冲突：(a) 公平调度唤醒变体虽能加速目标服务，但全局启用会拖慢其他负载，而 \sys{} 按 cgroup 选择各自偏好变体；(b) 按端口选择 BBR 在 Redis 保持 CUBIC 的同时将 HTTP p99 延迟从 10.8\,s 降至 1.2\,s。
+\caption{Resolving policy conflicts across workloads relative to native Linux: (a) fair scheduler wakeup variants accelerate their target service but hurt peers when applied globally, whereas \sys{} selects each cgroup's preferred variant, and (b) selecting BBR by port cuts HTTP p99 latency from 10.8\,s to 1.2\,s while Redis keeps CUBIC.}
+% 图注：相对于原生 Linux 基线化解策略冲突：(a) 公平调度唤醒变体虽能加速目标服务，但全局启用会拖慢同机负载，而 \sys{} 按 cgroup 选择各自偏好变体；(b) 按端口选择 BBR 在 Redis 保持 CUBIC 的同时将 HTTP p99 延迟从 10.8\,s 降至 1.2\,s。
 \label{fig:compose}
 \end{figure}
 
@@ -237,10 +237,10 @@ AI Agent driven customization & VFS / PID / lookup & cgroup & Verified \texttt{f
 % 化解混部负载的内核子系统与策略冲突。
 We first test whether concurrent versions over shared kernel objects eliminate policy compromises across storage, networking, CPU scheduling, and kernel allocators.
 % 我们首先检验在共享内核对象上并发运行多版本能否消除跨存储、网络、CPU 调度与内核分配器的“一刀切”策略折中。
-First, to resolve the ext4 conflict observed above, publishing Linux v7.2 ext4 via 772 programs exclusively for nginx's cgroup while PostgreSQL and Redis keep baseline ext4 over the same mounted VFS caches yields zero errors and intact files, sparing Redis the throughput drop of a global switch and matching restored baseline throughput (Table~\ref{tab:usecases}).
-% 首先，针对上文观测到的 ext4 冲突，通过 772 个程序仅为 nginx 所在 cgroup 发布 Linux v7.2 的 ext4、同时让 PostgreSQL 与 Redis 在同一套挂载 VFS 缓存上保持基线 ext4，各服务读写零错误且文件完整，既避免了整机切换导致的 Redis 吞吐下跌又与恢复基线持平（表~\ref{tab:usecases}）。
-Similarly, on the network path, whereas Linux selects congestion control per socket or route~\cite{tcpstructops}, \sys{} publishes Linux's BBR and CUBIC~\cite{bbr,cubic} as components and selects BBR by port for HTTP while co-located Redis keeps CUBIC without application or routing changes, matching all 48 measured connections and cutting HTTP p99 latency by 9$\times$ under periodic link buffering (Figure~\ref{fig:compose}b, Table~\ref{tab:usecases}).
-% 类似地，在网络路径上，原生 Linux 仅按 socket 或路由选择拥塞控制~\cite{tcpstructops}，而 \sys{} 无需修改应用或路由表即可将 Linux 自带的 BBR 与 CUBIC~\cite{bbr,cubic} 发布为组件并按端口为 HTTP 选择 BBR、让同机 Redis 保持 CUBIC，在周期性链路缓冲下使全部 48 条实测连接命中目标算法并将 HTTP p99 延迟降低 9 倍（图~\ref{fig:compose}b、表~\ref{tab:usecases}）。
+First, to resolve the ext4 conflict observed above, publishing the 730 file path functions of Linux v7.2 ext4 via 772 programs exclusively for nginx's cgroup while PostgreSQL and Redis keep baseline ext4 over the same mounted VFS caches yields zero errors and intact files, sparing Redis the throughput drop of a global switch and matching restored baseline throughput (Table~\ref{tab:usecases}).
+% 首先，针对上文观测到的 ext4 冲突，通过 772 个程序仅为 nginx 所在 cgroup 发布 Linux v7.2 ext4 的 730 个文件操作路径函数、同时让 PostgreSQL 与 Redis 在同一套挂载 VFS 缓存上保持基线 ext4，各服务读写零错误且文件完整，既避免了整机切换导致的 Redis 吞吐下跌又与恢复基线持平（表~\ref{tab:usecases}）。
+Similarly, on the network path, whereas BPF \texttt{sock\_ops} and \texttt{struct\_ops}~\cite{tcpstructops} switch registered algorithms or reimplement logic in BPF, \sys{} compiles Linux's unmodified C BBR and CUBIC~\cite{bbr,cubic} directly into components and selects BBR by port for HTTP while co-located Redis keeps CUBIC without application or routing changes, matching all 48 measured connections and cutting HTTP p99 latency by 9$\times$ under periodic link buffering (Figure~\ref{fig:compose}b, Table~\ref{tab:usecases}).
+% 类似地，在网络路径上，不同于切换预注册算法或以 BPF 重写逻辑的 BPF \texttt{sock\_ops} 与 \texttt{struct\_ops}~\cite{tcpstructops}，\sys{} 直接将 Linux 未修改的 C 版 BBR 与 CUBIC~\cite{bbr,cubic} 编译为组件，无需改动应用或路由即可按端口为 HTTP 选择 BBR、让同机 Redis 保持 CUBIC，在周期性链路缓冲下使全部 48 条实测连接命中目标算法并将 HTTP p99 延迟降低 9 倍（图~\ref{fig:compose}b、表~\ref{tab:usecases}）。
 On the CPU path, we test three variants of Linux's fair scheduler wakeup path within task affinity masks that wake tasks on the waker's CPU, enqueue directly while holding the target runqueue lock, or keep a task's previous CPU when the waker's CPU is busy.
 % 在 CPU 调度路径上，我们在任务亲和掩码内测试公平调度唤醒路径的三个变体，分别在唤醒核上唤醒、持有目标运行队列锁时直接入队，或在唤醒核繁忙时保留原 CPU。
 Each variant accelerates its target service in standalone runs yet hurts neighboring services when applied globally, whereas selecting each cgroup's preferred variant captures those gains simultaneously with zero peer regressions (Figure~\ref{fig:compose}a, Table~\ref{tab:usecases}).
@@ -253,8 +253,8 @@ Restricting that allocator component to the build cgroup keeps outputs identical
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/vmcompare.pdf}
-\caption{Enabling slab memory zeroing for PostgreSQL per cgroup on one shared \sys{} kernel versus isolating PostgreSQL in a separate VM across repeated runs with 8 total vCPUs and 4\,GiB RAM: (a) activation time, (b) total resident memory, and (c) PostgreSQL throughput.}
-% 图注：在总计 8 vCPU、4\,GiB 内存下，于单一共享 \sys{} 内核上仅为 PostgreSQL 的 cgroup 开启 slab 内存清零，对比将其拆入独立虚拟机：(a) 开启耗时，(b) 总驻留内存，(c) PostgreSQL 吞吐。
+\caption{Enabling slab memory zeroing for PostgreSQL per cgroup on one shared \sys{} kernel versus isolating PostgreSQL in a separate VM across repeated runs with 8 vCPUs and 4\,GiB RAM: (a) activation time, (b) resident memory, and (c) PostgreSQL TPS.}
+% 图注：在 8 vCPU、4\,GiB 内存下，于单一共享 \sys{} 内核上仅为 PostgreSQL 的 cgroup 开启 slab 内存清零，对比将其拆入独立虚拟机：(a) 开启耗时，(b) 驻留内存，(c) PostgreSQL TPS。
 \label{fig:vm}
 \end{figure}
 
@@ -270,16 +270,18 @@ Restricting that allocator component to the build cgroup keeps outputs identical
 % 选择性安全加固、在线修复与兼容性。
 We next evaluate whether \sys{} can isolate security mitigations, bug fixes, and legacy relaxations to individual services without splitting hosts into separate VMs.
 % 接下来我们评估 \sys{} 能否在不将宿主机拆分为多台虚拟机的前提下，将安全缓解、缺陷修复与遗留兼容放宽隔离于单个服务。
-For memory hardening, instead of enabling \texttt{init\_on\_free} globally at boot, publishing a slab release component that zeroes freed memory only for PostgreSQL's cgroup reaches 10,843 PostgreSQL TPS at 58.7\,ms p99 versus 9,585 TPS at 214.7\,ms on the baseline path while leaving co-located nginx and Redis steady.
-% 在内存安全加固方面，无需在启动期全局开启 \texttt{init\_on\_free}，仅为 PostgreSQL 的 cgroup 发布带清零的 slab 释放组件即可达到 10,843 TPS 与 58.7\,ms p99，优于基线路径的 9,585 TPS 与 214.7\,ms，同时保持同机 nginx 与 Redis 吞吐稳定。
+For memory hardening, instead of enabling \texttt{init\_on\_free} globally at boot, publishing a slab release component that zeroes freed memory only for PostgreSQL's cgroup hardens PostgreSQL live while leaving co-located nginx and Redis throughput steady.
+% 在内存安全加固方面，无需在启动期全局开启 \texttt{init\_on\_free}，仅为 PostgreSQL 的 cgroup 在线发布带清零的 slab 释放组件即可按需加固 PostgreSQL，同时保持同机 nginx 与 Redis 吞吐稳定。
 Compared to splitting those 8 vCPUs and 4\,GiB across two VMs so PostgreSQL can enable zeroing at boot, live publication activates zeroing two orders of magnitude faster, uses under half the memory, and sustains higher PostgreSQL throughput by sharing one kernel and page cache (Figure~\ref{fig:vm}, Table~\ref{tab:usecases}).
 % 相比将相同 8 vCPU 与 4\,GiB 拆分为两台虚拟机以在启动期开启清零，在线发布开启速度快两个数量级、占用不到一半内存，并凭借共享同一内核与页缓存保持更高 PostgreSQL 吞吐（图~\ref{fig:vm}、表~\ref{tab:usecases}）。
 To test a bug fix on one service before trusting the whole host, isolating an \texttt{ext4\_block\_write\_begin} fix to one \texttt{libMicro} write cgroup and a newer EEVDF scheduler fix to PostgreSQL's cgroup raises PostgreSQL to 11,749 TPS while leaving neighboring HTTP and Redis services untouched (Table~\ref{tab:usecases}).
 % 为在推广至整机前先在单个服务上试跑缺陷修复，将 \texttt{ext4\_block\_write\_begin} 修复隔离在单个 \texttt{libMicro} 写 cgroup 内、并将新版 EEVDF 调度修复仅部署于 PostgreSQL cgroup 使其达到 11,749 TPS，同机 HTTP 与 Redis 服务丝毫不受影响（表~\ref{tab:usecases}）。
 For legacy binary compatibility, standard Linux enforces \texttt{mmap\_min\_addr} globally and BPF LSM hooks can only tighten it~\cite{bpflsm}, whereas \sys{} lowers the check for one unprivileged process so Windows 7-Zip 16.04 loading at 4\,MiB runs under Wine across all 7 boots and extracts identical 90,112 byte files while the host 8\,MiB limit continues blocking peers.
 % 在遗留程序兼容方面，标准 Linux 全局强制 \texttt{mmap\_min\_addr} 且 BPF LSM 钩子只能收紧限制~\cite{bpflsm}，而 \sys{} 为单个普通权限进程放宽检查，使加载于 4\,MiB 的 Windows 版 7-Zip 16.04 在 Wine 中全部 7 次启动均逐字节一致解压 90,112 字节文件，整机 8\,MiB 下限则继续拦截其他进程。
-Finally, to measure the cost of running verified hot paths inside a container view, publishing \tier{verified} machine code for the 1,368 verified functions among 2,218 invoked by the workload retains near native PostgreSQL and high nginx throughput whereas gVisor's separate userspace kernel for untrusted tenants~\cite{gvisor} drops nginx by nearly an order of magnitude (Figure~\ref{fig:usecases}a, Table~\ref{tab:usecases}), and two further views isolate upstream \texttt{clone\_mnt} and BTF fixes passing 6 of 6 mount assertions versus 1 of 6 outside and 3 of 3 BTF tests versus 2 of 3 outside.
-% 最后，为衡量在容器视图内运行经验证热路径的开销，为负载调用的 2,218 个函数中的 1,368 个经验证函数发布 \tier{verified} 机器码可在 gVisor~\cite{gvisor} 独立用户态内核使 nginx 吞吐跌去近一个数量级的场景下保持接近原生的 PostgreSQL 吞吐与高 nginx 吞吐（图~\ref{fig:usecases}a、表~\ref{tab:usecases}），另外两个视图则隔离了上游 \texttt{clone\_mnt} 与 BTF 修复，在视图内通过 6/6 项挂载断言与 3/3 项 BTF 测试而视图外仅通过 1/6 与 2/3。
+Finally, to measure the cost of running verified hot paths inside a container view, publishing \tier{verified} machine code for the 1,368 verified functions among 2,218 invoked by the workload retains near native PostgreSQL and over two thirds of native nginx throughput, reflecting separate program pages and 4\,KiB view splits while avoiding the system call interception cost of gVisor's userspace kernel for untrusted tenants~\cite{gvisor} (Figure~\ref{fig:usecases}a, Table~\ref{tab:usecases}).
+% 最后，为衡量在容器视图内运行经验证热路径的开销，为负载调用的 2,218 个函数中的 1,368 个经验证函数发布 \tier{verified} 机器码保持了接近原生的 PostgreSQL 与逾三分之二原生 nginx 吞吐，差额源于独立程序页与 4\,KiB 视图拆页开销，同时避免了面向不可信租户的 gVisor~\cite{gvisor} 用户态内核带来的系统调用拦截损耗（图~\ref{fig:usecases}a、表~\ref{tab:usecases}）。
+Two further views isolate upstream \texttt{clone\_mnt} and BTF fixes, passing 6 of 6 mount assertions versus 1 of 6 outside and 3 of 3 BTF tests versus 2 of 3 outside.
+% 另外两个视图则隔离了上游 \texttt{clone\_mnt} 与 BTF 修复，在视图内通过 6/6 项挂载断言与 3/3 项 BTF 测试，而视图外仅通过 1/6 与 2/3。
 
 \begin{figure}[t]
 \centering
@@ -291,14 +293,16 @@ Finally, to measure the cost of running verified hot paths inside a container vi
 
 \paragraph{Service specialization and verified kernel fast paths.}
 % 服务特化与经验证的内核快路径。
-Because \sys{} exposes arbitrary TCP, VFS, block, and scheduler functions as selectable components, services can install verified fast paths that neither eBPF extensions nor \texttt{livepatch} can express: XDP caches such as BMC~\cite{xdp,bmc} run before the network stack and handle only stateless UDP rather than established TCP connections, whereas \texttt{livepatch}~\cite{livepatch} lacks static verification and cannot isolate a fast path to one service or instance.
-% 由于 \sys{} 将任意 TCP、VFS、块层与调度函数暴露为可选组件，服务得以安装 eBPF 扩展与 \texttt{livepatch} 均无法表达的经验证快路径：BMC 等 XDP 缓存~\cite{xdp,bmc} 位于协议栈之前，仅能处理无状态 UDP 而无法服务已建立的 TCP 连接，而 \texttt{livepatch}~\cite{livepatch} 缺乏静态验证且无法将快路径隔离至单个服务或实例。
-In \sys{}, components bound to a single service answer cached TCP DNS queries, static HTTP GETs, and Memcached or Redis GETs directly inside Linux's TCP receive path while forwarding misses to userspace.
-% 在 \sys{} 中，绑定于单个服务的组件直接在 Linux TCP 接收路径内应答缓存的 TCP DNS 查询、静态 HTTP GET 以及 Memcached 或 Redis GET，未命中请求正常交回用户态。
+Because \sys{} exposes arbitrary TCP, VFS, block, and scheduler functions as selectable components, services can install verified fast paths beyond eBPF extensions and \texttt{livepatch}: XDP caches such as BMC~\cite{xdp,bmc} handle only stateless UDP before the TCP stack, BPF \texttt{sockmap} still traverses socket queues and scheduling, and \texttt{livepatch}~\cite{livepatch} lacks static verification and isolation per service.
+% 由于 \sys{} 将任意 TCP、VFS、块层与调度函数暴露为可选组件，服务得以安装超越 EBPF 扩展与 \texttt{livepatch} 的经验证快路径：BMC 等 XDP 缓存~\cite{xdp,bmc} 在 TCP 栈前仅能处理无状态 UDP，BPF \texttt{sockmap} 仍需经过 socket 队列与调度，而 \texttt{livepatch}~\cite{livepatch} 缺乏静态验证与按服务隔离。
+In \sys{}, components bound to a single service answer cached read queries for TCP DNS, static HTTP, Memcached, and Redis directly inside Linux's TCP receive path while forwarding misses and writes to userspace.
+% 在 \sys{} 中，绑定于单个服务的组件直接在 Linux TCP 接收路径内原地应答缓存命中的 TCP DNS、静态 HTTP 以及 Memcached 与 Redis 只读查询，未命中与写请求正常交回用户态。
 To test whether satisfying the verifier sacrifices fast path speed, we compare initial \tier{trusted} prototypes against refactored \tier{verified} versions across five paired rounds alongside nginx: \tier{verified} versions match or exceed \tier{trusted} throughput of 2.2--11.1$\times$ native (Figure~\ref{fig:fastpath}, Table~\ref{tab:usecases}), proving that load time verification adds zero runtime penalty while saved CPU cycles lift co-located nginx by 97.7\%.
 % 为检验通过静态验证是否会牺牲快路径性能，我们在与 nginx 混部的五轮配对测试中对比初版 \tier{trusted} 原型与重构后的 \tier{verified} 版本：后者达到或超越了前者 2.2--11.1 倍的原生吞吐（图~\ref{fig:fastpath}、表~\ref{tab:usecases}），证明加载期验证不引入任何运行期开销，且节省的 CPU 使同机 nginx 吞吐同步提高 97.7\%。
-To confirm that fast paths also cut tail latency and handle cache misses, relaying, and live transitions, we test standalone and dynamic runs: standalone Apache reaches 13.5$\times$ native speed, DNS median latency drops from 0.14--0.24\,ms to 5--19\,$\mu$s, Redis GET p99 drops from 2.6--2.9\,ms to 0.58--0.85\,ms, forwarding uncached DNS queries every 50\,ms sustains 14.7K--15.7K versus 11.9K--13.1K qps with zero drops, a \tier{trusted} HAProxy relay reaches 1.44$\times$ native speed, and live attach and rollback on nginx transition across 27.4K, 216.3K, and 31.9K req/s without errors.
-% 为确认快路径在降低尾延迟的同时能平稳处理缓存未命中、连接转发与在线切换，我们测试了单机与动态场景：单机 Apache 达原生 13.5 倍吞吐，DNS 中位延迟从 0.14--0.24\,ms 降至 5--19\,$\mu$s，Redis GET p99 从 2.6--2.9\,ms 压至 0.58--0.85\,ms，每 50\,ms 透传未命中 DNS 查询时零丢包保持 14.7K--15.7K 对 11.9K--13.1K qps，\tier{trusted} HAProxy 转发达原生 1.44 倍，且 nginx 在线挂载与回滚零错误过渡于 27.4K、216.3K 与 31.9K req/s。
+To confirm that fast paths also cut tail latency and handle cache misses, relaying, and live transitions, we test standalone and dynamic runs: standalone Apache reaches 13.5$\times$ native speed, DNS median latency drops from 0.14--0.24\,ms to 5--19\,$\mu$s, and Redis GET p99 drops from 2.6--2.9\,ms to 0.58--0.85\,ms.
+% 为确认快路径在降低尾延迟的同时能平稳处理缓存未命中、连接转发与在线切换，我们测试了单机与动态场景：单机 Apache 达原生 13.5 倍吞吐，DNS 中位延迟从 0.14--0.24\,ms 降至 5--19\,$\mu$s，Redis GET p99 从 2.6--2.9\,ms 压至 0.58--0.85\,ms。
+Forwarding uncached DNS queries every 50\,ms sustains 14.7K--15.7K versus 11.9K--13.1K qps with zero drops, a \tier{trusted} HAProxy relay reaches 1.44$\times$ native speed, and live attach and rollback on nginx transition across 27.4K, 216.3K, and 31.9K req/s without errors.
+% 每 50\,ms 透传未命中 DNS 查询时零丢包保持 14.7K--15.7K 对 11.9K--13.1K qps，\tier{trusted} HAProxy 转发达原生 1.44 倍，且 nginx 在线挂载与回滚零错误过渡于 27.4K、216.3K 与 31.9K req/s。
 To test finer granularities and deeper subsystems, selecting a VFS component per request in nginx accelerates 4\,KiB file reads while 8\,KiB reads keep the baseline path, and binding the Redis GET fast path to one of two co-located instances accelerates only the target instance (Table~\ref{tab:usecases}).
 % 为检验更细粒度与更底层子系统，在 nginx 内按请求选择 VFS 组件仅加速 4\,KiB 文件读而保持 8\,KiB 读走基线路径，仅为同机两个 Redis 实例之一绑定 GET 快路径则只加速目标实例（表~\ref{tab:usecases}）。
 In storage and timers, chasing a five level index over 2,097,152 keys inside one disk's block callback completes all lookups across 320 reads without affecting a second disk, and binding scheduler and timer components to a 1\,ms real-time loop alongside PostgreSQL and a kernel build halves period overruns without a \texttt{PREEMPT\_RT} kernel~\cite{preemptrt} (Table~\ref{tab:usecases}).
