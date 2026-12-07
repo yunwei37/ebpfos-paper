@@ -41,7 +41,7 @@
 \label{sec:background}
 \label{sec:motivation}
 
-\note{[zhengjie]: see comments on top of background.tex; [reply]: see inline replies on top of background.tex and end of main.tex}
+% \note{[zhengjie]: see comments on top of background.tex; [reply]: see inline replies on top of background.tex and end of main.tex}
 
 We motivate why monolithic kernels need dynamic composability across four production scenarios (\S\ref{sec:mot-conflicts}) and situate \sys{} against existing OS architectures across the design space (\S\ref{sec:mot-space}).
 % 本节从四类真实生产痛点阐述单体内核为何需要动态可组合性（\S\ref{sec:mot-conflicts}），并在设计空间中横向对比既有操作系统架构的局限（\S\ref{sec:mot-space}）。
@@ -52,35 +52,41 @@ We motivate why monolithic kernels need dynamic composability across four produc
 
 \paragraph{Disruptive subsystem upgrades and global patch blast radius.}
 % 子系统升级中断业务与全局补丁爆炸半径。
-Production servers host stateful databases, memory caches, virtual machines, and persistent network sessions where kernel reboots drain state and stall traffic (restarting even a dedicated PostgreSQL guest takes 71.3--171\,s, \S\ref{sec:eval-compose}).
-% 生产服务器普遍承载有状态数据库、内存缓存、虚拟机与持久网络连接，重启内核会清空内存状态并中断流量（即便是重启单个专用 PostgreSQL 客户机也需 71.3--171\,s，\S\ref{sec:eval-compose}）。
+Production servers host stateful databases, memory caches, virtual machines, and persistent network sessions where kernel reboots drain state and stall traffic, as restarting a dedicated PostgreSQL guest alone takes 71.3--171\,s.
+% 生产服务器普遍承载有状态数据库、内存缓存、虚拟机与持久网络连接，重启内核会清空内存状态并中断流量，仅重启单个专用 PostgreSQL 客户机就需 71.3--171\,s。
 Yet core file systems, drivers, and scheduling classes in Linux remain fixed for the lifetime of a boot, and unloading a kernel module requires unmounting active file systems or detaching live devices.
 % 然而，Linux 的核心文件系统、驱动与调度类在开机后即固定不变，卸载内核模块也必须先卸载活跃文件系统或断开在线设备。
-Linux livepatch~\cite{livepatch} updates individual C functions without rebooting, but transitions tasks across safe points until every task on the host runs the new function body and cannot replace whole subsystems or operations tables. This prevents operators both from upgrading whole subsystems (such as \texttt{ext4}, \texttt{virtio-net}, or the fair scheduler) in place and from testing a fix on one service before rolling it out globally (\S\ref{sec:eval-replace}).
-% Linux livepatch~\cite{livepatch} 虽能免重启修补单个 C 函数，但在安全点逐任务迁移直至整机所有任务切换至新函数，且无法替换完整子系统或操作表，因而既阻碍了完整子系统（如 \texttt{ext4}、\texttt{virtio-net} 或公平调度类）的原地升级，也无法先在单个服务上灰度验证修复再推广至全局（\S\ref{sec:eval-replace}）。
+Linux livepatch~\cite{livepatch} updates individual C functions without rebooting, but switches every task on the host to the new function and cannot replace whole subsystems or operations tables.
+% Linux livepatch~\cite{livepatch} 虽能免重启修补单个 C 函数，但会将整机所有任务切换至新函数，且无法替换完整子系统或操作表。
+These limits prevent operators both from upgrading whole subsystems such as \texttt{ext4}, \texttt{virtio-net}, or the fair scheduler in place and from testing a fix on one service before rolling it out globally.
+% 这些限制既阻碍了 \texttt{ext4}、\texttt{virtio-net} 或公平调度类等完整子系统的原地升级，也使运维人员无法先在单个服务上灰度验证修复再推广至全局。
 
 \paragraph{Conflicting policies across co-located workloads.}
 % 同机混部负载在内核实现与策略上的正面冲突。
-To raise hardware utilization, deployments often pack web servers, databases, caches, real-time control loops, and batch builds in containers and cgroups onto a shared Linux kernel where processes share live \texttt{inode} and \texttt{socket} objects in place across kernel operations, yet remain bound to one global implementation of each subsystem.
-% 为提升硬件利用率，生产环境常将 Web 服务、数据库、缓存、实时控制环与批处理编译以容器和 cgroup 混部在同一 Linux 内核上；各进程虽在内核操作中原地共享活跃的 \texttt{inode} 与 \texttt{socket} 对象，却被迫绑定每个子系统的单一全局实现。
-Deploying upstream \texttt{ext4} globally raises nginx throughput from 18,543 to 18,821 HTTP req/s, yet drops co-located Redis SET throughput from 4,370 to 3,706 req/s (\S\ref{sec:eval-compose}).
-% 全局启用上游 \texttt{ext4} 虽能将 nginx 吞吐从 18,543 提升至 18,821 HTTP req/s，却使同机 Redis SET 吞吐从 4,370 跌至 3,706 req/s（\S\ref{sec:eval-compose}）。
-Scheduler wakeup policies diverge even more sharply: three variants of Linux's fair scheduler wakeup path boost standalone PostgreSQL (+15.6\%), Redis SET/GET (+478\%/+91.3\%), and nginx (+37.4\%), yet applying PostgreSQL's preferred variant to Redis degrades SET/GET by 14.1\% and 43.0\%; similar conflicts arise across allocator policies between build and test suites (\S\ref{sec:eval-usecases}).
-% 调度器唤醒策略分化更为剧烈：公平调度器唤醒路径的三个变体分别使单跑的 PostgreSQL（+15.6\%）、Redis SET/GET（+478\%/+91.3\%）与 nginx（+37.4\%）显著提速，但将适合 PostgreSQL 的变体用于 Redis 会使其 SET/GET 倒退 14.1\% 与 43.0\%；类似冲突同样存在于编译与测试负载的分配器策略之间（\S\ref{sec:eval-usecases}）。
+To make full use of server hardware, deployments often pack web servers, databases, caches, real-time control loops, and batch builds in containers and cgroups onto a shared Linux kernel where processes share \texttt{inode}, \texttt{socket}, and page cache objects in memory, yet remain bound to one global implementation of each subsystem.
+% 为充分使用服务器硬件，生产环境常将 Web 服务、数据库、缓存、实时控制环与批处理编译以容器和 cgroup 混部在同一 Linux 内核上，各进程虽在内存中共享 \texttt{inode}、\texttt{socket} 与页缓存对象，却被迫绑定每个子系统的单一全局实现。
+For example, deploying Linux v7.2 \texttt{ext4} globally raises nginx throughput from 18,543 to 18,821 HTTP req/s, yet drops co-located Redis SET throughput from 4,370 to 3,706 req/s.
+% 例如，全局启用 Linux v7.2 的 \texttt{ext4} 虽能将 nginx 吞吐从 18,543 提升至 18,821 HTTP req/s，却使同机 Redis SET 吞吐从 4,370 跌至 3,706 req/s。
+Scheduler wakeup policies diverge even more sharply across services.
+% 调度器唤醒策略在各服务间的分化更为剧烈。
+Three variants of Linux's fair scheduler wakeup path boost standalone PostgreSQL by 15.6\%, Redis SET and GET by 478\% and 91.3\%, and nginx by 37.4\%, yet applying PostgreSQL's preferred variant to Redis degrades SET and GET by 14.1\% and 43.0\%, and similar conflicts arise across allocator policies between build and test suites.
+% 公平调度器唤醒路径的三个变体分别使单跑的 PostgreSQL 提速 15.6\%、Redis SET 与 GET 提速 478\% 与 91.3\%、nginx 提速 37.4\%，但将适合 PostgreSQL 的变体用于 Redis 会使其 SET 与 GET 倒退 14.1\% 与 43.0\%，类似冲突同样存在于编译与测试负载的分配器策略之间。
 
 \paragraph{Global security hardening and legacy compatibility.}
 % 全局安全加固与遗留兼容性的耦合。
-Security mitigations, preemption modes, and legacy compatibility settings create a second class of conflict across co-located workloads: memory zeroing on free applies to every process from boot, real-time preemption is fixed at compile time~\cite{preemptrt}, and relaxing low address restrictions for a legacy binary requires weakening host limits or granting broad privileges~\cite{capabilities,bpflsm}.
-% 安全缓解、抢占模式与遗留兼容配置在混部负载间造成了第二类冲突：释放时内存清零从开机起作用于所有进程，实时抢占在编译期全局固定~\cite{preemptrt}，而为遗留程序放宽低地址映射限制则必须调低整机下限或授予宽泛特权~\cite{capabilities,bpflsm}。
-Operators must therefore either impose hardening overhead and compatibility relaxations on every tenant, or partition services into separate VMs that sacrifice shared page caches and sockets while more than doubling resident memory (\S\ref{sec:eval-compose}).
-% 运维人员因此不得不让所有租户共同承担加固开销或放宽安全限制，或者将各服务拆入独立虚拟机，从而放弃共享页缓存与 socket 并付出逾两倍的驻留内存代价（\S\ref{sec:eval-compose}）。
+Security mitigations, preemption modes, and legacy compatibility settings create a second class of conflict across co-located workloads.
+% 安全缓解、抢占模式与遗留兼容配置在混部负载间造成了第二类冲突。
+Memory zeroing on free applies to every process from boot, real-time preemption is fixed at compile time~\cite{preemptrt}, and relaxing low address restrictions for a legacy binary requires weakening host limits or granting broad privileges~\cite{capabilities,bpflsm}.
+% 释放时内存清零从开机起作用于所有进程，实时抢占在编译期全局固定~\cite{preemptrt}，而为遗留程序放宽低地址映射限制则必须调低整机下限或授予宽泛特权~\cite{capabilities,bpflsm}。
+Operators must therefore either impose hardening overhead and compatibility relaxations on every tenant, or partition services into separate VMs that sacrifice shared page caches and sockets while more than doubling resident memory.
+% 运维人员因此不得不让所有租户共同承担加固开销或放宽安全限制，或者将各服务拆入独立虚拟机，从而放弃共享页缓存与 socket 并付出逾两倍的驻留内存代价。
 
 \paragraph{Rapid kernel specialization and iteration with AI agents.}
 % 内核快路径特化与 AI agent 快速迭代。
-Finally, services and AI coding or tuning agents~\cite{kgent,policysmith,schedcp} can now synthesize custom kernel fast paths and subsystem optimizations in seconds: services gain 2.5--14.0$\times$ throughput by answering cached DNS, HTTP, or KV requests along TCP receive paths or chasing disk indices in block completion callbacks, while AI agents generate custom VFS, allocator, and path lookup components to accelerate their own build and test sandboxes (\S\ref{sec:eval-usecases}).
-% 最后，现代服务以及 AI 编码与调优 agent~\cite{kgent,policysmith,schedcp} 已能在数秒内生成定制的内核快路径与子系统优化：业务服务通过在 TCP 接收路径内直接应答缓存的 DNS、HTTP 或键值请求以及在块完成回调中追踪磁盘索引可获得 2.5--14.0 倍吞吐，AI agent 也能自动合成定制的 VFS、分配器与路径查找组件来加速自身的编译测试沙箱（\S\ref{sec:eval-usecases}）。
-Today, however, safe kernel iteration via eBPF is confined to fixed hooks merged upstream in advance~\cite{schedext}; testing or deploying changes to arbitrary VFS, TCP, allocator, or scheduler functions outside those hooks still requires maintaining custom kernel forks, rebooting guests, or risking the entire host with unsafe global patches.
-% 然而，现有的 eBPF 安全迭代被限制在预先合入上游的固定钩子之内~\cite{schedext}；要想测试或上线钩子之外任意 VFS、TCP、分配器或调度函数的改动，依然不得不维护定制内核分支、重启客户机，或让整机承担不安全全局补丁的风险。
+Finally, services and AI coding or tuning agents~\cite{kgent,policysmith,schedcp} can now synthesize custom kernel fast paths and subsystem optimizations in seconds: services gain 2.5--14.0$\times$ throughput by answering cached DNS, HTTP, or KV requests along TCP receive paths or chasing disk indices in block completion callbacks, while AI agents generate custom VFS, allocator, and path lookup components to accelerate their own build and test sandboxes.
+% 最后，现代服务以及 AI 编码与调优 agent~\cite{kgent,policysmith,schedcp} 已能在数秒内生成定制的内核快路径与子系统优化：业务服务通过在 TCP 接收路径内直接应答缓存的 DNS、HTTP 或键值请求以及在块完成回调中追踪磁盘索引可获得 2.5--14.0 倍吞吐，AI agent 也能自动合成定制的 VFS、分配器与路径查找组件来加速自身的编译测试沙箱。
+Today, however, safe kernel iteration via eBPF is confined to fixed hooks merged upstream in advance~\cite{schedext}, so testing or deploying changes to arbitrary VFS, TCP, allocator, or scheduler functions outside those hooks still requires maintaining custom kernel forks, rebooting guests, or risking the entire host with unsafe global patches.
+% 然而，现有的 eBPF 安全迭代被限制在预先合入上游的固定钩子之内~\cite{schedext}，要想测试或上线钩子之外任意 VFS、TCP、分配器或调度函数的改动，依然不得不维护定制内核分支、重启客户机，或让整机承担不安全全局补丁的风险。
 
 \subsection{Design Space and Existing Limitations}
 % 设计空间与既有架构局限
@@ -105,18 +111,24 @@ Sandbox / VM~\cite{gvisor,firecracker} & $\checkmark$ & $\checkmark$ & $\triangl
 \textbf{\sys{}} & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\triangle$ \\
 \bottomrule
 \end{tabular*}
-\caption{Design space of OS customization and evolution ($\checkmark$: supported; $\triangle$: partial, \tier{verified} or new Rust/module/hook/function code only, or at build/boot time only; --: unsupported).}
-% 表注：操作系统定制与演进的设计空间对比（$\checkmark$：支持；$\triangle$：部分支持，覆盖 \tier{verified} 代码、新写 Rust/模块/钩子/单函数代码，或仅限构建/启动期；--：不支持）。
+\caption{Design space of OS customization and evolution ($\checkmark$: supported; $\triangle$: partial support, see text; --: unsupported).}
+% 表注：操作系统定制与演进的设计空间对比（$\checkmark$：支持；$\triangle$：部分支持，详见正文；--：不支持）。
 \label{tab:design-space}
 \end{table}
 
 Table~\ref{tab:design-space} contrasts existing OS architectures across five requirements needed to address these four scenarios.
 % 表~\ref{tab:design-space} 从应对上述四类场景所需的五项核心能力出发，对比了既有操作系统架构。
-Inside a monolithic Linux kernel, live patching~\cite{livepatch} redirects functions via \texttt{ftrace} and retires old code via stack checks and RCU~\cite{rcu}, yet lacks static safety checks and cannot isolate updates per workload or swap operations tables; eBPF extensions~\cite{bpfverifier,schedext,xrp} verify small bytecode programs against BTF types and compile them via JIT at fixed callbacks, so they cannot compile or evolve core kernel functions outside predefined hooks; and loadable kernel modules apply globally behind fixed module interfaces while safe language approaches such as Rust for Linux and Rex~\cite{rustlinux,rex} enforce safety at compile time only for \emph{newly written} Rust modules or extensions, whereas rewriting or automatically translating Linux's existing C codebase into safe Rust without pervasive \texttt{unsafe} blocks is impractical.
-% 在单体 Linux 内核内部，热补丁~\cite{livepatch} 经 \texttt{ftrace} 转发函数并借助栈检查与 RCU~\cite{rcu} 回收旧代码，但缺乏静态安全检查且无法按负载隔离或替换操作表；eBPF 扩展~\cite{bpfverifier,schedext,xrp} 虽能结合 BTF 静态验证小型字节码并在固定回调处 JIT 编译，却无法编译或演进预定义钩子之外的核心函数；可加载内核模块仅能在固定模块接口后全局生效，而 Rust for Linux 与 Rex~\cite{rustlinux,rex} 等安全语言方案仅对\emph{新编写}的 Rust 模块或扩展提供编译期安全，将 Linux 存量 C 代码库重写或自动翻译为不依赖大量 \texttt{unsafe} 块的安全 Rust 在工程上难以落地。
-Conversely, architectures that decompose or duplicate the OS (including microkernels~\cite{minix3,sel4}, library OSes and unikernels~\cite{exokernel,ebbrt,unikraft}, and sandboxes or microVMs~\cite{gvisor,firecracker}) customize whole subsystems, but forfeit sharing live \texttt{inode} and \texttt{socket} objects in place across unmodified Linux processes while paying runtime IPC overhead, steep syscall mediation costs (under gVisor, nginx reaches only 7.3\% of native throughput), or extra guest memory and disruptive VM restarts (\S\ref{sec:eval-compose}).
-% 反过来，拆分或复制操作系统的架构（包括微内核~\cite{minix3,sel4}、库操作系统与 unikernel~\cite{exokernel,ebbrt,unikraft} 以及沙箱与微虚拟机~\cite{gvisor,firecracker}）虽能定制完整子系统，却放弃了未修改 Linux 进程间对活跃 \texttt{inode} 与 \texttt{socket} 对象的原地共享，并承受运行期 IPC 开销、高昂的系统调用拦截代价（gVisor 下 nginx 吞吐仅为原生的 7.3\%）或额外的客户机内存与中断业务的虚拟机重启（\S\ref{sec:eval-compose}）。
-Safe language OSes built from scratch, such as Theseus and RedLeaf~\cite{theseus,redleaf}, show that static checks at compile and load time enable live component swapping without hardware IPC, yet achieve this only by rewriting the OS to eliminate shared mutable state across components. Whether an unmodified C monolithic kernel can evolve live per workload over shared objects near native speed therefore remains open.
-% Theseus 与 RedLeaf~\cite{theseus,redleaf} 等从头构建的安全语言操作系统表明，编译期与加载期静态检查可免除硬件 IPC 并支持在线替换组件，但必须重写整个操作系统以消除跨组件可变状态共享；未经重写的 C 单体内核能否在保持接近原生速度的同时，在共享对象上实现按负载的在线演进，仍是悬而未决的核心问题。
+Inside Linux, live patching~\cite{livepatch} redirects individual functions via \texttt{ftrace} and retires old code via stack checks and RCU~\cite{rcu}, but lacks static verification and cannot update whole subsystems, swap operations tables, or isolate changes per workload.
+% 在 Linux 内部，热补丁~\cite{livepatch} 经 \texttt{ftrace} 转发单个函数并借助栈检查与 RCU~\cite{rcu} 回收旧代码，但缺乏静态验证，且无法更新完整子系统、替换操作表或按负载隔离改动。
+eBPF extensions~\cite{bpfverifier,schedext,xrp} statically verify small programs at fixed hooks, so they cannot compile or modify core kernel functions outside predefined callbacks.
+% eBPF 扩展~\cite{bpfverifier,schedext,xrp} 在固定钩子处静态验证小型程序，因而无法编译或修改预定义回调之外的核心内核函数。
+Loadable kernel modules operate globally behind fixed interfaces, and Rust for Linux or Rex~\cite{rustlinux,rex} checks only \emph{newly written} Rust code rather than Linux's existing C codebase.
+% 可加载内核模块仅在固定接口后全局生效，而 Rust for Linux 与 Rex~\cite{rustlinux,rex} 仅能检查\emph{新编写}的 Rust 代码而非 Linux 存量 C 代码库。
+Conversely, architectures that split or duplicate the OS, including microkernels~\cite{minix3,sel4}, library OSes and unikernels~\cite{exokernel,ebbrt,unikraft}, and sandboxes or microVMs~\cite{gvisor,firecracker}, can customize whole subsystems, but give up sharing \texttt{inode} and \texttt{socket} objects in memory across Linux processes while paying IPC overhead, syscall interception costs that drop nginx to 7.3\% of native throughput under gVisor, or extra VM memory and restarts.
+% 反过来，微内核~\cite{minix3,sel4}、库操作系统与 unikernel~\cite{exokernel,ebbrt,unikraft} 以及沙箱与微虚拟机~\cite{gvisor,firecracker} 等拆分或复制操作系统的架构虽能定制完整子系统，却放弃了 Linux 进程间在内存中共享 \texttt{inode} 与 \texttt{socket} 对象，并承受 IPC 开销、使 gVisor 下 nginx 吞吐跌至原生 7.3\% 的系统调用拦截代价，或额外的虚拟机内存与重启。
+Finally, safe language OSes written from scratch, such as Theseus and RedLeaf~\cite{theseus,redleaf}, use compile and load time checks to swap components live without hardware IPC, but require rewriting the entire OS so components never directly modify shared data structures.
+% 最后，Theseus 与 RedLeaf~\cite{theseus,redleaf} 等从头编写的安全语言操作系统借助编译期与加载期检查免除硬件 IPC 并在线替换组件，但必须重写整个操作系统以禁止不同组件直接修改同一份内核数据结构。
+Whether an unmodified C monolithic kernel can evolve live per workload over shared objects near native speed therefore remains open.
+% 未经重写的 C 单体内核能否在保持接近原生速度的同时，在共享对象上实现按负载的在线演进，仍是悬而未决的核心问题。
 
 

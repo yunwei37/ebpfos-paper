@@ -40,23 +40,41 @@ a1.axhline(0.0, color="#1f2937", linewidth=0.85, zorder=3)
 
 g0_x = [-0.20, 0.02, 0.24]
 a1.bar(g0_x, [15.6, -14.1, -43.0], width=0.20, color=[GRAY, RED, RED], zorder=2)
-a1.text(-0.18, 19, "+16%", ha="center", va="bottom", fontsize=7.5, color="#374151")
-a1.text(0.22, -45, "-43%", ha="center", va="top", fontsize=8.1, fontweight="bold", color=RED)
+a1.text(-0.06, 19, "+16%", ha="right", va="bottom", fontsize=7.1, color="#374151")
+a1.text(0.24, -45, "-43%", ha="center", va="top", fontsize=8.1, fontweight="bold", color=RED)
 
 g1_x = [0.88, 1.11, 1.34]
 a1.bar(g1_x, [105.0, 91.3, -21.6], width=0.20, color=[GRAY, GRAY, RED], zorder=2)
-a1.text(0.88, 108, "+478%", ha="center", va="bottom", fontsize=7.7, fontweight="bold", color="#374151")
-a1.text(1.34, -24, "-22%", ha="center", va="top", fontsize=8.1, fontweight="bold", color=RED)
+a1.text(0.88, 109, "+478%", ha="center", va="bottom", fontsize=7.7, fontweight="bold", color="#374151")
+a1.text(1.24, -25, "-22%", ha="left", va="top", fontsize=8.0, fontweight="bold", color=RED)
 
 g2_x = [1.94, 2.16, 2.38, 2.64]
 a1.bar(g2_x, [15.6, 105.0, 91.3, 37.4], width=0.18, color=BLUE, zorder=2)
-a1.text(2.16, 108, "+478%", ha="center", va="bottom", fontsize=7.7, fontweight="bold", color=BLUE)
-a1.text(2.74, 40, "+37%", ha="center", va="bottom", fontsize=7.6, fontweight="bold", color=BLUE)
+a1.text(2.16, 109, "+478%", ha="center", va="bottom", fontsize=7.7, fontweight="bold", color=BLUE)
+a1.text(2.53, 40, "+37%", ha="left", va="bottom", fontsize=7.4, fontweight="bold", color=BLUE)
 
-a1.set_xlim(-0.46, 3.00)
+# Explicit visual break slashes on the two bars capped at +105% (actual +478%)
+for bx, hw in [(0.88, 0.12), (2.16, 0.11)]:
+    a1.plot([bx - hw, bx + hw], [94.0, 99.0], color="white", linewidth=2.1, zorder=4)
+    a1.plot([bx - hw, bx + hw], [91.5, 96.5], color="#1f2937", linewidth=0.75, zorder=5)
+    a1.plot([bx - hw, bx + hw], [96.5, 101.5], color="#1f2937", linewidth=0.75, zorder=5)
+
+# Clean per-bar service tags placed on the uncluttered side of y=0
+bar_tags = [
+    (-0.20, 15.6, "PG"), (0.02, -14.1, "SET"), (0.24, -43.0, "GET"),
+    (0.88, 105.0, "SET"), (1.11, 91.3, "GET"), (1.34, -21.6, "ngx"),
+    (1.94, 15.6, "PG"), (2.16, 105.0, "SET"), (2.38, 91.3, "GET"), (2.64, 37.4, "ngx"),
+]
+for bx, bv, bname in bar_tags:
+    if bv >= 0:
+        a1.text(bx, -4.5, bname, ha="center", va="top", rotation=90, fontsize=6.6, color="#374151")
+    else:
+        a1.text(bx, 4.5, bname, ha="center", va="bottom", rotation=90, fontsize=6.6, color="#374151")
+
+a1.set_xlim(-0.84, 3.14)
 a1.set_ylim(-64, 134)
 a1.set_yticks([-50, 0, 50, 100], ["-50%", "0%\n(native)", "+50%", "+100%"], fontsize=7.9)
-a1.set_xticks([0.0, 1.11, 2.26], ["Global\nv2", "Global\nv1", "eBPF\nOS"], fontsize=8.4)
+a1.set_xticks([0.0, 1.11, 2.26], ["Global\nenqueue", "Global\nwaker", "eBPF\nOS"], fontsize=8.1)
 a1.set_ylabel("vs. native Linux", labelpad=1)
 a1.set_title("(a) Wakeup conflict", fontsize=9.0, fontweight="bold", loc="left", pad=5)
 tidy(a1)
