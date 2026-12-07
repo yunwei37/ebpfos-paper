@@ -236,7 +236,7 @@ For example, Clang converts pointers to integers for arithmetic or flag bits in 
 % 例如，Clang 会将指针转为整数以在平衡树和 XArray 中做算术或低位打标，在 \texttt{container\_of} 中通过负偏移从 \texttt{list\_head} 还原外层结构体，以及将缓冲区指针与字节长度分开传参。
 Without recovered provenance, the verifier treats such pointers as arbitrary scalars and rejects dereferences.
 % 一旦丢失来源信息，verifier 会将其视为任意标量并拒绝解引用。
-Before splitting the IR into individual functions, compiler passes preserve outer container types and pointer tags and record inferred contracts in BTF metadata, pairing buffer pointers with length parameters, marking nonnull and readonly arguments, identifying structures owned by one component, and recording dereference sites already validated by callers.
+Before splitting the IR into individual functions, compiler passes preserve outer container types and pointer tags and record inferred contracts in BTF metadata, pairing buffer pointers with length parameters, marking nonnull and readonly arguments, identifying structures owned by one component, and recording dereference sites validated by callers.
 % 在将 IR 拆分为单函数之前，编译 pass 保留外层容器类型与指针标签并将推导契约写入 BTF 元数据，自动配对缓冲区指针与长度参数、标注非空与只读参数、识别单一组件独占的结构体，并记录调用方已判空的解引用位置。
 
 \paragraph{Lowering loops and inline assembly.}
@@ -245,8 +245,10 @@ Finally, the compiler rewrites optimized loops and inline assembly into forms th
 % 最后，编译器将优化后的循环与内联汇编改写为可被 verifier 静态检查的形态，不引入运行期开销。
 Because LLVM often turns bounded array walks and memory copies into pointer comparisons that confuse the verifier, compiler passes rewrite them back into explicit counted loops without inserting runtime counters.
 % 由于 LLVM 常将有界数组遍历与内存拷贝优化为令 verifier 难以识别的指针比较，编译 pass 将其改写回显式计数循环，无需插入运行期计数器。
-For spinlock retries, \texttt{seqlock} readers, and linked list walks that have no fixed trip count, the compiler marks them as protocol loops for convergence checking.
-% 对于自旋锁重试、\texttt{seqlock} 读取与链表遍历等没有固定循环上限的代码，编译器将其标记为协议循环交由 verifier 检查收敛性。
+By contrast, spinlock or \texttt{cmpxchg} retries, \texttt{seqlock} readers, and \texttt{list\_head} walks have no fixed trip count because they repeat until contention clears or a list ends, where injecting artificial trip limits would break valid kernel paths.
+% 相比之下，自旋锁或 \texttt{cmpxchg} 重试、\texttt{seqlock} 读取与 \texttt{list\_head} 遍历需要持续执行直至竞争解除或链表结束，本身没有固定循环上限，强行注入人为次数限制会在高竞争下打断合法的内核路径。
+The compiler therefore marks their headers in BTF as \emph{protocol loops} whose termination relies on kernel locking or list invariants, instructing the verifier to check that register types and pointer bounds converge across iterations rather than demanding a numeric trip bound.
+% 因此，编译器在 BTF 中将其循环头标记为终止性由内核锁或链表不变式保证的\emph{协议循环}，指示 verifier 检查寄存器类型与指针边界跨轮次是否收敛，而不再要求静态数字上限。
 Replacing inline assembly such as atomics, user copies, timestamp reads, and CPU feature patches with helper calls would slow hot paths and break runtime patching, so the compiler embeds the original x86 bytes directly inside the eBPF program with fixed register bindings.
 % 若将原子操作、用户态拷贝、时间戳读取与 CPU 特性修补等内联汇编替换为辅助函数调用，既会拖慢热路径又会破坏运行期修补，因此编译器将原始 x86 指令字节以固定寄存器绑定直接嵌入 eBPF 程序。
 
@@ -258,8 +260,8 @@ After lowering each C function, the extended kernel verifier checks its emitted 
 % 将每个 C 函数完成降级后，扩展的内核 verifier 对其类型契约、协议循环与内联汇编执行静态校验。
 Using the compiler's type and contract metadata, it validates direct calls, indirect calls, global accesses, and inferred buffer bounds.
 % 它依据编译器生成的类型与契约元数据校验直接调用、间接调用、全局访问及推导出的缓冲区边界。
-On loops marked as kernel protocols, the verifier checks memory safety across iterations until tracked types and bounds stop changing, logs that loop assumption, and moves loops whose bounds keep growing to \tier{trusted}.
-% 对于标记为协议循环的结构，verifier 跨轮次检查内存安全直至追踪的类型与边界不再变化并记录该循环前提，边界持续扩张的循环则划入 \tier{trusted}。
+On protocol loops, the verifier steps across loop back edges until tracked register types and pointer offsets stop changing, proving every iteration memory safe regardless of trip count, logs that loop assumption, and moves loops whose offsets keep growing to \tier{trusted}.
+% 对于协议循环，verifier 沿循环回边反复推演直至追踪的寄存器类型与指针偏移不再变化，证明无论循环执行多少轮均保持内存安全并记录该循环前提，偏移持续扩张的循环则划入 \tier{trusted}。
 On inline assembly, roughly 30 summary routines translate common x86 blocks into temporary eBPF instructions so the verifier can check their register and memory effects before emitting the original x86 bytes unchanged, while unmodeled assembly runs in \tier{trusted}.
 % 对于内联汇编，约 30 个摘要例程将常见 x86 指令块翻译为临时 eBPF 指令以便 verifier 检查其寄存器与内存效果，随后原样输出原始 x86 字节，未建模汇编则在 \tier{trusted} 层运行。
 
@@ -274,8 +276,8 @@ Unlike upstream Linux's JIT, which bakes runtime addresses into emitted code, AO
 % 动态加载与按负载隔离执行
 \label{sec:scope}
 
-Once this image boots, \sys{} coordinates three orthogonal mechanisms at runtime across the control and data planes (Figure~\ref{fig:design}b, Table~\ref{tab:formal}): atomic link publication governs when updates and rollbacks become visible, sparse kernel views and object operations tables isolate which machine code each workload executes without checks on every call, and binding once at operation entry keeps every active operation and its asynchronous work on a single version across concurrent switches.
-% 镜像启动后，\sys{} 在运行期的控制面与数据面协同三项正交机制（图~\ref{fig:design}b、表~\ref{tab:formal}）：原子 link 发布控制更新与回滚何时对外可见，稀疏内核视图与对象操作表在不引入逐次调用检查的前提下隔离各负载执行的机器码，而操作入口的单次绑定确保并发切换期间每个活跃操作及其异步工作始终运行在单一版本上。
+Once this image boots, \sys{} coordinates three orthogonal mechanisms at runtime across the control and data planes (Figure~\ref{fig:design}b, Table~\ref{tab:formal}): atomic link publication governs when updates and rollbacks become visible, sparse kernel views and object operations tables isolate which machine code each workload executes without checks on every call, and binding once at operation entry keeps every operation and its asynchronous work on one version across concurrent switches.
+% 镜像启动后，\sys{} 在运行期的控制面与数据面协同三项正交机制（图~\ref{fig:design}b、表~\ref{tab:formal}）：原子 link 发布控制更新与回滚何时对外可见，稀疏内核视图与对象操作表在不引入逐次调用检查的前提下隔离各负载执行的机器码，而操作入口的单次绑定确保并发切换期间每个操作及其异步工作始终运行在单一版本上。
 \paragraph{Admission checks, atomic links, and rollback.}
 % 准入检查、原子切换与精确回滚。
 Before publishing an update or new kernel feature, \sys{} checks invariants across the component and commits all entry updates in one reversible transaction.
