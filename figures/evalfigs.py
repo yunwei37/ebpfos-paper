@@ -61,7 +61,7 @@ fig.savefig(HERE / "coverage.pdf")
 
 # 2. Live subsystem replacement (Figure 4): spacious single-panel comparison of live switch time vs kernel reboot baseline
 fig, ax = plt.subplots(figsize=(3.33, 1.54))
-sw_labels = ["Kernel\nreboot", "ext4\nfix", "fair sched\n(62 funcs)", "virtio-net\n(96 funcs)"]
+sw_labels = ["Kernel\nreboot", "ext4 fix\n(load+pub)", "fair sched\n(link switch)", "virtio-net\n(link switch)"]
 sw_ms = [121000.0, 87.0, 0.21, 0.05]
 sw_cols = [RED, BLUE, BLUE, BLUE]
 xs_sw = [0.0, 1.05, 2.10, 3.15]
@@ -82,7 +82,7 @@ ax.set_ylabel("switch / downtime", labelpad=2)
 tidy(ax)
 leg4 = [
     Patch(facecolor=RED, label="Baseline reboot"),
-    Patch(facecolor=BLUE, label="eBPF OS live switch (0 errors)"),
+    Patch(facecolor=BLUE, label="eBPF OS live update (0 errors)"),
 ]
 fig.legend(handles=leg4, loc="upper center", ncol=2, frameon=False, fontsize=8.4,
            bbox_to_anchor=(0.5, 1.01), handlelength=0.95, columnspacing=0.9, handletextpad=0.35)

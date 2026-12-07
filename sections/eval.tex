@@ -79,8 +79,8 @@ To confirm that code compiled to eBPF, including \tier{verified} functions, actu
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/coverage.pdf}
-\caption{eBPF compilation and verification coverage across four kernel configurations. Between 66.2\% and 70.0\% of C functions enter the \tier{verified} tier, the remainder except one function in \emph{isolation} run as \tier{trusted} eBPF JIT code, and vertical markers denote functions replaceable while running.}
-% 图注：四种内核配置下的 eBPF 编译与验证覆盖情况。66.2\% 至 70.0\% 的 C 函数进入 \tier{verified} 层级，除 \emph{isolation} 中的 1 个函数外其余均以 \tier{trusted} eBPF JIT 代码运行，黑色竖线标示支持运行期在线替换的函数数量。
+\caption{eBPF compilation and verification coverage across four kernel configurations, where vertical markers denote functions replaceable while running.}
+% 图注：四种内核配置下的 eBPF 编译与验证覆盖率，黑色竖线标示支持运行期在线替换的函数数量。
 \label{fig:coverage}
 \end{figure}
 
@@ -167,8 +167,8 @@ Within 100\,ms of each switch, p99 latencies stay at 218\,ms for PostgreSQL, 8.6
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/switching.pdf}
-\caption{Live update latency in \sys{} under active load with zero errors, showing 87\,ms end to end load and publication for upstream \texttt{ext4} fixes and atomic link switches of 0.21\,ms for \texttt{fair\_sched\_class} and 0.05\,ms for \texttt{virtio-net} versus a 121\,s reboot.}
-% 图注：活跃负载下 \sys{} 在线更新的中位耗时（零错误），上游 \texttt{ext4} 修复端到端加载发布为 87\,ms，\texttt{fair\_sched\_class} 与 \texttt{virtio-net} 原子 link 切换分别为 0.21\,ms 与 0.05\,ms，对比 121\,s 重启耗时。
+\caption{Median live update latency in \sys{} under active load with zero errors across upstream \texttt{ext4} fixes, \texttt{fair\_sched\_class}, and \texttt{virtio-net} versus a full VM reboot.}
+% 图注：活跃负载下 \sys{} 在上游 \texttt{ext4} 修复、\texttt{fair\_sched\_class} 与 \texttt{virtio-net} 上的零错误在线更新中位耗时（对比整机重启）。
 \label{fig:switching}
 \end{figure}
 
@@ -228,8 +228,8 @@ AI Agent driven customization & VFS / PID / lookup & cgroup & Verified \texttt{f
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/compose.pdf}
-\caption{Resolving policy conflicts across workloads relative to native Linux: (a) fair scheduler wakeup variants accelerate their target service but hurt peers when applied globally, whereas \sys{} selects each cgroup's preferred variant, and (b) selecting BBR by port cuts HTTP p99 latency from 10.8\,s to 1.2\,s while Redis keeps CUBIC.}
-% 图注：相对于原生 Linux 基线化解策略冲突：(a) 公平调度唤醒变体虽能加速目标服务，但全局启用会拖慢同机负载，而 \sys{} 按 cgroup 选择各自偏好变体；(b) 按端口选择 BBR 在 Redis 保持 CUBIC 的同时将 HTTP p99 延迟从 10.8\,s 降至 1.2\,s。
+\caption{Resolving policy conflicts across co-located workloads relative to native Linux: (a) fair scheduler wakeup variants per cgroup, and (b) TCP congestion control by port.}
+% 图注：相对于原生 Linux 基线化解同机混部策略冲突：(a) 按 cgroup 选择公平调度唤醒变体，(b) 按端口选择 TCP 拥塞控制。
 \label{fig:compose}
 \end{figure}
 
@@ -261,8 +261,8 @@ Restricting that allocator component to the build cgroup keeps outputs identical
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/usecases.pdf}
-\caption{Container views and agent sandboxes against standard baselines: (a) container throughput relative to native Linux, where \sys{}'s verified kernel view sustains 69.9\% on nginx and 93.3\% on PostgreSQL versus 7.3\% under gVisor, and (b) ephemeral sandbox creation and removal throughput via \sys{}'s custom path lookup versus OverlayFS.}
-% 图注：容器内核视图与 agent 沙箱对比标准基线：(a) 相对原生 Linux 的容器吞吐，\sys{} 经验证内核视图在 nginx 与 PostgreSQL 上分别保持 69.9\% 与 93.3\%，而 gVisor 仅 7.3\%；(b) 自定义路径查找组件对比 OverlayFS 的工作区创建与销毁吞吐。
+\caption{Container views and agent sandboxes: (a) container throughput relative to native Linux for \sys{}'s verified kernel view versus gVisor, and (b) sandbox creation and removal throughput versus OverlayFS.}
+% 图注：容器内核视图与 agent 沙箱对比基线：(a) \sys{} 经验证内核视图与 gVisor 相对原生 Linux 的吞吐，(b) 自定义路径查找对比 OverlayFS 的沙箱创建与销毁吞吐。
 \label{fig:usecases}
 \end{figure}
 
@@ -286,8 +286,8 @@ Two further views isolate upstream \texttt{clone\_mnt} and BTF fixes, passing 6 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/fastpath.pdf}
-\caption{Median throughput of verified kernel fast paths per service in \sys{}, achieving 2.5$\times$ to 14.0$\times$ native Linux throughput.}
-% 图注：\sys{} 经验证的单服务内核快路径中位吞吐，达到原生 Linux 基线的 2.5 至 14.0 倍。
+\caption{Median throughput of verified kernel fast paths per service relative to native Linux.}
+% 图注：经验证的单服务内核快路径相对原生 Linux 的中位吞吐。
 \label{fig:fastpath}
 \end{figure}
 
