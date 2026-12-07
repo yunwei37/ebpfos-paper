@@ -147,10 +147,10 @@ To prevent static analysis limits on legacy C from blocking live subsystem upgra
 % 为避免存量 C 代码的静态分析边界阻碍子系统在线升级或迫使开发者重写源码，\sys{} 将按负载隔离灰度与原子回滚同每个函数的三个显式\emph{层级}相结合。
 \tier{verified} functions pass the verifier under the explicit kernel properties logged below to catch memory and termination bugs at load time, and strict scopes such as AI agent tuning or service fast paths admit only \tier{verified} updates.
 % \tier{verified} 函数在下文逐函数记录的显式内核性质下通过 verifier 以在加载期拦截内存与终止性缺陷，AI agent 调优或服务快路径等严格策略作用域仅准入 \tier{verified} 更新。
-\tier{trusted} functions compile to eBPF without source edits when complex C code exceeds static verification, running with the privilege of a kernel module while still gaining uniform JIT linking, canarying within a single cgroup, layout checks, and rollback under a millisecond.
-% \tier{trusted} 函数使超出静态验证范围的复杂 C 代码无需修改源码即可编译为 eBPF，在等同于内核模块的权限下运行，同时依然享有统一 JIT 链接、单 cgroup 灰度隔离、布局校验与低于一毫秒的回滚。
-\tier{native} functions retain standard native machine code with the exclusion reason logged in metadata.
-% \tier{native} 函数则保留标准构建的原生机器码，并在元数据中记录保留原因。
+By contrast, \tier{trusted} functions compile to eBPF without source edits when complex C code exceeds static verification, running with the privilege of a kernel module while still gaining uniform JIT linking, canarying within a single cgroup, layout checks, and rollback under a millisecond.
+% 相比之下，\tier{trusted} 函数使超出静态验证范围的复杂 C 代码无需修改源码即可编译为 eBPF，在等同于内核模块的权限下运行，同时依然享有统一 JIT 链接、单 cgroup 灰度隔离、布局校验与低于一毫秒的回滚。
+Finally, \tier{native} functions retain standard native machine code with the exclusion reason logged in metadata.
+% 最后，\tier{native} 函数保留标准构建的原生机器码，并在元数据中记录保留原因。
 
 \paragraph{Static safety assumptions.}
 % 单函数静态安全前提。
@@ -181,8 +181,8 @@ Beyond individual functions, \sys{} governs how coexisting versions interact ove
 % (2) 改变结构体布局或重定义既有字段语义的版本仅访问单一视图私有的对象，因为对活跃共享结构的不兼容改写需要显式状态迁移；
 and (3) versions that preserve field layouts checked via BTF alongside lock protocols and field invariants run concurrently per scope over shared objects and roll back to prior code without state conversion.
 % (3) 保持经 BTF 校验的字段布局以及锁协议与字段不变式的版本，可按作用域在共享对象上并发运行，并在无需状态转换的前提下无损回滚至旧代码。
-\sys{} does not individually replace boot \texttt{.init.text} code, handwritten assembly entry code, unpatchable \texttt{noinstr} primitives, or its own TCB (\S\ref{sec:eval-coverage}), and replaces tightly coupled global state such as the core page allocator or global run queues across the whole host rather than running conflicting algorithms per cgroup.
-% 此外，\sys{} 不对启动期 \texttt{.init.text} 代码、手写汇编入口代码、不可修补的 \texttt{noinstr} 原语及自身 TCB 做独立在线替换（\S\ref{sec:eval-coverage}），对核心页分配器或全局运行队列等强耦合全局状态则执行整机在线替换，而不在同一队列上按 cgroup 运行冲突算法。
+Regarding replacement boundaries, \sys{} does not individually replace boot \texttt{.init.text} code, handwritten assembly entry code, unpatchable \texttt{noinstr} primitives, or its own TCB (\S\ref{sec:eval-coverage}), and updates tightly coupled global state such as the core page allocator or global run queues across the whole host rather than running conflicting algorithms per cgroup.
+% 在可替换边界上，\sys{} 不对启动期 \texttt{.init.text} 代码、手写汇编入口代码、不可修补的 \texttt{noinstr} 原语及自身 TCB 做独立在线替换（\S\ref{sec:eval-coverage}），对核心页分配器或全局运行队列等强耦合全局状态则执行整机在线更新，而不在同一队列上按 cgroup 运行冲突算法。
 
 \begin{table}[t]
 \centering
@@ -272,8 +272,8 @@ Unlike upstream Linux's JIT, which bakes runtime addresses into emitted code, AO
 % 动态加载与按负载隔离执行
 \label{sec:scope}
 
-At runtime, \sys{} coordinates three orthogonal mechanisms across the control and data planes (Figure~\ref{fig:design}b): atomic link publication governs when updates and rollbacks become visible (G4), sparse kernel views and object operations tables isolate which machine code each workload executes without checks on every call (G2, G3), and binding once at operation entry keeps every active operation and its asynchronous work on a single version across concurrent switches (G1, \S\ref{sec:safety}).
-% 在运行期，\sys{} 在控制面与数据面协同三项正交机制（图~\ref{fig:design}b）：原子 link 发布控制更新与回滚何时对外可见（G4），稀疏内核视图与对象操作表在不引入逐次调用检查的前提下隔离各负载执行的机器码（G2、G3），而操作入口的单次绑定则确保并发切换期间每个活跃操作及其异步工作始终运行在单一版本上（G1，\S\ref{sec:safety}）。
+Once this image boots, \sys{} coordinates three orthogonal mechanisms at runtime across the control and data planes (Figure~\ref{fig:design}b): atomic link publication governs when updates and rollbacks become visible (G4), sparse kernel views and object operations tables isolate which machine code each workload executes without checks on every call (G2, G3), and binding once at operation entry keeps every active operation and its asynchronous work on a single version across concurrent switches (G1, \S\ref{sec:safety}).
+% 镜像启动后，\sys{} 在运行期的控制面与数据面协同三项正交机制（图~\ref{fig:design}b）：原子 link 发布控制更新与回滚何时对外可见（G4），稀疏内核视图与对象操作表在不引入逐次调用检查的前提下隔离各负载执行的机器码（G2、G3），而操作入口的单次绑定则确保并发切换期间每个活跃操作及其异步工作始终运行在单一版本上（G1，\S\ref{sec:safety}）。
 \paragraph{Admission checks, atomic links, and rollback.}
 % 准入检查、原子切换与精确回滚。
 Before publishing an update or new kernel feature, \sys{} checks invariants across the component and commits all entry updates in one reversible transaction.
@@ -297,12 +297,14 @@ First, for direct function calls, a sparse \emph{kernel view} page table clones 
 % 第一，针对直接函数调用，稀疏\emph{内核视图}页表仅沿修改路径在相同虚拟地址处克隆 4\,KiB 代码页，其余内核代码与数据全部共享，使普通 \texttt{call} 指令直接跳入该负载的目标版本，切换至内核线程时则切回共享内核页表。
 Second, for indirect calls through operations tables, \sys{} builds \emph{object operations tables} from kernel type metadata and attaches them when the kernel creates or opens \texttt{inode}, \texttt{file}, or \texttt{socket} objects, so two open files on the same \texttt{inode} can run nginx's and Redis's \texttt{ext4} \texttt{f\_op} methods concurrently.
 % 第二，针对经操作表的间接调用，\sys{} 依据内核类型元数据构建\emph{对象操作表}并在内核创建或打开 \texttt{inode}、\texttt{file} 与 \texttt{socket} 对象时挂载，使同一 \texttt{inode} 上的两个打开文件可并发运行 nginx 与 Redis 各自的 \texttt{ext4} \texttt{f\_op} 方法。
-Third, whereas Linux dispatches system calls through a fixed \texttt{switch} of direct calls, \sys{} builds \emph{task system call tables} on a task's first system call to cache bindings at kernel entry, while lightweight hooks on \texttt{fork}, \texttt{exec}, exit, and \texttt{cgroup} migration lazily refresh or reclaim cached bindings when scope membership changes.
-% 第三，不同于 Linux 通过固定直接调用 \texttt{switch} 语句分派系统调用，\sys{} 在任务首次发起系统调用时构建\emph{任务系统调用表}以在内核入口缓存绑定，并由挂接在 \texttt{fork}、\texttt{exec}、退出与 \texttt{cgroup} 迁移处的轻量钩子在任务作用域变化时惰性刷新或回收缓存绑定。
+Third, whereas Linux dispatches system calls through a fixed \texttt{switch} of direct calls, \sys{} builds \emph{task system call tables} on a task's first system call to cache bindings at kernel entry, while lifecycle hooks on \texttt{fork}, \texttt{exec}, exit, and \texttt{cgroup} migration lazily refresh or reclaim cached bindings when scope membership changes.
+% 第三，不同于 Linux 通过固定直接调用 \texttt{switch} 语句分派系统调用，\sys{} 在任务首次发起系统调用时构建\emph{任务系统调用表}以在内核入口缓存绑定，并由挂接在 \texttt{fork}、\texttt{exec}、退出与 \texttt{cgroup} 迁移处的生命周期钩子在任务作用域变化时惰性刷新或回收缓存绑定。
 
 \paragraph{Asynchronous work and steady state cost.}
 % 异步工作传递与稳态开销。
-To enforce G1 across timers, workqueues, wait queues, and \texttt{io\_uring}, \sys{} pins versions at the operation's earliest selectable point and attaches that binding directly to queued work descriptors across submission and completion callbacks, while independent kernel threads resolve versions from their own context.
-% 为在定时器、工作队列、等待队列与 \texttt{io\_uring} 上落实 G1，\sys{} 在操作最早的可选点锁定版本，并将绑定直接附着在排队的工作描述符上贯穿提交与完成回调，独立内核线程则按自身上下文解析版本。
+Cached tables alone are insufficient when an operation queues timers, workqueues, wait queues, or \texttt{io\_uring} callbacks that execute later outside the submitting task's context.
+% 当一次操作排队了稍后在提交任务上下文之外运行的定时器、工作队列、等待队列或 \texttt{io\_uring} 回调时，仅靠上述缓存表尚不足以保持版本一致。
+To enforce G1 across such asynchronous work, \sys{} pins versions at the operation's earliest selectable point and attaches that binding directly to queued work descriptors across submission and completion callbacks, while independent kernel threads resolve versions from their own context.
+% 为在此类异步工作上落实 G1，\sys{} 在操作最早的可选点锁定版本，并将绑定直接附着在排队的工作描述符上贯穿提交与完成回调，独立内核线程则按自身上下文解析版本。
 Once bound, steady state execution stays near native monolithic speed (\S\ref{sec:eval-perf}), because verified code carries no runtime bounds masks or loop counters, calls within a view remain single native \texttt{call} instructions, object operations tables keep Linux's single indirect call, and all workloads share kernel objects in memory without IPC or serialization.
 % 完成绑定后，稳态执行保持接近原生单体内核的速度（\S\ref{sec:eval-perf}），因为通过验证的代码不含运行期边界掩码或循环计数器，视图内调用仍为单条原生 \texttt{call} 指令，对象操作表维持 Linux 原有的单次间接调用，且各负载在内存中原地共享内核对象而无任何 IPC 或序列化开销。

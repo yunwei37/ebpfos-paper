@@ -65,8 +65,8 @@ These limits prevent operators both from upgrading whole subsystems such as \tex
 % 同机混部负载在内核实现与策略上的正面冲突。
 To make full use of server hardware, deployments often pack web servers, databases, caches, real-time control loops, and batch builds in containers and cgroups onto a shared Linux kernel where processes share \texttt{inode}, \texttt{socket}, and page cache objects in memory, yet remain bound to one global implementation of each subsystem.
 % 为充分使用服务器硬件，生产环境常将 Web 服务、数据库、缓存、实时控制环与批处理编译以容器和 cgroup 混部在同一 Linux 内核上，各进程虽在内存中共享 \texttt{inode}、\texttt{socket} 与页缓存对象，却被迫绑定每个子系统的单一全局实现。
-Deploying Linux v7.2 \texttt{ext4} globally raises nginx throughput from 18,543 to 18,821 HTTP req/s, yet drops co-located Redis SET throughput from 4,370 to 3,706 req/s (\S\ref{sec:eval-compose}).
-% 全局启用 Linux v7.2 的 \texttt{ext4} 虽能将 nginx 吞吐从 18,543 提升至 18,821 HTTP req/s，却使同机 Redis SET 吞吐从 4,370 跌至 3,706 req/s（\S\ref{sec:eval-compose}）。
+For example, deploying Linux v7.2 \texttt{ext4} globally raises nginx throughput from 18,543 to 18,821 HTTP req/s, yet drops co-located Redis SET throughput from 4,370 to 3,706 req/s (\S\ref{sec:eval-compose}).
+% 例如，全局启用 Linux v7.2 的 \texttt{ext4} 虽能将 nginx 吞吐从 18,543 提升至 18,821 HTTP req/s，却使同机 Redis SET 吞吐从 4,370 跌至 3,706 req/s（\S\ref{sec:eval-compose}）。
 Scheduler wakeup policies diverge even more sharply across services.
 % 调度器唤醒策略在各服务间的分化更为剧烈。
 Three variants of Linux's fair scheduler wakeup path boost standalone PostgreSQL by 15.6\%, Redis SET and GET by 478\% and 91.3\%, and nginx by 37.4\%, yet applying PostgreSQL's preferred variant to Redis degrades SET and GET by 14.1\% and 43.0\%, and similar conflicts arise across allocator policies between build and test suites (\S\ref{sec:eval-usecases}).
@@ -126,8 +126,8 @@ Loadable kernel modules operate globally behind fixed interfaces, and Rust for L
 % 可加载内核模块仅在固定接口后全局生效，而 Rust for Linux 与 Rex~\cite{rustlinux,rex} 仅能检查\emph{新编写}的 Rust 代码而非 Linux 存量 C 代码库。
 Conversely, architectures that split or duplicate the OS, including microkernels~\cite{minix3,sel4}, library OSes and unikernels~\cite{exokernel,ebbrt,unikraft}, and sandboxes or microVMs~\cite{gvisor,firecracker}, can customize whole subsystems, but give up sharing \texttt{inode} and \texttt{socket} objects in memory across Linux processes while paying IPC overhead, syscall interception costs that drop nginx to 7.3\% of native throughput under gVisor, or extra VM memory and restarts (\S\ref{sec:eval-compose}).
 % 反过来，微内核~\cite{minix3,sel4}、库操作系统与 unikernel~\cite{exokernel,ebbrt,unikraft} 以及沙箱与微虚拟机~\cite{gvisor,firecracker} 等拆分或复制操作系统的架构虽能定制完整子系统，却放弃了 Linux 进程间在内存中共享 \texttt{inode} 与 \texttt{socket} 对象，并承受 IPC 开销、使 gVisor 下 nginx 吞吐跌至原生 7.3\% 的系统调用拦截代价，或额外的虚拟机内存与重启（\S\ref{sec:eval-compose}）。
-Safe language OSes written from scratch, such as Theseus and RedLeaf~\cite{theseus,redleaf}, use compile and load time checks to swap components live without hardware IPC, but require rewriting the entire OS so components never directly modify shared data structures.
-% Theseus 与 RedLeaf~\cite{theseus,redleaf} 等从头编写的安全语言操作系统借助编译期与加载期检查免除硬件 IPC 并在线替换组件，但必须重写整个操作系统以禁止不同组件直接修改同一份内核数据结构。
+Finally, safe language OSes written from scratch, such as Theseus and RedLeaf~\cite{theseus,redleaf}, use compile and load time checks to swap components live without hardware IPC, but require rewriting the entire OS so components never directly modify shared data structures.
+% 最后，Theseus 与 RedLeaf~\cite{theseus,redleaf} 等从头编写的安全语言操作系统借助编译期与加载期检查免除硬件 IPC 并在线替换组件，但必须重写整个操作系统以禁止不同组件直接修改同一份内核数据结构。
 Whether an unmodified C monolithic kernel can evolve live per workload over shared objects near native speed therefore remains open.
 % 未经重写的 C 单体内核能否在保持接近原生速度的同时，在共享对象上实现按负载的在线演进，仍是悬而未决的核心问题。
 

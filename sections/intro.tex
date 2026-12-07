@@ -73,12 +73,12 @@ To realize that, we invert eBPF from small extensions attached \emph{beside} a s
 
 Realizing this vision poses three systems challenges.
 % 实现这一构想面临三大系统挑战。
-First, \emph{compiling unmodified kernel C into components} requires handling 31,000+ Linux C functions that use complex calling conventions, large stacks, pointer arithmetic, inline assembly, and indirect calls beyond standard eBPF restrictions without manually rewriting or annotating subsystem source code.
-% 第一，\emph{免修改编译存量内核 C 代码}需要处理 3.1 万余个广泛使用复杂调用约定、大栈帧、指针算术、内联汇编与间接调用而远超传统 eBPF 限制的 Linux C 函数，且不能手工改写子系统源码或添加注解。
-Second, \emph{tracking workload execution without checks on every call} is difficult in a shared kernel address space where a workload's execution crosses system calls, VFS and socket operations, interrupts, timers, workqueues, and \texttt{io\_uring} without slowing every function call.
-% 第二，\emph{无需逐次调用检查的负载执行追踪}在共享内核地址空间中颇具挑战，一次负载执行横跨系统调用、VFS 与 socket 操作、中断、定时器、工作队列及 \texttt{io\_uring}，又不能拖慢每次函数调用。
-Third, \emph{preserving safety and consistency over shared state} differs from userspace components with isolated memories~\cite{wasmcm}, because concurrent workloads and live updates mutate the same \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects in place, risking logic errors and corrupted kernel state.
-% 第三，\emph{共享状态上的安全与一致性}不同于内存隔离的用户态组件~\cite{wasmcm}，因为并发负载与在线更新会原地修改同一批 \texttt{inode}、\texttt{socket} 和 \texttt{task\_struct} 对象，极易引发逻辑错误或破坏内核状态。
+First, \emph{compiling unmodified kernel C into components}: Linux's 31,000+ C functions use complex calling conventions, large stacks, pointer arithmetic, inline assembly, and indirect calls that exceed standard eBPF restrictions, yet subsystem source code cannot be manually rewritten or annotated.
+% 第一，\emph{免修改编译存量内核 C 代码}：Linux 的 3.1 万余个 C 函数广泛包含复杂调用约定、大栈帧、指针算术、内联汇编与间接调用，远超传统 eBPF 限制，且无法手工改写子系统源码或添加注解。
+Second, \emph{tracking workload execution without checks on every call}: without separate address spaces per service, a workload's execution crosses system calls, VFS and socket operations, interrupts, timers, workqueues, and \texttt{io\_uring}, making it hard to route each workload to its chosen versions without slowing every function call.
+% 第二，\emph{无需逐次调用检查的负载执行追踪}：在没有独立服务地址空间的共享内核中，一次负载执行横跨系统调用、VFS 与 socket 操作、中断、定时器、工作队列及 \texttt{io\_uring}，难以在不拖慢每次函数调用的前提下精确路由版本。
+Third, \emph{preserving safety and consistency over shared state}: unlike userspace components with isolated memories~\cite{wasmcm}, concurrent workloads and live updates directly mutate the same \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects in place, risking logic errors and corrupted kernel state.
+% 第三，\emph{共享状态上的安全与一致性}：不同于内存隔离的用户态组件~\cite{wasmcm}，并发负载与在线更新会原地修改同一批 \texttt{inode}、\texttt{socket} 和 \texttt{task\_struct} 对象，极易引发逻辑错误或破坏内核状态。
 
 We present \sys{} to address these challenges for Linux (Figure~\ref{fig:idea}).
 % 我们面向 Linux 提出 \sys{} 以解决上述挑战（图~\ref{fig:idea}）。
@@ -86,15 +86,15 @@ At build time, \sys{} analyzes the kernel through an extended eBPF compiler to i
 % 在构建期，\sys{} 通过扩展的 eBPF 编译器自动推导安全契约，将每个函数显式划分为 \tier{verified}、\tier{trusted} 或 \tier{native} 层级（\S\ref{sec:compile}），并将 JIT 代码链接进启动镜像以保持内核内部的原生直接调用（\S\ref{sec:aot}）。
 At runtime, a verified \emph{selection rule} binds component versions once when a system call or I/O operation enters the kernel, maps the chosen code through kernel page tables or operations tables, and carries that binding across asynchronous work, letting workloads evolve subsystems or add safe fast paths anywhere without predefined hooks or reboots (\S\ref{sec:scope}).
 % 在运行期，经验证的\emph{选择规则}在系统调用或 I/O 操作进入内核时绑定一次版本，通过内核页表或操作表映射所选代码并沿异步工作传递，使负载无需预定义钩子或重启即可演进子系统或注入安全的快路径（\S\ref{sec:scope}）。
-Finally, a Lean~4 formal model proves version consistency within each operation, state isolation across workloads over shared memory, and atomic publication and rollback (\S\ref{sec:safety}).
-% 最后，Lean~4 形式化模型证明了单次操作内的版本一致性、共享内存上的跨负载状态隔离，以及原子发布与回滚（\S\ref{sec:safety}）。
+Finally, to protect shared kernel objects across concurrent versions and live updates, \sys{} checks layout and data contracts before committing reversible updates, backed by a Lean~4 formal proof of version consistency, workload isolation, and atomic rollback (\S\ref{sec:safety}).
+% 最后，为在并发多版本与在线更新下保护共享内核对象，\sys{} 在提交可逆更新前校验布局与数据契约，并以 Lean~4 形式化模型证明版本一致性、负载隔离与原子回滚（\S\ref{sec:safety}）。
 
-On Linux 7.1.8 with cgroups, namespaces, networking, and ext4, \sys{} compiles 31,691 of 31,692 C functions to eBPF JIT code with 66.2\% verified, passes all 214 LTP and 125 kselftest programs (\S\ref{sec:eval-coverage}), and runs applications with 1\% to 14\% overhead (\S\ref{sec:eval-perf}).
-% 在启用 cgroup、namespace、网络与 ext4 的 Linux 7.1.8 上，\sys{} 将 31,692 个 C 函数中的 31,691 个编译为 eBPF JIT 代码且 66.2\% 通过验证，通过全部 214 个 LTP 与 125 个 kselftest 测试（\S\ref{sec:eval-coverage}），应用运行开销仅为 1\% 至 14\%（\S\ref{sec:eval-perf}）。
+Applied to Linux 7.1.8 with cgroups, namespaces, networking, and ext4, \sys{} compiles 31,691 of 31,692 C functions to eBPF JIT code and verifies 66.2\% statically, passes all 214 LTP and 125 kselftest programs (\S\ref{sec:eval-coverage}), and runs applications with 1\% to 14\% overhead (\S\ref{sec:eval-perf}).
+% 将这一设计应用于启用 cgroup、namespace、网络与 ext4 的 Linux 7.1.8，\sys{} 将 31,692 个 C 函数中的 31,691 个编译为 eBPF JIT 代码并静态验证其中 66.2\%，通过全部 214 个 LTP 与 125 个 kselftest 测试（\S\ref{sec:eval-coverage}），应用运行开销仅为 1\% 至 14\%（\S\ref{sec:eval-perf}）。
 Under continuous load, \sys{} replaces and rolls back entire upstream subsystems, including ext4, \texttt{virtio-net}, and the fair scheduler, with zero errors and switches under a millisecond (\S\ref{sec:eval-replace}).
 % 在持续负载下，\sys{} 零错误在线整块替换并回滚了 ext4、\texttt{virtio-net} 与公平调度类等完整上游子系统，切换耗时低于一毫秒（\S\ref{sec:eval-replace}）。
-Across PostgreSQL, Redis, Memcached, nginx, Apache, HAProxy, BIND, Unbound, Wine, and Bazel, \sys{} supports adaptations beyond conventional eBPF and kernel extensions, isolating conflicting upgrades, applying security hardening and legacy compatibility per service or process, letting AI coding agents safely deploy kernel specializations in their own cgroup, and delivering 2.5$\times$ to 14.0$\times$ native throughput via verified fast paths (\S\ref{sec:eval-compose}).
-% 在涵盖 PostgreSQL、Redis、Memcached、nginx、Apache、HAProxy、BIND、Unbound、Wine 与 Bazel 的真实应用评估中，\sys{} 实现了传统 eBPF 钩子与内核扩展无法支持的动态定制，隔离混部冲突升级，按服务或进程启用安全加固与遗留兼容，支持 AI 编码 agent 在自身 cgroup 内安全部署内核特化组件，并通过经验证的快路径取得 2.5 至 14.0 倍原生吞吐（\S\ref{sec:eval-compose}）。
+Across PostgreSQL, Redis, Memcached, nginx, Apache, HAProxy, BIND, Unbound, Wine, and Bazel, \sys{} supports adaptations beyond conventional eBPF and kernel extensions: isolating conflicting upgrades, applying security hardening and legacy compatibility per service or process, letting AI coding agents safely deploy kernel specializations in their own cgroup, and delivering 2.5$\times$ to 14.0$\times$ native throughput via verified fast paths (\S\ref{sec:eval-compose}).
+% 在涵盖 PostgreSQL、Redis、Memcached、nginx、Apache、HAProxy、BIND、Unbound、Wine 与 Bazel 的真实应用评估中，\sys{} 实现了传统 eBPF 钩子与内核扩展无法支持的动态定制：隔离混部冲突升级，按服务或进程启用安全加固与遗留兼容，支持 AI 编码 agent 在自身 cgroup 内安全部署内核特化组件，并通过经验证的快路径取得 2.5 至 14.0 倍原生吞吐（\S\ref{sec:eval-compose}）。
 \sys{} is open source.
 % \sys{} 已开源。
 
