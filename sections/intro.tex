@@ -77,17 +77,17 @@ First, \emph{compiling unmodified kernel C into components}: Linux's 31,000+ C f
 % 第一，\emph{免修改编译存量内核 C 代码}：Linux 的 3.1 万余个 C 函数广泛包含复杂调用约定、大栈帧、指针算术、内联汇编与间接调用，远超传统 eBPF 限制，且无法手工改写子系统源码或添加注解。
 Second, \emph{tracking workload execution without checks on every call}: without separate address spaces per service, a workload's execution crosses system calls, VFS and socket operations, interrupts, timers, workqueues, and \texttt{io\_uring}, making it hard to route each workload to its chosen versions without slowing every function call.
 % 第二，\emph{无需逐次调用检查的负载执行追踪}：在没有独立服务地址空间的共享内核中，一次负载执行横跨系统调用、VFS 与 socket 操作、中断、定时器、工作队列及 \texttt{io\_uring}，难以在不拖慢每次函数调用的前提下精确路由版本。
-Third, \emph{preserving safety and consistency over shared state}: unlike userspace components with isolated memories~\cite{wasmcm}, concurrent workloads and live updates directly mutate the same \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects in place, risking torn operations and corrupted kernel state.
-% 第三，\emph{共享状态上的安全与一致性}：不同于内存隔离的用户态组件~\cite{wasmcm}，并发负载与在线更新会原地修改同一批 \texttt{inode}、\texttt{socket} 和 \texttt{task\_struct} 对象，极易引发操作撕裂或破坏内核状态。
+Third, \emph{preserving safety and consistency over shared state}: unlike userspace components with isolated memories~\cite{wasmcm}, concurrent workloads and live updates directly mutate the same \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects in place, risking logic errors and corrupted kernel state.
+% 第三，\emph{共享状态上的安全与一致性}：不同于内存隔离的用户态组件~\cite{wasmcm}，并发负载与在线更新会原地修改同一批 \texttt{inode}、\texttt{socket} 和 \texttt{task\_struct} 对象，极易引发逻辑错误或破坏内核状态。
 
 We present \sys{} to address these challenges for Linux (Figure~\ref{fig:idea}).
 % 我们面向 Linux 提出 \sys{} 以解决上述挑战（图~\ref{fig:idea}）。
 At build time, \sys{} analyzes the kernel through an extended eBPF compiler to infer safety contracts automatically, classifies each function into explicit \tier{verified}, \tier{trusted}, or \tier{native} tiers (\S\ref{sec:compile}), and links JIT code into the boot image so internal calls remain native direct calls (\S\ref{sec:aot}).
 % 在构建期，\sys{} 通过扩展的 eBPF 编译器自动推导安全契约，将每个函数显式划分为 \tier{verified}、\tier{trusted} 或 \tier{native} 层级（\S\ref{sec:compile}），并将 JIT 代码链接进启动镜像以保持内核内部的原生直接调用（\S\ref{sec:aot}）。
-At runtime, a verified \emph{selection rule} binds component versions once at operation entry, caches them in kernel page tables or operations tables, and carries that binding across kernel execution, letting workloads evolve subsystems or add safe fast paths anywhere without predefined hooks or reboots (\S\ref{sec:scope}).
-% 在运行期，经验证的\emph{选择规则}在操作入口仅绑定一次版本，将其缓存在内核页表或操作表中并沿内核执行传递，使负载无需预定义钩子或重启即可演进子系统或注入安全的快路径（\S\ref{sec:scope}）。
-Finally, a Lean~4 formal model proves version consistency within each operation, shared memory isolation across workloads, and atomic publication and rollback (\S\ref{sec:safety}).
-% 最后，Lean~4 形式化模型证明了单次操作内的版本一致性、跨负载的共享内存隔离，以及原子发布与回滚（\S\ref{sec:safety}）。
+At runtime, a verified \emph{selection rule} binds component versions once when a system call or I/O operation enters the kernel, maps the chosen code through kernel page tables or operations tables, and carries that binding across asynchronous work, letting workloads evolve subsystems or add safe fast paths anywhere without predefined hooks or reboots (\S\ref{sec:scope}).
+% 在运行期，经验证的\emph{选择规则}在系统调用或 I/O 操作进入内核时绑定一次版本，通过内核页表或操作表映射所选代码并沿异步工作传递，使负载无需预定义钩子或重启即可演进子系统或注入安全的快路径（\S\ref{sec:scope}）。
+Finally, a Lean~4 formal model proves version consistency within each operation, state isolation across workloads over shared memory, and atomic publication and rollback (\S\ref{sec:safety}).
+% 最后，Lean~4 形式化模型证明了单次操作内的版本一致性、共享内存上的跨负载状态隔离，以及原子发布与回滚（\S\ref{sec:safety}）。
 
 On Linux 7.1.8 with cgroups, namespaces, networking, and ext4, \sys{} compiles 31,691 of 31,692 C functions to eBPF JIT code (66.2\% verified), passes all 214 LTP and 125 kselftest programs (\S\ref{sec:eval-coverage}), and runs applications with 1\% to 14\% overhead (\S\ref{sec:eval-perf}).
 % 在启用 cgroup、namespace、网络与 ext4 的 Linux 7.1.8 上，\sys{} 将 31,692 个 C 函数中的 31,691 个编译为 eBPF JIT 代码（66.2\% 通过验证），通过全部 214 个 LTP 与 125 个 kselftest 测试（\S\ref{sec:eval-coverage}），应用运行开销仅为 1\% 至 14\%（\S\ref{sec:eval-perf}）。
@@ -106,8 +106,8 @@ This paper makes four contributions:
 \setlength{\itemsep}{0pt}
 \item \textbf{Compiling Linux into eBPF components:} Turning unmodified Linux C functions into replaceable, directly callable eBPF components (\S\ref{sec:compile}--\S\ref{sec:aot}).
 % \textbf{将 Linux 编译为 eBPF 组件：}将未修改的 Linux C 函数转化为可替换且保留直接调用的 eBPF 组件（\S\ref{sec:compile}--\S\ref{sec:aot}）。
-\item \textbf{Runtime for concurrent versions:} Binding component versions once per operation via kernel page tables, operations tables, and async propagation (\S\ref{sec:scope}).
-% \textbf{面向并发版本的运行时：}通过内核页表、操作表与异步传递，在单次操作入口绑定组件版本（\S\ref{sec:scope}）。
+\item \textbf{Runtime for concurrent versions:} Binding component versions once per operation via kernel page tables, operations tables, and asynchronous work (\S\ref{sec:scope}).
+% \textbf{面向并发版本的运行时：}通过内核页表、操作表与异步工作传递，在单次操作入口绑定组件版本（\S\ref{sec:scope}）。
 \item \textbf{Formal concurrency proofs:} A Lean~4 model proving version consistency, workload isolation, and atomic rollback over shared memory (\S\ref{sec:safety}).
 % \textbf{形式化并发证明：}构建 Lean~4 模型，证明共享内存上的版本一致性、负载隔离与原子回滚（\S\ref{sec:safety}）。
 \item \textbf{Linux implementation and evaluation:} Compiling the Linux kernel, live replacement of whole subsystems, concurrent version execution, and verified fast paths (\S\ref{sec:impl}, \S\ref{sec:eval}).
