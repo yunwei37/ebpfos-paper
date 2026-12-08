@@ -258,8 +258,8 @@ Replacing inline assembly such as atomics, user copies, timestamp reads, and CPU
 % 静态验证与提前（AOT）镜像链接
 \label{sec:aot}
 
-After lowering each C function, the extended kernel verifier checks its emitted contracts, protocol loops, and inline assembly statically.
-% 将每个 C 函数完成降级后，扩展的内核 verifier 对其类型契约、协议循环与内联汇编执行静态校验。
+After the compiler lowers each C function, the extended kernel verifier statically checks the emitted contracts, protocol loops, and inline assembly.
+% 编译器对每个 C 函数完成降级后，扩展的内核 verifier 对生成的类型契约、协议循环与内联汇编执行静态校验。
 Using the compiler's type and contract metadata, it validates direct calls, indirect calls, global accesses, and inferred buffer bounds.
 % 它依据编译器生成的类型与契约元数据校验直接调用、间接调用、全局访问及推导出的缓冲区边界。
 On protocol loops, the verifier steps across loop back edges until tracked register types and pointer offsets stop changing, proving every iteration memory safe regardless of trip count, logs that loop assumption, and moves loops whose offsets keep growing to \tier{trusted}.
@@ -295,8 +295,10 @@ In both cases, an undo log records the prior state so closing the link rolls the
 
 \paragraph{Selection rules and cached version dispatch.}
 % 选择规则与缓存分发。
-Once published, \sys{} routes versions without checks on every call: on first entry or rule update, a verified eBPF \emph{selection rule} reads task, cgroup, socket, or request context to pick a version set.
-% 版本发布后，\sys{} 免除逐次调用检查以分发版本：在首次进入或规则更新时，经验证的 eBPF \emph{选择规则}读取任务、cgroup、socket 或请求上下文以选定目标版本集。
+Once component versions are published, \sys{} routes them without checks on every call.
+% 组件版本发布后，\sys{} 在分发这些版本时免除逐次调用检查。
+On first entry or rule update, a verified eBPF \emph{selection rule} reads task, cgroup, socket, or request context to pick a version set.
+% 在首次进入或规则更新时，经验证的 eBPF \emph{选择规则}读取任务、cgroup、socket 或请求上下文以选定目标版本集。
 Because no single hook fits whole address spaces, individual files or sockets, and raw system call entry at once, \sys{} caches that choice across three structures.
 % 由于单一挂载点无法同时兼顾整个地址空间、单个文件或 socket 以及系统调用原始入口，\sys{} 将该选择结果缓存在三类互补结构中。
 First, for direct calls across a workload, a sparse \emph{kernel view} page table splits modified code ranges into private 4\,KiB pages without the global TLB bit at the same virtual addresses and patches target entries with direct \texttt{jmp} instructions to the new JIT pages while sharing all other kernel text and data.
