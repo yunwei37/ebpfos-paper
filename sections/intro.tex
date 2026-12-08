@@ -62,8 +62,6 @@ Conversely, architectures that split or duplicate the OS sacrifice performance o
 % 反过来，拆分或复制操作系统的架构则牺牲了性能或兼容性：微内核~\cite{minix3,genode,sel4} 在独立服务间引入 IPC 开销；exokernel、库操作系统、unikernel 以及虚拟机与沙箱~\cite{exokernel,ebbrt,unikraft,gvisor,firecracker} 按租户隔离 OS 栈，但带来额外开销且更新内核仍需重启；安全语言操作系统~\cite{singularity,redleaf,theseus} 则必须从头重写整个系统。
 
 This paper asks a fundamental question: \emph{can a monolithic kernel itself become dynamically composable at runtime, allowing co-located workloads to evolve and run different kernel code concurrently over shared kernel objects?}
-
-
 % 本文提出一个基础问题：\emph{单体内核自身能否在运行期实现动态可组合，使混部负载在同一批共享内核对象上并发演进并运行不同的内核代码？}
 
 Unlike OSes that rewrite the kernel around new module boundaries, we observe that Linux already contains both halves of a component system, since its C functions and types define natural replacement boundaries while its eBPF verifier, JIT, and links provide an existing runtime for loading and switching code.
@@ -95,8 +93,8 @@ Applied to Linux 7.1.8 with cgroups, namespaces, networking, and ext4, \sys{} co
 % 将这一设计应用于启用 cgroup、namespace、网络与 ext4 的 Linux 7.1.8，\sys{} 将全部 31,692 个 C 函数编译为 eBPF 并静态验证其中 66.2\%，通过全部 214 个 LTP 与 125 个 kselftest 测试，应用运行开销仅为 1\% 至 14\%。
 Under continuous load, \sys{} replaces and rolls back entire upstream subsystems, including ext4, \texttt{virtio-net}, and the fair scheduler, with zero errors, switching drivers and schedulers under a millisecond.
 % 在持续负载下，\sys{} 零错误在线整块替换并回滚了 ext4、\texttt{virtio-net} 与公平调度类等完整上游子系统，驱动与调度器切换耗时低于一毫秒。
-Across PostgreSQL, Redis, Memcached, nginx, Apache, HAProxy, BIND, Unbound, Wine, and Bazel, \sys{} supports adaptations beyond conventional eBPF and kernel extensions: isolating conflicting upgrades, applying security hardening and legacy compatibility per service or process, letting AI coding agents safely deploy kernel specializations in their own cgroup, and delivering 2.5$\times$ to 14.0$\times$ native throughput via verified fast paths.
-% 在涵盖 PostgreSQL、Redis、Memcached、nginx、Apache、HAProxy、BIND、Unbound、Wine 与 Bazel 的真实应用评估中，\sys{} 实现了传统 eBPF 钩子与内核扩展无法支持的动态定制：隔离混部冲突升级，按服务或进程启用安全加固与遗留兼容，支持 AI 编码 agent 在自身 cgroup 内安全部署内核特化组件，并通过经验证的快路径取得 2.5 至 14.0 倍原生吞吐。
+Across ten workloads spanning databases, web and DNS servers, Wine, and Bazel, \sys{} supports adaptations beyond conventional eBPF extensions: isolating conflicting upgrades, applying security hardening and legacy compatibility per service or process, letting AI coding agents safely deploy kernel specializations in their own cgroup, and delivering 2.5$\times$ to 14.0$\times$ native throughput via verified fast paths.
+% 在涵盖数据库、Web 与 DNS 服务器、Wine 及 Bazel 等十类生产负载的评估中，\sys{} 实现了传统 eBPF 钩子无法支持的动态定制：隔离混部冲突升级，按服务或进程启用安全加固与遗留兼容，支持 AI 编码 agent 在自身 cgroup 内安全部署内核特化组件，并通过经验证的快路径取得 2.5 至 14.0 倍原生吞吐。
 \sys{} is open source.
 % \sys{} 已开源。
 

@@ -190,8 +190,8 @@ Beyond whole subsystem swaps, we test routine bug maintenance by rolling out 12 
 
 We now examine what co-located workloads gain when each service runs its own kernel component versions over shared kernel objects (RQ4, testing our fourth design goal).
 % 下面考察同机混部负载在共享内核对象上各自运行专属内核组件版本时所获得的收益（RQ4，对应第四项设计目标）。
-The use cases in Table~\ref{tab:usecases} either modify core VFS, TCP, memory management, block, or scheduler paths without predefined hooks or compile kernel C subsystems directly into concurrent versions per workload, placing them beyond conventional eBPF extensions, kernel modules, and live patching across four categories: (1) resolving conflicting subsystem needs, (2) selective hardening and compatibility, (3) service specialization, and (4) AI agent driven customization.
-% 表~\ref{tab:usecases} 中的用例要么修改了缺少预定义钩子的核心 VFS、TCP、内存管理、块层或调度路径，要么直接将存量内核 C 子系统编译为按负载并发运行的多版本组件，为传统 eBPF 扩展、内核模块与热补丁所无法支持，覆盖四类场景：(1) 化解混部冲突，(2) 按服务安全加固与兼容，(3) 单服务特化，以及 (4) AI Agent 驱动的内核定制。
+The use cases in Table~\ref{tab:usecases} either modify core VFS, TCP, memory, block, or scheduler paths without predefined hooks or compile Linux C subsystems directly into concurrent versions per workload, placing them beyond conventional eBPF extensions, kernel modules, and live patching.
+% 表~\ref{tab:usecases} 中的用例要么修改了缺少预定义钩子的核心 VFS、TCP、内存、块层或调度路径，要么直接将存量 Linux C 子系统编译为按负载并发运行的多版本组件，为传统 eBPF 扩展、内核模块与热补丁所无法支持。
 
 \begin{table*}[t]
 \centering
@@ -282,8 +282,8 @@ Finally, publishing all 1,368 \tier{verified} functions exercised by a container
 % 服务特化与经验证的内核快路径。
 Because \sys{} exposes arbitrary TCP, VFS, block, and scheduler functions as selectable components, services can install verified fast paths beyond eBPF extensions and \texttt{livepatch}: XDP caches such as BMC~\cite{xdp,bmc} handle only stateless UDP before the TCP stack, BPF \texttt{sockmap} still traverses socket queues and scheduling, and \texttt{livepatch}~\cite{livepatch} lacks static verification and isolation per service.
 % 由于 \sys{} 将任意 TCP、VFS、块层与调度函数暴露为可选组件，服务得以安装超越 EBPF 扩展与 \texttt{livepatch} 的经验证快路径：BMC 等 XDP 缓存~\cite{xdp,bmc} 在 TCP 栈前仅能处理无状态 UDP，BPF \texttt{sockmap} 仍需经过 socket 队列与调度，而 \texttt{livepatch}~\cite{livepatch} 缺乏静态验证与按服务隔离。
-In \sys{}, components bound to a single service answer cached read queries for TCP DNS, static HTTP, Memcached, and Redis directly inside Linux's TCP receive path while forwarding misses and writes to userspace, validating \sys{} lets each service deploy and verify such fast paths live without kernel forks or global patches.
-% 在 \sys{} 中，绑定于单个服务的组件直接在 Linux TCP 接收路径内原地应答缓存命中的 TCP DNS、静态 HTTP 以及 Memcached 与 Redis 只读查询，未命中与写请求正常交回用户态，同时验证 \sys{} 允许每个服务在线部署并验证此类快路径而无需分支内核或全局打补丁。
+In \sys{}, components bound to a single service answer cached read queries for TCP DNS, static HTTP, Memcached, and Redis directly inside Linux's TCP receive path while forwarding misses and writes to userspace, showing that \sys{} lets each service deploy and verify such fast paths live without kernel forks or global patches.
+% 在 \sys{} 中，绑定于单个服务的组件直接在 Linux TCP 接收路径内原地应答缓存命中的 TCP DNS、静态 HTTP 以及 Memcached 与 Redis 只读查询，未命中与写请求正常交回用户态，表明 \sys{} 允许每个服务在线部署并验证此类快路径而无需分支内核或全局打补丁。
 To test whether satisfying the verifier sacrifices fast path speed, we compare initial \tier{trusted} prototypes against refactored \tier{verified} versions across five paired rounds alongside nginx: \tier{verified} versions match or exceed \tier{trusted} throughput of 2.2--11.1$\times$ native (Figure~\ref{fig:fastpath}, Table~\ref{tab:usecases}), proving that load time verification adds zero runtime penalty while saved CPU cycles lift co-located nginx by 97.7\%.
 % 在与 nginx 混部的五轮配对测试中对比初版 \tier{trusted} 原型与重构后的 \tier{verified} 版本，后者达到或超越了前者 2.2--11.1 倍的原生吞吐（图~\ref{fig:fastpath}、表~\ref{tab:usecases}），证明加载期验证不引入任何运行期开销，且节省的 CPU 使同机 nginx 吞吐同步提高 97.7\%。
 To confirm that fast paths also cut tail latency and handle cache misses, relaying, and live transitions, we test standalone and dynamic runs: standalone Apache reaches 13.5$\times$ native speed, DNS median latency drops from 0.14--0.24\,ms to 5--19\,$\mu$s, and Redis GET p99 drops from 2.6--2.9\,ms to 0.58--0.85\,ms.

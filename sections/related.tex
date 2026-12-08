@@ -23,8 +23,8 @@ To specialize OS behavior, exokernels, library OSes, and unikernels link special
 % 为特化操作系统行为，exokernel、库操作系统与 unikernel 在构建期将专用 OS 栈链接进各应用~\cite{exokernel,ebbrt,mirage,flexos,unikraft,rump,linuxwasm,graphene,drawbridge}，内核旁路数据面与用户态运行时则将网络、存储与调度移出内核~\cite{arrakis,ix,demikernel,junction,dune,shenango,caladan,shinjuku,skyloft}。
 Other systems build separate real-time, trimmed, or tuned Linux images~\cite{preemptrt,xenomai,lupine,ukl,xcontainers,kasr,tailoring,cozart,xkernel} or isolate each tenant in its own sandbox kernel, microVM, or container unit~\cite{gvisor,firecracker,metteagle,vboids}.
 % 另一类系统构建独立的实时、裁剪或调优 Linux 镜像~\cite{preemptrt,xenomai,lupine,ukl,xcontainers,kasr,tailoring,cozart,xkernel}，或将每个租户放入独立沙箱内核、微虚拟机或容器单元~\cite{gvisor,firecracker,metteagle,vboids}。
-\sys{} instead checks modular boundaries at compile and load time while letting co-located workloads specialize kernel code dynamically at runtime over shared \texttt{inode} and \texttt{socket} objects in one monolithic C kernel without IPC or domain switches.
-% \sys{} 则将模块边界检查置于编译期与加载期，免除 IPC 与保护域切换，允许混部负载在单一单体 C 内核中原地共享活跃 \texttt{inode} 与 \texttt{socket} 对象的同时在运行期动态特化内核代码。
+\sys{} instead enforces modular boundaries at compile and load time so co-located workloads evolve code dynamically over shared kernel objects without IPC or domain switches.
+% \sys{} 则在编译期与加载期执行模块检查，免除 IPC 与保护域切换，使混部负载在共享 \texttt{inode} 与 \texttt{socket} 对象上动态演进代码。
 
 \paragraph{Live kernel updates and concurrent versions.}
 % 内核在线更新与多版本并发执行。
@@ -34,5 +34,5 @@ Whole kernel updaters and formal Dynamic Software Update (DSU) models further ad
 % 整核更新系统与动态软件更新（DSU）形式化模型进一步研究状态迁移、静默点、版本一致性与回滚~\cite{kup,karma,kshot,lucos,mvedsua,proteus,ginseng,kitsune,stump,tvc,hayden,unloadable,cordis}。
 For specialization across contexts, MultiK, FACE-CHANGE, Split kernel, kMVX, and SHARD map stripped or diversified kernel images~\cite{multik,facechange,splitkernel,kmvx,shard}, whereas Synthesis, Synthetix, Morpheus, and DynAMOS specialize paths from templates or manual variants~\cite{synthesis,synthetix,morpheus,dynamos} and WfPatch and Luci run concurrent versions in userspace~\cite{wfpatch,luci}.
 % 在跨上下文特化方面，MultiK、FACE-CHANGE、Split kernel、kMVX 与 SHARD 映射裁剪或多样化的内核镜像~\cite{multik,facechange,splitkernel,kmvx,shard}，而 Synthesis、Synthetix、Morpheus 与 DynAMOS 基于模板或手工变体特化路径~\cite{synthesis,synthetix,morpheus,dynamos}，WfPatch 与 Luci 则在用户态运行并发多版本代码~\cite{wfpatch,luci}。
-In contrast, \sys{} combines whole kernel eBPF compilation with sparse kernel views, object operations tables, and Lean~4 proofs over x86-TSO memory and asynchronous work to evolve unmodified Linux subsystems per workload at runtime.
-% 相比之下，\sys{} 将整核 eBPF 编译同稀疏内核视图、对象操作表及覆盖 x86-TSO 内存和异步工作的 Lean~4 证明相结合，实现未修改 Linux 子系统在运行期的按负载演进。
+In contrast, \sys{} combines whole kernel eBPF compilation with sparse views, object tables, and Lean~4 proofs over x86-TSO and async work to evolve unmodified Linux per workload at runtime.
+% 相比之下，\sys{} 将整核 eBPF 编译同稀疏视图、对象操作表及覆盖 x86-TSO 与异步工作的 Lean~4 证明相结合，实现未修改 Linux 的按负载演进。
