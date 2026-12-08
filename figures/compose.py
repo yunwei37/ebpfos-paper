@@ -35,12 +35,12 @@ fig, (a1, a2) = plt.subplots(1, 2, figsize=(3.33, 1.84), gridspec_kw={"width_rat
 # Verified numbers:
 # Global v2: PG +15.6%, Redis SET -14.1%, Redis GET -43.0%
 # Global v1: Redis SET +478% (capped cleanly at +105), Redis GET +91.3%, nginx -21.6%
-# eBPF OS (per cgroup): PG +15.6%, Redis SET +478%, Redis GET +91.3%, nginx +37.4% (zero regressions)
+# BPFOS (per cgroup): PG +15.6%, Redis SET +478%, Redis GET +91.3%, nginx +37.4% (zero regressions)
 a1.axhline(0.0, color="#1f2937", linewidth=0.85, zorder=3)
 
 g0_x = [-0.20, 0.02, 0.24]
 a1.bar(g0_x, [15.6, -14.1, -43.0], width=0.20, color=[GRAY, RED, RED], zorder=2)
-a1.text(-0.06, 19, "+16%", ha="right", va="bottom", fontsize=7.1, color="#374151")
+a1.text(-0.12, 19.5, "+16%", ha="right", va="bottom", fontsize=6.9, color="#374151")
 a1.text(0.24, -45, "-43%", ha="center", va="top", fontsize=8.1, fontweight="bold", color=RED)
 
 g1_x = [0.88, 1.11, 1.34]
@@ -74,12 +74,12 @@ for bx, bv, bname in bar_tags:
 a1.set_xlim(-0.84, 3.14)
 a1.set_ylim(-64, 134)
 a1.set_yticks([-50, 0, 50, 100], ["-50%", "0%\n(native)", "+50%", "+100%"], fontsize=7.9)
-a1.set_xticks([0.0, 1.11, 2.26], ["Global\nenqueue", "Global\nwaker", "eBPF\nOS"], fontsize=8.1)
+a1.set_xticks([0.0, 1.11, 2.26], ["Global\nenqueue", "Global\nwaker", "BPFOS"], fontsize=8.1)
 a1.set_ylabel("vs. native Linux", labelpad=1)
 a1.set_title("(a) Wakeup conflict", fontsize=9.0, fontweight="bold", loc="left", pad=5)
 tidy(a1)
 
-# (b) Congestion control by port: HTTP p99 latency under Native CUBIC (10.8s) vs eBPF OS BBR by port (1.2s)
+# (b) Congestion control by port: HTTP p99 latency under Native CUBIC (10.8s) vs BPFOS BBR by port (1.2s)
 xs_b = [0.0, 1.05]
 vals_b = [10.8, 1.2]
 a2.bar(xs_b, vals_b, width=0.52, color=[GRAY, BLUE], zorder=2)
@@ -88,7 +88,7 @@ a2.text(1.05, 1.2 + 0.4, "1.2s", ha="center", va="bottom", fontsize=8.6, fontwei
 a2.set_xlim(-0.50, 1.55)
 a2.set_ylim(0, 13.4)
 a2.set_yticks([0, 5, 10], ["0", "5s", "10s"])
-a2.set_xticks(xs_b, ["Native\nCUBIC", "eBPF\nOS"], fontsize=8.4)
+a2.set_xticks(xs_b, ["Native\nCUBIC", "BPFOS"], fontsize=8.4)
 a2.set_ylabel("HTTP p99 latency", labelpad=1.5)
 a2.set_title("(b) TCP by port", fontsize=9.0, fontweight="bold", loc="left", pad=5)
 tidy(a2)
@@ -96,7 +96,7 @@ tidy(a2)
 leg = [
     Patch(facecolor=RED, label="Peer regression"),
     Patch(facecolor=GRAY, label="Native / global"),
-    Patch(facecolor=BLUE, label="eBPF OS"),
+    Patch(facecolor=BLUE, label="BPFOS"),
 ]
 fig.legend(handles=leg, loc="upper center", ncol=3, frameon=False, fontsize=8.3,
            bbox_to_anchor=(0.5, 1.01), handlelength=0.9, columnspacing=0.7, handletextpad=0.3)

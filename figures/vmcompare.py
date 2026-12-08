@@ -1,4 +1,4 @@
-"""Case study figure: selective slab zeroing on one shared eBPF OS kernel vs splitting workloads into separate VMs; python figures/vmcompare.py writes figures/vmcompare.pdf."""
+"""Case study figure: selective slab zeroing on one shared BPFOS kernel vs splitting workloads into separate VMs; python figures/vmcompare.py writes figures/vmcompare.pdf."""
 from pathlib import Path
 import numpy as np
 import matplotlib
@@ -31,9 +31,9 @@ def panel(ax, data, ylabel, title, fmt, log=False, ylim=None, yticks=None):
     m1, m2 = float(np.mean(one)), float(np.mean(two))
     err1 = [[m1 - min(one)], [max(one) - m1]]
     err2 = [[m2 - min(two)], [max(two) - m2]]
-    ax.bar([0], [m1], width=0.52, color=BLUE, yerr=err1, capsize=3.0,
+    ax.bar([0], [m1], width=0.58, color=BLUE, yerr=err1, capsize=3.0,
            error_kw={"elinewidth": 0.9, "capthick": 0.9, "ecolor": "#1f2937"}, zorder=2)
-    ax.bar([1.15], [m2], width=0.52, color=RED, yerr=err2, capsize=3.0,
+    ax.bar([1.45], [m2], width=0.58, color=RED, yerr=err2, capsize=3.0,
            error_kw={"elinewidth": 0.9, "capthick": 0.9, "ecolor": "#1f2937"}, zorder=2)
     if log:
         ax.set_yscale("log")
@@ -41,11 +41,11 @@ def panel(ax, data, ylabel, title, fmt, log=False, ylim=None, yticks=None):
         ax.set_ylim(*ylim)
     if yticks is not None:
         ax.set_yticks(yticks)
-    for x, m, hi, col in [(0, m1, max(one), BLUE), (1.15, m2, max(two), RED)]:
+    for x, m, hi, col in [(0, m1, max(one), BLUE), (1.45, m2, max(two), RED)]:
         y_pos = hi * 1.48 if log else hi + (ylim[1] - ylim[0]) * 0.045
-        ax.text(x, y_pos, fmt(m), ha="center", va="bottom", fontsize=8.3, fontweight="bold", color=col)
-    ax.set_xlim(-0.62, 1.74)
-    ax.set_xticks([0, 1.15], ["eBPF\nOS", "2 VMs"], fontsize=8.2)
+        ax.text(x, y_pos, fmt(m), ha="center", va="bottom", fontsize=8.1, fontweight="bold", color=col)
+    ax.set_xlim(-0.68, 2.13)
+    ax.set_xticks([0, 1.45], ["BPFOS", "2 VMs"], fontsize=7.3)
     ax.set_ylabel(ylabel, labelpad=1.5)
     ax.set_title(title, fontsize=8.8, fontweight="bold", loc="left", pad=4)
     ax.yaxis.grid(True, color="#e5e7eb", linewidth=0.55, zorder=0)
@@ -63,11 +63,11 @@ panel(a3, TPS_K, "K TPS", "(c) Postgres", lambda v: f"{v:.1f}K",
       ylim=(0, 12.2), yticks=[0, 5, 10])
 
 leg = [
-    Patch(facecolor=BLUE, label="eBPF OS (per cgroup)"),
+    Patch(facecolor=BLUE, label="BPFOS (per cgroup)"),
     Patch(facecolor=RED, label="Separate VMs (reboot)"),
 ]
 fig.legend(handles=leg, loc="upper center", ncol=2, frameon=False, fontsize=8.3,
            bbox_to_anchor=(0.5, 1.01), handlelength=0.95, columnspacing=0.9, handletextpad=0.35)
-fig.tight_layout(pad=0.22, rect=(0, 0, 1, 0.88), w_pad=0.48)
+fig.tight_layout(pad=0.20, rect=(0, 0, 1, 0.88), w_pad=0.36)
 fig.savefig(HERE / "vmcompare.pdf")
 print("vmcompare.pdf written")

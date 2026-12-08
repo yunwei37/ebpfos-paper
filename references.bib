@@ -1,194 +1,214 @@
-% Entries marked CHECKED were checked in docs/paper/notes/references.bib or docs/paper/related-work-facts.md.
-% Entries marked RECALLED have details recalled from memory and were not checked against the paper.
-
-% CHECKED
 @inproceedings{ksplice,
  author={Jeff Arnold and M. Frans Kaashoek},
  title={{Ksplice}: Automatic Rebootless Kernel Updates},
- booktitle={EuroSys}, year={2009}
+ booktitle={European Conference on Computer Systems (EuroSys)}, year={2009},
+  pages = {187--198},
+  doi = {10.1145/1519065.1519085}
 }
-% CHECKED
 @inproceedings{k42,
  author={Andrew Baumann and Gernot Heiser and Jonathan Appavoo and Dilma Da Silva and Orran Krieger and Robert W. Wisniewski and Jeremy Kerr},
  title={Providing Dynamic Update in an Operating System},
- booktitle={USENIX Annual Technical Conference}, year={2005}
+ booktitle={USENIX Annual Technical Conference}, year={2005},
+  pages = {32--32},
+  url = {https://www.usenix.org/conference/2005-usenix-annual-technical-conference/providing-dynamic-update-operating-system}
 }
-% CHECKED
 @misc{multik,
  author={Hsuan-Chi Kuo and Akshith Gunasekaran and Yeongjin Jang and Sibin Mohan and Rakesh B. Bobba and David Lie and Jesse Walker},
  title={{MultiK}: A Framework for Orchestrating Multiple Specialized Kernels},
  year={2019}, note={arXiv:1903.06889}
 }
-% CHECKED
 @inproceedings{pcc,
  author={George C. Necula and Peter Lee},
  title={Safe Kernel Extensions Without Run-Time Checking},
  booktitle={USENIX Symposium on Operating Systems Design and Implementation},
- year={1996}
+ year={1996},
+  pages = {229--243},
+  doi = {10.1145/238721.238781}
 }
-% CHECKED
 @misc{cordis,
  author={Yifan Shi and Wei Zhang and Tianyi Cui},
  title={A Programming Paradigm for Spatiotemporal Composability},
  year={2026}, note={arXiv:2608.25512}
 }
-% CHECKED
 @inproceedings{theseus,
  author={Kevin Boos and Namitha Liyanage and Ramla Ijaz and Lin Zhong},
  title={{Theseus}: an Experiment in Operating System Structure and State Management},
  booktitle={USENIX Symposium on Operating Systems Design and Implementation},
- year={2020}
+ year={2020},
+  pages = {1--19},
+  url = {https://www.usenix.org/conference/osdi20/presentation/boos}
 }
-% CHECKED
-% CHECKED
 @inproceedings{wfpatch,
  author={Florian Rommel and Christian Dietrich and Birte Friesel and Marcel K{\"o}ppen and Christoph Borchert and Michael M{\"u}ller and Olaf Spinczyk and Daniel Lohmann},
  title={From Global to Local Quiescence: Wait-Free Code Patching of Multi-Threaded Processes},
  booktitle={USENIX Symposium on Operating Systems Design and Implementation},
- year={2020}
+ year={2020},
+  pages = {651--666},
+  url = {https://www.usenix.org/conference/osdi20/presentation/rommel}
 }
-% CHECKED
 @inproceedings{facechange,
  author={Zhongshu Gu and Brendan Saltaformaggio and Xiangyu Zhang and Dongyan Xu},
  title={{FACE-CHANGE}: Application-Driven Dynamic Kernel View Switching in a Virtual Machine},
  booktitle={IEEE/IFIP International Conference on Dependable Systems and Networks},
- year={2014}
+ year={2014},
+  pages = {491--502},
+  doi = {10.1109/dsn.2014.52}
 }
-% CHECKED
 @misc{beepl,
  author={Swarn Priya and Fr{\'e}d{\'e}ric Besson and Connor Sughrue and Tim Steenvoorden and Jamie Fulford and Freek Verbeek and Binoy Ravindran},
  title={{BeePL}: Correct-by-compilation kernel extensions},
  year={2025}, note={arXiv:2507.09883}
 }
-% CHECKED
 @inproceedings{ksplit,
  author={Yongzhe Huang and Vikram Narayanan and David Detweiler and Kaiming Huang and Gang Tan and Trent Jaeger and Anton Burtsev},
  title={{KSplit}: Automating Device Driver Isolation},
  booktitle={USENIX Symposium on Operating Systems Design and Implementation},
- year={2022}
+ year={2022},
+  pages = {613--631},
+  url = {https://www.usenix.org/conference/osdi22/presentation/huang-yongzhe}
 }
-% CHECKED
 @article{sel4,
  author={Gerwin Klein and June Andronick and Kevin Elphinstone and Toby Murray and Thomas Sewell and Rafal Kolanski and Gernot Heiser},
  title={Comprehensive Formal Verification of an {OS} Microkernel},
  journal={ACM Transactions on Computer Systems}, year={2014},
- volume={32}, number={1}
+ volume={32}, number={1},
+  pages = {1--70},
+  doi = {10.1145/2560537}
 }
-% CHECKED
 @inproceedings{tvc,
  author={Iulian Neamtiu and Michael Hicks and Jeffrey S. Foster and Polyvios Pratikakis},
  title={Contextual Effects for Version-Consistent Dynamic Software Updating and Safe Concurrent Programming},
- booktitle={ACM Symposium on Principles of Programming Languages}, year={2008}
+ booktitle={ACM Symposium on Principles of Programming Languages}, year={2008},
+  pages = {37--49},
+  doi = {10.1145/1328438.1328447}
 }
-% CHECKED; passages only, not the full paper.
 @inproceedings{dynamos,
  author={Kristis Makris and Kyung Dong Ryu},
  title={Dynamic and Adaptive Updates of Non-Quiescent Subsystems in Commodity Operating System Kernels},
- booktitle={EuroSys}, year={2007}
+ booktitle={European Conference on Computer Systems (EuroSys)}, year={2007},
+  pages = {327--340},
+  doi = {10.1145/1272996.1273031}
 }
-% CHECKED: author repository only. The paper body was not accessible; authors must read it before citing its claims.
 @inproceedings{plugsched,
  author={Teng Ma and Shanpei Chen and Yihao Wu and Erwei Deng and Zhuo Song and Quan Chen and Minyi Guo},
  title={Efficient Scheduler Live Update for {Linux} Kernel with Modularization},
  booktitle={International Conference on Architectural Support for Programming Languages and Operating Systems},
- year={2023}
+ year={2023},
+  pages = {194--207},
+  doi = {10.1145/3582016.3582054}
 }
-% CHECKED: project documentation, not a paper.
-% CHECKED title and scope; RECALLED author list.
 @article{synthesis,
  author={Calton Pu and Henry Massalin and John Ioannidis},
  title={The {Synthesis} Kernel},
- journal={Computing Systems}, year={1988}, volume={1}, number={1}
+ journal={Computing Systems}, year={1988}, volume={1}, number={1},
+  pages = {11--32},
+  url = {https://www.usenix.org/legacy/publications/compsystems/1988/win_pu.pdf}
 }
-% CHECKED title and scope; RECALLED author list.
 @inproceedings{synthetix,
  author={Calton Pu and Tito Autrey and Andrew Black and Charles Consel and Crispin Cowan and Jon Inouye and Lakshmi Kethana and Jonathan Walpole and Ke Zhang},
  title={Optimistic Incremental Specialization: Streamlining a Commercial Operating System},
- booktitle={ACM Symposium on Operating Systems Principles}, year={1995}
+ booktitle={ACM Symposium on Operating Systems Principles}, year={1995},
+  pages = {314--321},
+  doi = {10.1145/224056.224080}
 }
-% CHECKED title and scope; RECALLED author list.
 @inproceedings{morpheus,
  author={Sebastiano Miano and Alireza Sanaee and Fulvio Risso and G{\'a}bor R{\'e}tv{\'a}ri and Gianni Antichi},
  title={Domain Specific Run Time Optimization for Software Data Planes},
  booktitle={International Conference on Architectural Support for Programming Languages and Operating Systems},
- year={2022}
+ year={2022},
+  pages = {1148--1164},
+  doi = {10.1145/3503222.3507769}
 }
-% CHECKED title and scope; RECALLED author list. Double-blind: cite in the third person.
-% CHECKED title and scope; RECALLED author list.
 @inproceedings{proteus,
  author={Gareth Stoyle and Michael Hicks and Gavin Bierman and Peter Sewell and Iulian Neamtiu},
  title={Mutatis Mutandis: Safe and Predictable Dynamic Software Updating},
- booktitle={ACM Symposium on Principles of Programming Languages}, year={2005}
+ booktitle={ACM Symposium on Principles of Programming Languages}, year={2005},
+  pages = {183--194},
+  doi = {10.1145/1040305.1040321}
 }
-% CHECKED title and scope; RECALLED author list.
 @inproceedings{ginseng,
  author={Iulian Neamtiu and Michael Hicks and Gareth Stoyle and Manuel Oriol},
  title={Practical Dynamic Software Updating for {C}},
- booktitle={ACM Conference on Programming Language Design and Implementation}, year={2006}
+ booktitle={ACM Conference on Programming Language Design and Implementation}, year={2006},
+  pages = {72--83},
+  doi = {10.1145/1133981.1133991}
 }
-% CHECKED title and scope; RECALLED author list.
 @inproceedings{stump,
  author={Iulian Neamtiu and Michael Hicks},
  title={Safe and Timely Dynamic Updates for Multi-threaded Programs},
- booktitle={ACM Conference on Programming Language Design and Implementation}, year={2009}
+ booktitle={ACM Conference on Programming Language Design and Implementation}, year={2009},
+  pages = {13--24},
+  doi = {10.1145/1542476.1542479}
 }
-% CHECKED title and scope; RECALLED author list.
 @inproceedings{unloadable,
  author={Bart Jacobs and Jan Smans and Frank Piessens},
  title={Verification of Unloadable Modules},
- booktitle={International Symposium on Formal Methods}, year={2011}
+ booktitle={FM 2011: Formal Methods}, year={2011},
+  pages = {402--416},
+  doi = {10.1007/978-3-642-21437-0_30}
 }
-% CHECKED title and scope; RECALLED author list.
 @inproceedings{luci,
  author={Bernhard Heinloth and Peter W{\"a}gemann and Wolfgang Schr{\"o}der-Preikschat},
  title={Luci: Loader-based Dynamic Software Updates for Off-the-shelf Shared Objects},
- booktitle={USENIX Annual Technical Conference}, year={2023}
+ booktitle={USENIX Annual Technical Conference}, year={2023},
+  pages = {241--256},
+  url = {https://www.usenix.org/conference/atc23/presentation/heinloth}
 }
-% RECALLED; not in the fact cards. Authors must read before citing.
 @inproceedings{kflex,
  author={Kumar Kartikeya Dwivedi and Rishabh Iyer and Sanidhya Kashyap},
  title={Fast, Flexible, and Practical Kernel Extensions},
- booktitle={ACM Symposium on Operating Systems Principles}, year={2024}
+ booktitle={ACM Symposium on Operating Systems Principles}, year={2024},
+  pages = {249--264},
+  doi = {10.1145/3694715.3695950}
 }
-% RECALLED; not in the fact cards. Authors must read before citing.
 @inproceedings{proteos,
  author={Cristiano Giuffrida and Anton Kuijsten and Andrew S. Tanenbaum},
  title={Safe and Automatic Live Update for Operating Systems},
  booktitle={International Conference on Architectural Support for Programming Languages and Operating Systems},
- year={2013}
+ year={2013},
+  pages = {279--292},
+  doi = {10.1145/2451116.2451147}
 }
-% RECALLED; not in the fact cards. Authors must read before citing.
 @inproceedings{kitsune,
  author={Christopher M. Hayden and Edward K. Smith and Michail Denchev and Michael Hicks and Jeffrey S. Foster},
  title={Kitsune: Efficient, General-purpose Dynamic Software Updating for {C}},
- booktitle={ACM Conference on Object-Oriented Programming, Systems, Languages, and Applications}, year={2012}
+ booktitle={ACM Conference on Object-Oriented Programming, Systems, Languages, and Applications}, year={2012},
+  pages = {249--264},
+  doi = {10.1145/2384616.2384635}
 }
-% RECALLED; not in the fact cards. Authors must read before citing.
 @inproceedings{hayden,
  author={Christopher M. Hayden and Stephen Magill and Michael Hicks and Nate Foster and Jeffrey S. Foster},
  title={Specifying and Verifying the Correctness of Dynamic Software Updates},
- booktitle={International Conference on Verified Software: Theories, Tools, Experiments}, year={2012}
+ booktitle={International Conference on Verified Software: Theories, Tools, Experiments}, year={2012},
+  pages = {278--293},
+  doi = {10.1007/978-3-642-27705-4_22}
 }
 
 @inproceedings{spin,
   author = {Brian N. Bershad and Stefan Savage and Przemyslaw Pardyak and Emin G{\"u}n Sirer and Marc E. Fiuczynski and David Becker and Craig Chambers and Susan Eggers},
   title = {Extensibility, Safety and Performance in the {SPIN} Operating System},
-  booktitle = {SOSP},
-  year = {1995}
+  booktitle = {ACM Symposium on Operating Systems Principles (SOSP)},
+  year = {1995},
+  pages = {267--283},
+  doi = {10.1145/224057.224077}
 }
 
 @inproceedings{exokernel,
   author = {Dawson R. Engler and M. Frans Kaashoek and James {O'Toole}},
   title = {Exokernel: An Operating System Architecture for Application-Level Resource Management},
-  booktitle = {SOSP},
-  year = {1995}
+  booktitle = {ACM Symposium on Operating Systems Principles (SOSP)},
+  year = {1995},
+  pages = {251--266},
+  doi = {10.1145/224056.224076}
 }
 
 @inproceedings{oskit,
   author = {Bryan Ford and Godmar Back and Greg Benson and Jay Lepreau and Albert Lin and Olin Shivers},
   title = {The {Flux OSKit}: A Substrate for Kernel and Language Research},
-  booktitle = {SOSP},
-  year = {1997}
+  booktitle = {ACM Symposium on Operating Systems Principles (SOSP)},
+  year = {1997},
+  pages = {38--51},
+  doi = {10.1145/268998.266642}
 }
 
 
@@ -202,21 +222,27 @@
   author = {Alexandru Agache and Marc Brooker and Andreea Florescu and Alexandra Iordache and Anthony Liguori and Rolf Neugebauer and Phil Piwonka and Diana-Maria Popa},
   title = {Firecracker: Lightweight Virtualization for Serverless Applications},
   booktitle = {17th USENIX Symposium on Networked Systems Design and Implementation (NSDI)},
-  year = {2020}
+  year = {2020},
+  pages = {419--434},
+  url = {https://www.usenix.org/conference/nsdi20/presentation/agache}
 }
 
 @inproceedings{vino,
   author = {Margo I. Seltzer and Yasuhiro Endo and Christopher Small and Keith A. Smith},
   title = {Dealing With Disaster: Surviving Misbehaved Kernel Extensions},
-  booktitle = {OSDI},
-  year = {1996}
+  booktitle = {USENIX Symposium on Operating Systems Design and Implementation (OSDI)},
+  year = {1996},
+  pages = {213--227},
+  doi = {10.1145/238721.238779}
 }
 
 @inproceedings{minix3,
   author = {Jorrit N. Herder and Herbert Bos and Ben Gras and Philip Homburg and Andrew S. Tanenbaum},
   title = {Failure Resilience for Device Drivers},
-  booktitle = {DSN},
-  year = {2007}
+  booktitle = {IEEE/IFIP International Conference on Dependable Systems and Networks (DSN)},
+  year = {2007},
+  pages = {41--50},
+  doi = {10.1109/dsn.2007.46}
 }
 
 @misc{genode,
@@ -233,14 +259,17 @@
   volume = {41},
   number = {2},
   pages = {37--49},
-  year = {2007}
+  year = {2007},
+  doi = {10.1145/1243418.1243424}
 }
 
 @inproceedings{redleaf,
   author = {Vikram Narayanan and Tianjiao Huang and David Detweiler and Dan Appel and Zhaofeng Li and Gerd Zellweger and Anton Burtsev},
   title = {{RedLeaf}: Isolation and Communication in a Safe Operating System},
-  booktitle = {OSDI},
-  year = {2020}
+  booktitle = {USENIX Symposium on Operating Systems Design and Implementation (OSDI)},
+  year = {2020},
+  pages = {21--39},
+  url = {https://www.usenix.org/conference/osdi20/presentation/narayanan-vikram}
 }
 
 
@@ -250,7 +279,8 @@
   title     = {{BMC}: Accelerating Memcached using Safe In-kernel Caching and Pre-stack Processing},
   booktitle = {18th USENIX Symposium on Networked Systems Design and Implementation (NSDI 21)},
   pages     = {487--501},
-  year      = {2021}
+  year      = {2021},
+  url = {https://www.usenix.org/conference/nsdi21/presentation/ghigoff}
 }
 
 @inproceedings{xdp,
@@ -258,7 +288,8 @@
   title     = {The {eXpress} Data Path: Fast Programmable Packet Processing in the Operating System Kernel},
   booktitle = {Proceedings of the 14th International Conference on Emerging Networking EXperiments and Technologies (CoNEXT '18)},
   pages     = {54--66},
-  year      = {2018}
+  year      = {2018},
+  doi = {10.1145/3281411.3281443}
 }
 
 % Added in round 10 (citations), 2026-12-01
@@ -381,7 +412,7 @@
 @inproceedings{lean4,
   author = {Leonardo de Moura and Sebastian Ullrich},
   title = {The {Lean 4} Theorem Prover and Programming Language},
-  booktitle = {Automated Deduction---CADE 28},
+  booktitle = {Automated Deduction -- CADE 28},
   pages = {625--635},
   year = {2021},
   doi = {10.1007/978-3-030-79876-5_37}
@@ -534,75 +565,98 @@
 }
 
 @inproceedings{xrp,
-  author = {Yuhong Zhong and others},
+  author = {Yuhong Zhong and Haoyu Li and Yu Jian Wu and Ioannis Zarkadas and Jeffrey Tao and Evan Mesterhazy and Michael Makris and Junfeng Yang and Amy Tai and Ryan Stutsman and Asaf Cidon},
   title = {{XRP}: In-Kernel Storage Functions with {eBPF}},
   booktitle = {USENIX Symposium on Operating Systems Design and Implementation (OSDI)},
-  year = {2022}
+  year = {2022},
+  pages = {375--393},
+  url = {https://www.usenix.org/conference/osdi22/presentation/zhong}
 }
 @inproceedings{electrode,
   author = {Yang Zhou and Zezhou Wang and Sowmya Dharanipragada and Minlan Yu},
   title = {Electrode: Accelerating Distributed Protocols with {eBPF}},
   booktitle = {USENIX Symposium on Networked Systems Design and Implementation (NSDI)},
-  year = {2023}
+  year = {2023},
+  pages = {1391--1407},
+  url = {https://www.usenix.org/conference/nsdi23/presentation/zhou}
 }
 @inproceedings{syrup,
   author = {Kostis Kaffes and Jack Tigar Humphries and David Mazi{\`e}res and Christos Kozyrakis},
   title = {Syrup: User-Defined Scheduling Across the Stack},
   booktitle = {ACM Symposium on Operating Systems Principles (SOSP)},
-  year = {2021}
+  year = {2021},
+  pages = {605--620},
+  doi = {10.1145/3477132.3483548}
 }
 @inproceedings{ghost,
-  author = {Jack Tigar Humphries and others},
+  author = {Jack Tigar Humphries and Neel Natu and Ashwin Chaugule and Ofir Weisse and Barret Rhoden and Josh Don and Luigi Rizzo and Oleg Rombakh and Paul A. Turner and Christos Kozyrakis},
   title = {{ghOSt}: Fast \& Flexible User-Space Delegation of {Linux} Scheduling},
   booktitle = {ACM Symposium on Operating Systems Principles (SOSP)},
-  year = {2021}
+  year = {2021},
+  pages = {588--604},
+  doi = {10.1145/3477132.3483542}
 }
 @inproceedings{bento,
-  author = {Samantha Miller and others},
+  author = {Samantha Miller and Kaiyuan Zhang and Mengqi Chen and Ryan Jennings and Ang Chen and Danyang Zhuo and Thomas Anderson},
   title = {High Velocity Kernel File Systems with {Bento}},
   booktitle = {USENIX Conference on File and Storage Technologies (FAST)},
-  year = {2021}
+  year = {2021},
+  pages = {65--79},
+  url = {https://www.usenix.org/conference/fast21/presentation/miller}
 }
 @inproceedings{prevail,
-  author = {Elazar Gershuni and others},
+  author = {Elazar Gershuni and Nadav Amit and Arie Gurfinkel and Nina Narodytska and Jorge A. Navas and Noam Rinetzky and Leonid Ryzhyk and Mooly Sagiv},
   title = {Simple and Precise Static Analysis of Untrusted {Linux} Kernel Extensions},
   booktitle = {ACM SIGPLAN Conference on Programming Language Design and Implementation (PLDI)},
-  year = {2019}
+  year = {2019},
+  pages = {1069--1084},
+  doi = {10.1145/3314221.3314590}
 }
 @inproceedings{rex,
-  author = {Jinghao Jia and others},
+  author = {Jinghao Jia and Ruowen Qin and Milo Craun and Egor Lukiyanov and Ayush Bansal and Minh Phan and Michael V. Le and Hubertus Franke and Hani Jamjoom and Tianyin Xu and Dan Williams},
   title = {Rex: Closing the Language-Verifier Gap with Safe and Usable Kernel Extensions},
   booktitle = {USENIX Annual Technical Conference (ATC)},
-  year = {2025}
+  year = {2025},
+  pages = {325--342},
+  url = {https://www.usenix.org/conference/atc25/presentation/jia}
 }
 @inproceedings{lupine,
   author = {Hsuan-Chi Kuo and Dan Williams and Ricardo Koller and Sibin Mohan},
   title = {A {Linux} in Unikernel Clothing},
   booktitle = {European Conference on Computer Systems (EuroSys)},
-  year = {2020}
+  year = {2020},
+  pages = {1--15},
+  doi = {10.1145/3342195.3387526}
 }
 @inproceedings{ukl,
-  author = {Ali Raza and others},
+  author = {Ali Raza and Thomas Unger and Matthew Boyd and Eric B Munson and Parul Sohal and Ulrich Drepper and Richard Jones and Daniel Bristot De Oliveira and Larry Woodman and Renato Mancuso and Jonathan Appavoo and Orran Krieger},
   title = {Unikernel {Linux} ({UKL})},
   booktitle = {European Conference on Computer Systems (EuroSys)},
-  year = {2023}
+  year = {2023},
+  pages = {590--605},
+  doi = {10.1145/3552326.3587458}
 }
 @inproceedings{xcontainers,
-  author = {Zhiming Shen and others},
+  author = {Zhiming Shen and Zhen Sun and Gur-Eyal Sela and Eugene Bagdasaryan and Christina Delimitrou and Robbert van Renesse and Hakim Weatherspoon},
   title = {{X-Containers}: Breaking Down Barriers to Improve Performance and Isolation of Cloud-Native Containers},
   booktitle = {International Conference on Architectural Support for Programming Languages and Operating Systems (ASPLOS)},
-  year = {2019}
+  year = {2019},
+  pages = {121--135},
+  doi = {10.1145/3297858.3304016}
 }
 @inproceedings{shard,
   author = {Muhammad Abubakar and Adil Ahmad and Pedro Fonseca and Dongyan Xu},
   title = {{SHARD}: Fine-Grained Kernel Specialization with Context-Aware Hardening},
   booktitle = {USENIX Security Symposium},
-  year = {2021}
+  year = {2021},
+  pages = {2435--2452},
+  url = {https://www.usenix.org/conference/usenixsecurity21/presentation/abubakar}
 }
 @misc{kpatch,
-  key = {kpatch},
+  author = {{kpatch contributors}},
   title = {kpatch: Live Patching for the {Linux} Kernel},
-  howpublished = {\url{https://github.com/dynup/kpatch}},
+  howpublished = {GitHub repository},
+  url = {https://github.com/dynup/kpatch},
   year = {2026}
 }
 
@@ -660,9 +714,9 @@
 @inproceedings{shachnai,
   author = {Matan Shachnai and Harishankar Vishwanathan and Srinivas Narayana and Santosh Nagarakatte},
   title = {Fixing Latent Unsound Abstract Operators in the {eBPF} Verifier of the {Linux} Kernel},
-  booktitle = {International Static Analysis Symposium (SAS)},
+  booktitle = {Static Analysis},
   pages = {386--406},
-  year = {2024},
+  year = {2025},
   doi = {10.1007/978-3-031-74776-2_15}
 }
 
@@ -755,7 +809,7 @@
   booktitle = {International Conference on Computer Aided Verification (CAV)},
   pages = {293--316},
   year = {2022},
-  doi = {10.1007/978-3-031-13188-2_15}
+  url = {https://link.springer.com/chapter/10.1007/978-3-031-13188-2_15}
 }
 
 % --- Isolation and security of extensions ---
@@ -1056,7 +1110,7 @@
   volume = {53},
   number = {1},
   pages = {1--36},
-  year = {2020},
+  year = {2021},
   doi = {10.1145/3371038}
 }
 

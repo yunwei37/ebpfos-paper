@@ -47,7 +47,7 @@ b1 = ax.barh(ys, [v / 1000 for v in VERIFIED], color=BLUE, height=0.64, label="v
 b2 = ax.barh(ys, [t / 1000 for t in TRUSTED], left=[v / 1000 for v in VERIFIED], color=TEAL, height=0.64,
              label="trusted (eBPF)", zorder=2)
 s1 = ax.scatter([l / 1000 for l in LIVE], ys, marker="|", s=195, color="#111827", linewidths=1.8,
-                label="live replaceable (91.8%)", zorder=3)
+                label="live replaceable", zorder=3)
 for y, v, s in zip(ys, VERIFIED, SHARE):
     ax.text(v / 2000, y, s, ha="center", va="center", color="white", fontsize=8.9, fontweight="bold", zorder=4)
 ax.set_yticks(ys, CONF, fontsize=9.0)
@@ -82,7 +82,7 @@ ax.set_ylabel("switch / downtime", labelpad=2)
 tidy(ax)
 leg4 = [
     Patch(facecolor=RED, label="Baseline reboot"),
-    Patch(facecolor=BLUE, label="eBPF OS live update (0 errors)"),
+    Patch(facecolor=BLUE, label="BPFOS live update (0 errors)"),
 ]
 fig.legend(handles=leg4, loc="upper center", ncol=2, frameon=False, fontsize=8.4,
            bbox_to_anchor=(0.5, 1.01), handlelength=0.95, columnspacing=0.9, handletextpad=0.35)
@@ -92,7 +92,7 @@ fig.savefig(HERE / "switching.pdf")
 # 3. Use cases (Figure 7): (a) Container verified view vs Native (100%) & gVisor (7.3%), (b) Agent sandboxes vs OverlayFS
 fig, (a1, a2) = plt.subplots(1, 2, figsize=(3.33, 1.80), gridspec_kw={"width_ratios": [1.36, 0.98]})
 
-# (a) Container throughput (% of Native Linux = 100% baseline): gVisor nginx 7.3% vs eBPF OS nginx 69.9% & PG 93.3%
+# (a) Container throughput (% of Native Linux = 100% baseline): gVisor nginx 7.3% vs BPFOS nginx 69.9% & PG 93.3%
 a1.axhline(100.0, color="#374151", linewidth=0.85, linestyle=(0, (3, 2)), zorder=3)
 a1.text(-0.42, 104.0, "Native (100%)", ha="left", va="bottom", fontsize=7.8, color="#374151")
 
@@ -107,12 +107,12 @@ a1.text(2.16, 103.5, "93.3%", ha="center", va="bottom", fontsize=8.3, fontweight
 a1.set_xlim(-0.52, 2.70)
 a1.set_ylim(0, 126)
 a1.set_yticks([0, 50, 100], ["0%", "50%", "100%"])
-a1.set_xticks(xs_c, ["gVisor\nnginx", "eBPF OS\nnginx", "eBPF OS\nPG"], fontsize=8.0)
+a1.set_xticks(xs_c, ["gVisor\nnginx", "BPFOS\nnginx", "BPFOS\nPG"], fontsize=8.0)
 a1.set_ylabel("% of native tput", labelpad=1.5)
 a1.set_title("(a) Container view", fontsize=8.9, fontweight="bold", loc="left", pad=5)
 tidy(a1)
 
-# (b) Agent sandboxes: OverlayFS baseline (25.9K/s) vs eBPF OS custom lookup (46.2K/s)
+# (b) Agent sandboxes: OverlayFS baseline (25.9K/s) vs BPFOS custom lookup (46.2K/s)
 ws_vals = [25.940, 46.165]
 a2.bar([0.0, 1.08], ws_vals, color=[GRAY, BLUE], width=0.52, zorder=2)
 a2.text(0.0, 25.94 + 1.8, "25.9K", ha="center", va="bottom", fontsize=8.2, fontweight="bold", color="#374151")
@@ -120,7 +120,7 @@ a2.text(1.08, 46.165 + 1.8, "46.2K", ha="center", va="bottom", fontsize=8.4, fon
 a2.set_xlim(-0.50, 1.58)
 a2.set_ylim(0, 58)
 a2.set_yticks([0, 20, 40], ["0", "20K", "40K"])
-a2.set_xticks([0.0, 1.08], ["Overlay\nFS", "eBPF\nOS"], fontsize=8.1)
+a2.set_xticks([0.0, 1.08], ["Overlay\nFS", "BPFOS"], fontsize=8.1)
 a2.set_ylabel("workspaces/s", labelpad=1.5)
 a2.set_title("(b) Sandboxes", fontsize=8.9, fontweight="bold", loc="left", pad=5)
 tidy(a2)
@@ -128,7 +128,7 @@ tidy(a2)
 fig.tight_layout(pad=0.22, w_pad=0.52)
 fig.savefig(HERE / "usecases.pdf")
 
-# 4. Fast paths (Figure 8): ONLY Native Linux (1.0x) vs eBPF OS verified fast path across all 6 services!
+# 4. Fast paths (Figure 8): ONLY Native Linux (1.0x) vs BPFOS verified fast path across all 6 services!
 SVC = ["BIND", "Unbound", "Apache", "nginx", "Memc.\nGET", "Redis\nGET"]
 NAT_V = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
 VE = [14.0, 11.6, 11.0, 5.7, 2.9, 2.5]
@@ -137,7 +137,7 @@ fig, ax = plt.subplots(figsize=(3.33, 1.68))
 xs = list(range(len(SVC)))
 w = 0.34
 p_na = ax.bar([x - w / 2 for x in xs], NAT_V, width=w, color=GRAY, label="Native Linux (1.0x)", zorder=2)
-p_ve = ax.bar([x + w / 2 for x in xs], VE, width=w, color=BLUE, label="eBPF OS verified fast path", zorder=2)
+p_ve = ax.bar([x + w / 2 for x in xs], VE, width=w, color=BLUE, label="BPFOS verified fast path", zorder=2)
 
 for x, v in zip(xs, VE):
     ax.text(x + w / 2, v + 0.38, f"{v:.1f}x", ha="center", va="bottom", fontsize=8.4, fontweight="bold", color=BLUE)

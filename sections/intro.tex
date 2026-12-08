@@ -42,7 +42,7 @@
 }
 \node[cell,dashed,fill=gray!10,minimum width=60mm,minimum height=5.8mm] at (146,-35.7) {shared \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects};
 \end{tikzpicture}
-\caption{Unmodified Linux forces all workloads onto a single version of each kernel subsystem (left). In \sys{}, each cgroup, process tree, or container dynamically selects its own component versions while operating over the same shared kernel objects (right), with v1 denoting the baseline implementation.}
+\caption{Unmodified Linux forces all workloads onto a single version of each kernel subsystem (left). In \sys{}, each cgroup, process tree, or container dynamically selects its own component versions over the same shared kernel objects (right), with v1 as baseline.}
 % 图注：未修改的 Linux 迫使所有负载共享每个内核子系统的同一版本（左）；而在 \sys{} 中，每个 cgroup、进程树或容器可在同一批共享内核对象上动态选择各自的组件版本（右），其中 v1 表示基线实现。
 \label{fig:idea}
 \end{figure*}
@@ -91,10 +91,10 @@ At runtime, a verified \emph{selection rule} binds component versions once when 
 Finally, to protect shared kernel objects across concurrent versions and live updates, \sys{} checks layout and data contracts before committing reversible updates, backed by a Lean~4 formal proof of version consistency, workload isolation, and atomic rollback.
 % 最后，为在并发多版本与在线更新下保护共享内核对象，\sys{} 在提交可逆更新前校验布局与数据契约，并以 Lean~4 形式化模型证明版本一致性、负载隔离与原子回滚。
 
-Applied to Linux 7.1.8 with cgroups, namespaces, networking, and ext4, \sys{} compiles 31,691 of 31,692 C functions to eBPF JIT code and verifies 66.2\% statically, passes all 214 LTP and 125 kselftest programs, and runs applications with 1\% to 14\% overhead.
-% 将这一设计应用于启用 cgroup、namespace、网络与 ext4 的 Linux 7.1.8，\sys{} 将 31,692 个 C 函数中的 31,691 个编译为 eBPF JIT 代码并静态验证其中 66.2\%，通过全部 214 个 LTP 与 125 个 kselftest 测试，应用运行开销仅为 1\% 至 14\%。
-Under continuous load, \sys{} replaces and rolls back entire upstream subsystems, including ext4, \texttt{virtio-net}, and the fair scheduler, with zero errors and switches under a millisecond.
-% 在持续负载下，\sys{} 零错误在线整块替换并回滚了 ext4、\texttt{virtio-net} 与公平调度类等完整上游子系统，切换耗时低于一毫秒。
+Applied to Linux 7.1.8 with cgroups, namespaces, networking, and ext4, \sys{} compiles all 31,692 C functions to eBPF and verifies 66.2\% statically, passes all 214 LTP and 125 kselftest programs, and runs applications with 1\% to 14\% overhead.
+% 将这一设计应用于启用 cgroup、namespace、网络与 ext4 的 Linux 7.1.8，\sys{} 将全部 31,692 个 C 函数编译为 eBPF 并静态验证其中 66.2\%，通过全部 214 个 LTP 与 125 个 kselftest 测试，应用运行开销仅为 1\% 至 14\%。
+Under continuous load, \sys{} replaces and rolls back entire upstream subsystems, including ext4, \texttt{virtio-net}, and the fair scheduler, with zero errors, switching drivers and schedulers under a millisecond.
+% 在持续负载下，\sys{} 零错误在线整块替换并回滚了 ext4、\texttt{virtio-net} 与公平调度类等完整上游子系统，驱动与调度器切换耗时低于一毫秒。
 Across PostgreSQL, Redis, Memcached, nginx, Apache, HAProxy, BIND, Unbound, Wine, and Bazel, \sys{} supports adaptations beyond conventional eBPF and kernel extensions: isolating conflicting upgrades, applying security hardening and legacy compatibility per service or process, letting AI coding agents safely deploy kernel specializations in their own cgroup, and delivering 2.5$\times$ to 14.0$\times$ native throughput via verified fast paths.
 % 在涵盖 PostgreSQL、Redis、Memcached、nginx、Apache、HAProxy、BIND、Unbound、Wine 与 Bazel 的真实应用评估中，\sys{} 实现了传统 eBPF 钩子与内核扩展无法支持的动态定制：隔离混部冲突升级，按服务或进程启用安全加固与遗留兼容，支持 AI 编码 agent 在自身 cgroup 内安全部署内核特化组件，并通过经验证的快路径取得 2.5 至 14.0 倍原生吞吐。
 \sys{} is open source.

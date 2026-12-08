@@ -194,7 +194,7 @@ and (3) versions that preserve field layouts checked via BTF alongside lock prot
 \toprule
 \textbf{Guarantee (Lean~4 theorem)} & \textbf{Enforcing mechanism \& extra premises} \\
 \midrule
-(G1) Version consistency & Binds version once at operation entry and carries it across callees and async work \\
+(G1) Version consistency & Binds version once at operation entry and carries it across callees and queued async work \\
 (G2) Execution equivalence & Private state matches isolated execution under verified selection rules \\
 (G3) Shared memory isolation & Loads, stores, and rule updates stay within declared shared memory \\
 (G4) Atomic publication \& rollback & Batched updates with undo logs restore prior state while old code drains \\
