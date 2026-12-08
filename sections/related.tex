@@ -24,7 +24,7 @@ To specialize OS behavior, exokernels, library OSes, and unikernels link special
 Other systems build separate real-time, trimmed, or tuned Linux images~\cite{preemptrt,xenomai,lupine,ukl,xcontainers,kasr,tailoring,cozart,xkernel} or isolate each tenant in its own sandbox kernel, microVM, or container unit~\cite{gvisor,firecracker,metteagle,vboids}.
 % 另一类系统构建独立的实时、裁剪或调优 Linux 镜像~\cite{preemptrt,xenomai,lupine,ukl,xcontainers,kasr,tailoring,cozart,xkernel}，或将每个租户放入独立沙箱内核、微虚拟机或容器单元~\cite{gvisor,firecracker,metteagle,vboids}。
 \sys{} instead enforces modular boundaries at compile and load time so co-located workloads evolve code dynamically over shared kernel objects without IPC or domain switches.
-% \sys{} 则在编译期与加载期执行模块检查，免除 IPC 与保护域切换，使混部负载在共享 \texttt{inode} 与 \texttt{socket} 对象上动态演进代码。
+% \sys{} 则在编译期与加载期执行模块边界检查，免除 IPC 与保护域切换，使混部负载在共享内核对象上动态演进代码。
 
 \paragraph{Live kernel updates and concurrent versions.}
 % 内核在线更新与多版本并发执行。

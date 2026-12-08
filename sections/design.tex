@@ -34,8 +34,8 @@ Second, it keeps ordinary calls inside the kernel as native direct calls so unmo
 % 第二，将常规内核内部调用保持为原生直接调用，使未修改应用接近原生运行速度（RQ1、RQ2）。
 Third, it publishes, switches, and rolls back whole subsystems or new kernel features under active load without reboots or guest restarts (RQ3).
 % 第三，在活跃负载下免重启在线发布、切换与回滚完整子系统或新增内核功能（RQ3）。
-Fourth, it lets co-located workloads independently select verified component versions over shared \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects in place (RQ4).
-% 第四，支持同机混部负载在原地共享 \texttt{inode}、\texttt{socket} 和 \texttt{task\_struct} 对象的同时，独立选择经验证的组件版本（RQ4）。
+Fourth, it lets co-located workloads independently select verified component versions over shared kernel objects in place (RQ4).
+% 第四，支持同机混部负载在原地共享内核对象的同时，独立选择经验证的组件版本（RQ4）。
 
 Three design principles aligned with our three systems challenges govern how \sys{} achieves these goals.
 % 与三大系统挑战对应的三条设计原则，指导 \sys{} 实现上述目标。
