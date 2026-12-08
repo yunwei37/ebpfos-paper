@@ -41,7 +41,7 @@ TRUSTED = [6676, 8072, 10198, 10711]
 LIVE = [20117, 24327, 28132, 29094]
 SHARE = ["69.9%", "70.0%", "66.8%", "66.2%"]
 
-fig, ax = plt.subplots(figsize=(3.33, 1.58))
+fig, ax = plt.subplots(figsize=(3.33, 1.40))
 ys = list(range(len(CONF)))[::-1]
 b1 = ax.barh(ys, [v / 1000 for v in VERIFIED], color=BLUE, height=0.64, label="verified (eBPF)", zorder=2)
 b2 = ax.barh(ys, [t / 1000 for t in TRUSTED], left=[v / 1000 for v in VERIFIED], color=TEAL, height=0.64,
@@ -60,7 +60,7 @@ fig.tight_layout(pad=0.22)
 fig.savefig(HERE / "coverage.pdf")
 
 # 2. Live subsystem replacement (Figure 4): spacious single-panel comparison of live switch time vs kernel reboot baseline
-fig, ax = plt.subplots(figsize=(3.33, 1.54))
+fig, ax = plt.subplots(figsize=(3.33, 1.36))
 sw_labels = ["Kernel\nreboot", "ext4 fix\n(load+pub)", "fair sched\n(link switch)", "virtio-net\n(link switch)"]
 sw_ms = [121000.0, 87.0, 0.21, 0.05]
 sw_cols = [RED, BLUE, BLUE, BLUE]
@@ -90,7 +90,7 @@ fig.tight_layout(pad=0.22, rect=(0, 0, 1, 0.88))
 fig.savefig(HERE / "switching.pdf")
 
 # 3. Use cases (Figure 8): AI Agent sandboxes & Bazel 6.5.0 builds vs OverlayFS
-fig, (a1, a2) = plt.subplots(1, 2, figsize=(3.33, 1.80), gridspec_kw={"width_ratios": [1.0, 1.32]})
+fig, (a1, a2) = plt.subplots(1, 2, figsize=(3.33, 1.56), gridspec_kw={"width_ratios": [1.0, 1.32]})
 
 # (a) Agent sandboxes: OverlayFS baseline (25.9K/s) vs BPFOS custom lookup (46.2K/s, 1.8x)
 ws_vals = [25.940, 46.165]
@@ -135,7 +135,7 @@ SVC = ["BIND", "Unbound", "Apache", "nginx", "Memc.\nGET", "Redis\nGET"]
 NAT_V = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
 VE = [14.0, 11.6, 11.0, 5.7, 2.9, 2.5]
 
-fig, ax = plt.subplots(figsize=(3.33, 1.68))
+fig, ax = plt.subplots(figsize=(3.33, 1.44))
 xs = list(range(len(SVC)))
 w = 0.34
 p_na = ax.bar([x - w / 2 for x in xs], NAT_V, width=w, color=GRAY, label="Native Linux (1.0x)", zorder=2)

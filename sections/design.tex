@@ -175,16 +175,18 @@ Under these six properties, the verifier checks memory safety and termination by
 
 \paragraph{Shared objects and replacement boundaries.}
 % 共享对象与可替换边界。
-Beyond individual functions, \sys{} governs how coexisting versions interact over shared \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects in one address space through three rules checked before publication:
-% 共存版本在同一地址空间内遵循发布前检查的三条规则访问共享的 \texttt{inode}、\texttt{socket} 与 \texttt{task\_struct} 对象：
-(1) specializations from the same source that preserve semantics share objects freely and retire if a later kernel update invalidates a logged assumption;
-% (1) 保持语义不变的同源特化版本可自由共享对象，若后续内核更新使其日志记录的前提失效则退役回滚；
-(2) versions that alter struct layouts or reinterpret existing field semantics touch only objects private to a single view, since incompatible changes to live shared structures require explicit state migration;
-% (2) 改变结构体布局或重定义既有字段语义的版本仅访问单一视图私有的对象，因为对活跃共享结构的不兼容改写需要显式状态迁移；
-and (3) versions that preserve field layouts checked via BTF alongside lock protocols and field invariants run concurrently per scope over shared objects and roll back to prior code without state conversion.
-% (3) 保持经 BTF 校验的字段布局以及锁协议与字段不变式的版本，可按作用域在共享对象上并发运行，并在无需状态转换的前提下无损回滚至旧代码。
-\sys{} does not individually replace boot \texttt{.init.text} code, handwritten assembly entry code, unpatchable \texttt{noinstr} primitives, or its own TCB, and updates global page free lists or run queue layouts across the whole host while allowing scheduling policies per cgroup that preserve queue invariants.
-% \sys{} 不对启动期 \texttt{.init.text} 代码、手写汇编入口代码、不可修补的 \texttt{noinstr} 原语及自身 TCB 做独立在线替换，对全局空闲页链表或运行队列布局执行整机在线更新，同时允许保持队列不变式的调度策略按 cgroup 并发运行。
+To govern coexisting versions over shared \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects, \sys{} separates automatic admission checks from semantic contracts.
+% 为规范共存版本对共享 \texttt{inode}、\texttt{socket} 与 \texttt{task\_struct} 对象的访问，\sys{} 明确区分自动准入检查与语义契约。
+Before publication, BTF and compiler layout analysis check function signatures, struct layouts, and field encodings.
+% 发布前，BTF 与编译器布局分析会核对函数签名、结构体布局与字段编码。
+\sys{} handles offset shifts via relocation and places new fields in private side maps, but rejects representation changes, removed or renamed fields, or updates flagged as changing field meaning unless they provide explicit forward and reverse migration callbacks.
+% \sys{} 通过重定位处理偏移变化并将新增字段放入私有旁路 map，但若更新改变字段表示、删改字段名或标记了字段语义变更且未提供显式正反向迁移回调，则直接拒绝发布。
+Equal BTF layouts alone, however, do not prove semantic compatibility: \sys{} cannot detect when two versions reinterpret the same bytes, such as changing an \texttt{ext4} flag bit or switching which lock protects an \texttt{inode} field.
+% 然而，仅凭 BTF 布局一致并不能证明语义兼容：\sys{} 无法自动发现两个版本对相同字节赋予不同语义的情形，例如改写某个 \texttt{ext4} 标志位含义或更换保护 \texttt{inode} 字段的锁。
+Versions sharing live objects must therefore preserve field meanings, lock protocols, and invariants expected by baseline background threads such as \texttt{jbd2} and writeback, whereas incompatible state changes must migrate state explicitly or touch only objects private to one view.
+% 因此，共享活跃对象的版本必须保持字段语义、锁协议以及 \texttt{jbd2} 与回写等基线后台线程所依赖的不变式，而不兼容的状态改动必须显式迁移状态，或只访问单一视图私有对象。
+Finally, \sys{} does not individually replace boot \texttt{.init.text}, handwritten assembly, \texttt{noinstr} primitives, or its own TCB, and applies global page free list or run queue layout changes across the whole host while allowing scheduling policies per cgroup that preserve queue invariants.
+% 最后，\sys{} 不对启动期 \texttt{.init.text}、手写汇编、\texttt{noinstr} 原语及自身 TCB 做独立替换，对全局空闲页链表或运行队列布局改动实行整机更新，同时允许保持队列不变式的调度策略按 cgroup 并发运行。
 
 \begin{table}[t]
 \centering
@@ -284,6 +286,8 @@ From the kernel call graph, \sys{} groups each patchable function and its privat
 % \sys{} 依据内核调用图将每个可修补函数及其私有 \texttt{inline} 或 \texttt{noinstr} 辅助函数划为一个最小组件，并将共用不可修补被调函数或同属一次子系统升级的组件打包进单一发布事务。
 Before publishing an update or new feature, the running kernel's verifier and JIT check each function, while component verification enforces the rules in \S\ref{sec:arch} and \S\ref{sec:safety} by rechecking caller and callee contracts against running BTF and confirming helper completeness, compatible struct layouts, and allowed scope tiers.
 % 在发布更新或新功能之前，运行中内核的 verifier 与 JIT 逐个检查函数，组件验证则通过对照运行内核 BTF 重验跨函数调用契约，并确认辅助被调函数齐全、共享结构体布局兼容及作用域信任层级合规，落实 \S\ref{sec:arch} 与 \S\ref{sec:safety} 的规则。
+Our checker further rejects updates that write scalar fields outside a peer's declared range, sleep under spinlocks, RCU read sections, or disabled interrupts, or release an inherited lock before returning, as proved in our Lean~4 model.
+% 基于 Lean~4 模型的检查器还会进一步拒绝向标量字段写入超出共存版本声明范围、在持自旋锁、RCU 读临界区或关中断时睡眠、或在返回前释放继承锁的更新。
 An extended BPF link then commits the update in one reversible step: global updates apply one batched text patch with a single visibility point across target entries, whereas updates per workload leave shared kernel text untouched and publish immutable kernel views and operations tables so active operations stay on one version and unaffected services pay zero extra branches.
 % 随后，扩展的 BPF link 在单一可逆步骤中提交更新：全局更新通过单一可见点的成批代码修补切换目标入口，而按负载更新保持共享内核代码段不动，直接发布不可变的内核视图与操作表，使活跃操作始终运行在单一版本上且未受影响的服务无需承担任何额外分支开销。
 In both cases, an undo log records the prior state so closing the link rolls the update back immediately, while the kernel frees old code once livepatch stack checks and RCU grace periods confirm all active calls have finished~\cite{livepatch}.
