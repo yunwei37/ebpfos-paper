@@ -108,17 +108,17 @@ To measure the inherent cost of running Linux as eBPF without custom optimizatio
 \textbf{Workload / Metric} & \textbf{\sys{} vs.\ native} \\
 \midrule
 \multicolumn{2}{@{}l}{\emph{Normalized execution time (10 alternating rounds, zero errors)}} \\
-Redis GET (1M reqs) & 1.014$\times$ \\
+Redis GET (1M requests) & 1.014$\times$ \\
 \texttt{libbpf} full build & 1.030$\times$ \\
 PostgreSQL (\texttt{pgbench}) & 1.058$\times$ \\
-Redis SET (1M reqs) & 1.067$\times$ \\
+Redis SET (1M requests) & 1.067$\times$ \\
 nginx (\texttt{wrk}) & 1.142$\times$ \\
 \midrule
 \multicolumn{2}{@{}l}{\emph{Image size and memory usage}} \\
 \texttt{bzImage} size & 6.7 vs.\ 5.0\,MB (1.34$\times$) \\
 \texttt{vmlinux} size & 177 vs.\ 153\,MB (1.16$\times$) \\
 Booted kernel memory delta & +15,128\,KiB \\
-Published Linux v7.2 ext4 (842 progs) & +24.2\,MB JIT code \\
+Published Linux v7.2 ext4 (842 programs) & +24.2\,MB JIT code \\
 \bottomrule
 \end{tabular*}
 \caption{Baseline time and space overhead of \sys{} relative to native Linux across ten alternating rounds with zero request errors.}
@@ -195,28 +195,28 @@ The use cases in Table~\ref{tab:usecases} either modify core VFS, TCP, memory ma
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llll@{}}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lll>{\raggedright\arraybackslash}p{91mm}@{}}
 \toprule
 \textbf{Use Case} & \textbf{Kernel Area} & \textbf{Scope} & \textbf{Key Empirical Outcome} \\
 \midrule
 \multicolumn{4}{@{}l}{\emph{Resolving conflicting subsystem \& policy demands}} \\
-File system per service & \texttt{ext4} (730 funcs) & cgroup & v7.2 ext4 for nginx; Redis SET matches restored baseline (4,801 vs.\ 4,799) \\
-Congestion control by port & TCP BBR / CUBIC & port & 48/48 conns matched; HTTP p99 10.8\,s $\to$ 1.2\,s; Redis keeps CUBIC \\
-Scheduler wakeup variants & Fair wakeup path & cgroup & PG +15.6\%, Redis +478\%/+91.3\%, nginx +37.4\% (peers --14\% to --43\%) \\
+File system per service & \texttt{ext4} (730 functions) & cgroup & v7.2 ext4 for nginx; Redis SET matches restored baseline (4,801 vs.\ 4,799) \\
+Congestion control by port & TCP BBR / CUBIC & port & 48/48 connections matched; HTTP p99 10.8\,s $\to$ 1.2\,s; Redis keeps CUBIC \\
+Scheduler wakeup variants & Fair wakeup path & cgroup & PostgreSQL +15.6\%, Redis SET +478\% / GET +91.3\%, nginx +37.4\% (global hurts peers 14--43\%) \\
 \midrule
 \multicolumn{4}{@{}l}{\emph{Selective hardening, live fixes, and compatibility}} \\
 Slab memory zeroing & Slab free path & cgroup & 0.30--1.03\,s live publish vs.\ 71--171\,s VM reboot; $<$50\% guest memory \\
-Upstream ext4 / EEVDF fixes & \texttt{ext4}, EEVDF & cgroup & ext4 9,942 vs.\ 9,075/9,680 writes; PG +2.7\%/+1.0\% beside 3 peers \\
-Process \texttt{mmap\_min\_addr} & VM mmap check & process & Runs Windows 7-Zip under Wine (7/7 boots); peers keep machine limit \\
-Container kernel views & 1,368 verified / fixes & container & 9.6$\times$ gVisor nginx, 93.3\% PG; isolated mount (6/6) \& BTF (3/3) fix \\
+Upstream ext4 / EEVDF fixes & \texttt{ext4}, EEVDF & cgroup & ext4 9,942 writes (vs.\ 9,075--9,680 native); PostgreSQL +1.0--2.7\% beside 3 peers \\
+Process \texttt{mmap\_min\_addr} & VM mmap check & process & Runs Windows 7-Zip under Wine (7/7 boots); peers keep host 8\,MiB limit \\
+Container kernel views & 1,368 verified, 2 fixes & container & 9.6$\times$ gVisor nginx, 93.3\% PostgreSQL; isolated mount (6/6) \& BTF (3/3) fix \\
 \midrule
 \multicolumn{4}{@{}l}{\emph{Service specialization \& verified kernel fast paths}} \\
-Verified network fast paths & TCP recv path & service & BIND 14.0$\times$, Unbound 11.6$\times$, Apache 11.0$\times$, nginx 5.7$\times$, Memc.\ 2.9$\times$, Redis 2.5$\times$ \\
-Paths per request \& instance & VFS / TCP path & req / inst & 4\,KiB nginx +297\% (994K verified); 1 of 2 Redis 24.0K vs.\ 5.4K GET/s \\
-Block index \& RT loop & Block / timer & disk / proc & 5 level index in block callback (64/64); 1\,ms overruns 0.76\% $\to$ 0.35--0.59\% \\
+Verified network fast paths & TCP receive path & service & BIND 14.0$\times$, Unbound 11.6$\times$, Apache 11.0$\times$, nginx 5.7$\times$, Memcached 2.9$\times$, Redis 2.5$\times$ \\
+Paths per request \& instance & VFS / TCP path & request / instance & 4\,KiB nginx +297\% (994K verified responses); 1 of 2 Redis instances 24.0K vs.\ 5.4K GET/s \\
+Block index \& real-time loop & Block / timer & disk / process & 5 level block index (64/64 lookups); 1\,ms timer overruns 0.76\% $\to$ 0.35--0.59\% \\
 \midrule
 \multicolumn{4}{@{}l}{\emph{AI Agent driven kernel customization}} \\
-AI Agent customization & VFS / PID / lookup & cgroup & Verified \texttt{filemap\_get\_entry}/\texttt{alloc\_pid}; 46.2K vs.\ 25.9K ws/s; Bazel --15.1\% \\
+AI Agent customization & VFS / PID / lookup & cgroup & Verified \texttt{filemap\_get\_entry} \& \texttt{alloc\_pid}; 46.2K vs.\ 25.9K workspaces/s; Bazel --15.1\% \\
 \bottomrule
 \end{tabular*}
 \caption{Overview of kernel composition use cases per workload evaluated in \sys{}, spanning file systems, networking, scheduling, memory safety, storage, containers, and real-time control.}
@@ -310,14 +310,10 @@ The agent generates C implementations of \texttt{filemap\_get\_entry} and \textt
 To avoid mount namespace and OverlayFS overhead in agent sandboxes, a custom path lookup component nearly doubles workspace throughput over OverlayFS and cuts 64 input Bazel~6.5.0 setup by 21.2\% and action time by 15.1\% without forks or reboots (Figure~\ref{fig:usecases}, Table~\ref{tab:usecases}).
 % 为消除 agent 沙箱中的挂载命名空间与 OverlayFS 开销，定制路径查找组件将工作区吞吐提升至接近 OverlayFS 的两倍，无需分支或重启即将 64 输入的 Bazel~6.5.0 准备耗时缩短 21.2\%、总动作耗时缩短 15.1\%（图~\ref{fig:usecases}、表~\ref{tab:usecases}）。
 
-\paragraph{Concurrency and isolation unit tests.}
-% 并发与隔离单元测试。
-In a standalone test, toggling two functions 4,000 times during concurrent runs completes all 1,473,518 operations on one version with zero mixed calls, and all 104 queued asynchronous work items keep their originating version.
-% 在独立压测中，并发运行期间对双函数组件切换 4,000 次后，全部 1,473,518 次操作均完整运行于单一版本且零混合调用，入队的 104 个异步工作项也全部沿用发起版本。
-Across 104 publications and rollbacks of four components in two cgroups, every instruction pointer sample in published code stays within its target scope while 16 client streams verify 8,000 shared keys without mismatch, and owner exit rolls back active links in 1\,ms while a peer completes 15,048,865 checks without error.
-% 在两个 cgroup 内对四个组件连续执行 104 次发布与回滚时，落入已发布代码的指令指针采样全部严格限于目标作用域，16 路客户端流核对 8,000 个共享键零不一致；持有进程退出可在 1\,ms 内回滚活跃 link，同机邻居进程完成 15,048,865 次检查零错误。
-Finally, two containers sharing open files over the same \texttt{ext4} backing page frames run original \tier{trusted} and updated \tier{verified} versions of \texttt{ovl\_fsync} concurrently without corruption, showing that both trust tiers coexist on shared objects.
-% 最后，两个在同一 \texttt{ext4} 底层页帧上共享已打开文件的容器并发运行原始 \tier{trusted} 与更新后的 \tier{verified} 版 \texttt{ovl\_fsync} 且无损坏，证实两种信任层级可在共享对象上共存。
+In concurrency unit tests, 4,000 switches run 1,473,518 operations and 104 queued asynchronous work items on their originating version, with 1\,ms rollback on owner exit.
+% 在并发单元测试中，4,000 次切换使 1,473,518 次操作与 104 个入队异步工作项均按发起版本执行，持有进程退出在 1\,ms 内回滚。
+Across 104 cgroup update cycles, code stays within scope, and \tier{trusted} and \tier{verified} \texttt{ovl\_fsync} run concurrently over shared \texttt{ext4} pages without error.
+% 在 104 次 cgroup 发布回滚循环中，采样到的已发布代码均留在目标作用域内，\tier{trusted} 与 \tier{verified} 版 \texttt{ovl\_fsync} 在共享 \texttt{ext4} 页上并发运行且零错误。
 
 % \subsection{Empirical Validation of Formal Guarantees}
 % % 并发负载下形式化保证的实证检验
