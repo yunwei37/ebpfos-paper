@@ -56,10 +56,8 @@ Production servers host stateful databases, memory caches, virtual machines, and
 % 生产服务器普遍承载有状态数据库、内存缓存、虚拟机与持久网络连接，重启内核会清空内存状态并中断流量，仅重启单个专用 PostgreSQL 客户机就需 71.3--171\,s。
 Yet core file systems, drivers, and scheduling classes in Linux remain fixed for the lifetime of a boot, and unloading a kernel module requires unmounting active file systems or detaching live devices.
 % 然而，Linux 的核心文件系统、驱动与调度类在开机后即固定不变，卸载内核模块也必须先卸载活跃文件系统或断开在线设备。
-Linux livepatch~\cite{livepatch} updates individual C functions without rebooting, but switches every task on the host to the new function and cannot replace whole subsystems or operations tables.
-% Linux livepatch~\cite{livepatch} 虽能免重启修补单个 C 函数，但会将整机所有任务切换至新函数，且无法替换完整子系统或操作表。
-These limits prevent operators both from upgrading whole subsystems such as \texttt{ext4}, \texttt{virtio-net}, or the fair scheduler in place and from testing a fix on one service before rolling it out globally.
-% 这些限制既阻碍了 \texttt{ext4}、\texttt{virtio-net} 或公平调度类等完整子系统的原地升级，也使运维人员无法先在单个服务上灰度验证修复再推广至全局。
+Even live function patches converge the whole host onto one version rather than letting operators upgrade whole subsystems such as \texttt{ext4}, \texttt{virtio-net}, or the fair scheduler in place or test a fix on one service before rolling it out globally.
+% 即便是在线函数热补丁也会将整机收敛至单一版本，无法让运维人员原地升级 \texttt{ext4}、\texttt{virtio-net} 或公平调度类等完整子系统，也无法先在单个服务上灰度验证修复再推广至全局。
 
 \paragraph{Conflicting policies across co-located workloads.}
 % 同机混部负载在内核实现与策略上的正面冲突。
