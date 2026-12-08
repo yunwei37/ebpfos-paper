@@ -62,6 +62,8 @@ Conversely, architectures that split or duplicate the OS sacrifice performance o
 % 反过来，拆分或复制操作系统的架构则牺牲了性能或兼容性：微内核~\cite{minix3,genode,sel4} 在独立服务间引入 IPC 开销；exokernel、库操作系统、unikernel 以及虚拟机与沙箱~\cite{exokernel,ebbrt,unikraft,gvisor,firecracker} 按租户隔离 OS 栈，但带来额外开销且更新内核仍需重启；安全语言操作系统~\cite{singularity,redleaf,theseus} 则必须从头重写整个系统。
 
 This paper asks a fundamental question: \emph{can a monolithic kernel itself become dynamically composable at runtime, allowing co-located workloads to evolve and run different kernel code concurrently over shared kernel objects?}
+
+
 % 本文提出一个基础问题：\emph{单体内核自身能否在运行期实现动态可组合，使混部负载在同一批共享内核对象上并发演进并运行不同的内核代码？}
 
 Unlike OSes that rewrite the kernel around new module boundaries, we observe that Linux already contains both halves of a component system, since its C functions and types define natural replacement boundaries while its eBPF verifier, JIT, and links provide an existing runtime for loading and switching code.
