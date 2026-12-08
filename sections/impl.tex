@@ -39,5 +39,7 @@ On the runtime path, extended \texttt{bpf()} link commands, batched direct jump 
 
 Relative to upstream Linux 7.1.8, our kernel modifications total +26,773 / --1,303 LoC across 250 files, including 13,612 LoC in 128 new files, while core subsystems require under 200 LoC of lifecycle hooks and zero specialization logic.
 % 相对上游 Linux 7.1.8，内核改动在 250 个文件上共计 +26,773 / --1,303 行，含 128 个新建文件共 13,612 行，核心业务子系统仅需不足 200 行生命周期钩子且不含任何特化逻辑。
-Most of \sys{}'s complexity stays out of the running kernel in offline build and verification tools, comprising 153K LoC of C++ and Python compiler passes, an 18K LoC AOT builder, a 53K LoC userspace loader and CLI, 48K LoC of verification and test harnesses, and a 30K LoC Lean~4 formalization proving 1,704 theorems and lemmas from core axioms.
+Most of \sys{}'s complexity stays out of the running kernel in build and verification tools, comprising 153K LoC of C++ and Python compiler passes, an 18K LoC AOT builder, a 53K LoC userspace loader and CLI, 48K LoC of verification and test harnesses, and a 30K LoC Lean~4 formalization proving 1,704 theorems and lemmas from core axioms.
 % \sys{} 将绝大多数复杂度留在运行中内核之外的离线构建与验证工具中，包含 153K 行 C++ 与 Python 编译 pass、18K 行 AOT 构建器、53K 行用户态加载器与 CLI、48K 行验证与测试工具，以及基于核心公理证明 1,704 条定理与引理的 30K 行 Lean~4 形式化模型。
+We develop \sys{} using coding agents powered by local models; the architecture, formal model, experimental evaluation, and design insights were directed and validated by the authors.
+% \sys{} 的系统工程开发采用了本地模型驱动的 coding agent 辅助，设计、形式化模型、实验评估与分析洞察均由作者主导并验证。

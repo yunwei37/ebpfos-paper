@@ -1,4 +1,4 @@
-"""Case study figure: selective slab zeroing on one shared eBPF OS kernel vs splitting workloads into separate VMs; python figures/vmcompare.py writes figures/vmcompare.pdf."""
+"""Case study figure: selective slab zeroing on one shared BPFOS kernel vs splitting workloads into separate VMs; python figures/vmcompare.py writes figures/vmcompare.pdf."""
 from pathlib import Path
 import numpy as np
 import matplotlib
@@ -45,7 +45,7 @@ def panel(ax, data, ylabel, title, fmt, log=False, ylim=None, yticks=None):
         y_pos = hi * 1.48 if log else hi + (ylim[1] - ylim[0]) * 0.045
         ax.text(x, y_pos, fmt(m), ha="center", va="bottom", fontsize=8.3, fontweight="bold", color=col)
     ax.set_xlim(-0.62, 1.74)
-    ax.set_xticks([0, 1.15], ["eBPF\nOS", "2 VMs"], fontsize=8.2)
+    ax.set_xticks([0, 1.15], ["BPFOS", "2 VMs"], fontsize=8.2)
     ax.set_ylabel(ylabel, labelpad=1.5)
     ax.set_title(title, fontsize=8.8, fontweight="bold", loc="left", pad=4)
     ax.yaxis.grid(True, color="#e5e7eb", linewidth=0.55, zorder=0)
@@ -63,7 +63,7 @@ panel(a3, TPS_K, "K TPS", "(c) Postgres", lambda v: f"{v:.1f}K",
       ylim=(0, 12.2), yticks=[0, 5, 10])
 
 leg = [
-    Patch(facecolor=BLUE, label="eBPF OS (per cgroup)"),
+    Patch(facecolor=BLUE, label="BPFOS (per cgroup)"),
     Patch(facecolor=RED, label="Separate VMs (reboot)"),
 ]
 fig.legend(handles=leg, loc="upper center", ncol=2, frameon=False, fontsize=8.3,

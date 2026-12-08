@@ -67,8 +67,8 @@ We count a function as covered from boot when Kbuild links its JIT output into a
 
 Across all four configurations in Figure~\ref{fig:coverage}, \sys{} compiles and links nearly the entire C kernel into eBPF JIT code, covering all 22,216 to 31,691 functions in the \tier{verified} and \tier{trusted} tiers while matching native Linux across all 214 LTP and 125 kselftest programs~\cite{ltp,kselftest}.
 % 在图~\ref{fig:coverage} 的全部四种配置中，\sys{} 将几乎整颗 C 内核编译链接为 eBPF JIT 代码，覆盖 \tier{verified} 与 \tier{trusted} 层级的全部 22,216 至 31,691 个函数，并在全部 214 个 LTP 与 125 个 kselftest 测试上与原生 Linux 完全一致~\cite{ltp,kselftest}。
-In the largest \emph{isolation} configuration, 31,691 of 31,692 C functions run as eBPF JIT code, leaving only the cache writeback wrapper \texttt{bpf\_ebpfos\_x86\_wbnoinvd} as \tier{native}.
-% 在规模最大的 \emph{isolation} 配置下，31,692 个 C 函数中有 31,691 个以 eBPF JIT 代码运行，仅剩缓存写回包装函数 \texttt{bpf\_ebpfos\_x86\_wbnoinvd} 保留为 \tier{native}。
+In the largest \emph{isolation} configuration, 31,691 of 31,692 C functions run as eBPF JIT code, leaving only a single cache writeback (\texttt{wbnoinvd}) wrapper as \tier{native}.
+% 在规模最大的 \emph{isolation} 配置下，31,692 个 C 函数中有 31,691 个以 eBPF JIT 代码运行，仅剩 1 个缓存写回（\texttt{wbnoinvd}）包装函数保留为 \tier{native}。
 Static verification covers 66.2\% to 70.0\% of all functions, while 91.5\% in \emph{file systems} and 91.8\%, or 29,094 of 31,692 functions, in \emph{isolation} support standalone live replacement and rollback.
 % 静态验证覆盖了 66.2\% 至 70.0\% 的函数，\emph{file systems} 中的 91.5\% 以及 \emph{isolation} 中的 91.8\%（即 31,692 个函数中的 29,094 个）支持独立的在线替换与回滚。
 Of the remaining 2,598 C functions in \emph{isolation}, the kernel reclaims 1,988, or 76.5\%, in \texttt{.init.text} once boot finishes, while 609 belong to \sys{}'s TCB or \texttt{noinstr} and inlined helpers that update atomically with their root component, alongside the single \tier{native} wrapper, meaning nearly every runtime function outside the TCB is live replaceable after boot.
