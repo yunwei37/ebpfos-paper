@@ -64,12 +64,14 @@ Conversely, architectures that split or duplicate the OS sacrifice performance o
 This paper asks a fundamental question: \emph{can a monolithic kernel itself become dynamically composable at runtime, allowing co-located workloads to evolve and run different kernel code concurrently over shared kernel objects?}
 % 本文提出一个基础问题：\emph{单体内核自身能否在运行期实现动态可组合，使混部负载在同一批共享内核对象上并发演进并运行不同的内核代码？}
 
-Unlike OSes that rewrite the kernel around new module boundaries, Linux already contains both halves of a component system, since its C functions and types define natural replacement boundaries while its eBPF verifier, JIT, and links provide an existing runtime for loading and switching code.
-% 不同于围绕新模块边界重写内核的系统，Linux 本身已经具备组件系统的两半基础，其存量 C 函数与类型构成了天然的替换边界，而 eBPF verifier、JIT 与 link 提供了现成的代码加载与切换运行时。
-Our core insight is to connect the two by placing a compiler and verifier at the center of the OS.
-% 我们的核心洞察是将编译器与 verifier 置于操作系统核心以打通二者。
-To realize that, we invert eBPF from small extensions attached \emph{beside} a static kernel into the substrate of the monolithic kernel \emph{itself} and compile Linux's existing C functions into replaceable components, preserving full compatibility, shared objects, and direct function calls while verification, workload isolation, and atomic rollback protect live updates per workload.
-% 为此，我们将 eBPF 从挂载在静态内核\emph{外部}的小型扩展反转为单体内核\emph{本体}的底座，并将 Linux 存量 C 函数编译为可替换组件；这既完整保留了兼容性、共享对象与直接函数调用，又通过验证、负载隔离与原子回滚保护按负载的在线更新。
+Unlike OSes that rewrite the kernel around new module boundaries, Linux already contains both halves of a component system: its C functions and types define natural replacement boundaries, while eBPF provides a unique substrate for componentizing them.
+% 不同于围绕新模块边界重写内核的系统，Linux 本身已经具备组件系统的两半基础：其存量 C 函数与类型构成了天然的替换边界，而 eBPF 为组件化它们提供了独特底座。
+eBPF directly understands Linux's C type graph over shared memory, checks memory safety and termination at load time so JIT code runs as native direct calls with zero runtime checks, and manages program lifecycles and atomic links in the kernel.
+% eBPF 直接理解共享内存上的 Linux C 类型图，在加载期校验内存安全与终止性从而使 JIT 代码以零运行期检查的原生直接调用执行，并在内核中管理程序生命周期与原子链接。
+Our core insight is to place a compiler and verifier at the center of the OS, inverting eBPF from small extensions attached \emph{beside} a static kernel into the substrate of the monolithic kernel \emph{itself} and compiling Linux's existing C functions into replaceable components.
+% 我们的核心洞察是将编译器与 verifier 置于操作系统核心，把 eBPF 从挂载在静态内核\emph{外部}的小型扩展反转为单体内核\emph{本体}的底座，并将 Linux 存量 C 函数编译为可替换组件。
+This design preserves full compatibility, shared objects, and direct function calls, while one concurrent version runtime supports both safe live updates with atomic rollback and persistent composition per workload.
+% 这一设计完整保留了兼容性、共享对象与直接函数调用，同时以一套并发多版本运行时统一支撑带原子回滚的安全在线更新以及持久的按负载组合。
 
 Realizing this vision poses three systems challenges.
 % 实现这一构想面临三大系统挑战。

@@ -65,10 +65,8 @@ To make full use of server hardware, deployments often pack web servers, databas
 % 为充分使用服务器硬件，生产环境常将 Web 服务、数据库、缓存、实时控制环与批处理编译以容器和 cgroup 混部在同一 Linux 内核上，各进程虽在内存中共享 \texttt{inode}、\texttt{socket} 与页缓存对象，却被迫绑定每个子系统的单一全局实现。
 For example, deploying Linux v7.2 \texttt{ext4} globally raises nginx throughput by 1.3\%, yet slows co-located PostgreSQL by 5.8\% and Redis by 3.4\%--4.0\%.
 % 例如，全局启用 Linux v7.2 的 \texttt{ext4} 虽能将 nginx 吞吐提升 1.3\%，却使同机 PostgreSQL 与 Redis 分别放慢 5.8\% 与 3.4\%--4.0\%。
-Scheduler wakeup policies diverge even more sharply across services.
-% 调度器唤醒策略在各服务间的分化更为剧烈。
-Three variants of Linux's fair scheduler wakeup path boost standalone PostgreSQL by 15.6\%, Redis SET and GET by 478\% and 91.3\%, and nginx by 37.4\%, yet applying PostgreSQL's preferred variant to Redis degrades SET and GET by 14.1\% and 43.0\%, echoing policy conflicts across congestion control, page cache eviction, prefetching, paging, and synchronization~\cite{bbr,cubic,cacheext,fetchbpf,pageflex,syncord}.
-% 公平调度器唤醒路径的三个变体分别使单跑的 PostgreSQL 提速 15.6\%、Redis SET 与 GET 提速 478\% 与 91.3\%、nginx 提速 37.4\%，但将适合 PostgreSQL 的变体用于 Redis 会使其 SET 与 GET 倒退 14.1\% 与 43.0\%，这与拥塞控制、页缓存淘汰、预取、换页及同步原语中已证实的策略冲突相呼应~\cite{bbr,cubic,cacheext,fetchbpf,pageflex,syncord}。
+Similarly, three variants of Linux's fair scheduler wakeup path boost standalone PostgreSQL by 15.6\%, Redis SET and GET by 478\% and 91.3\%, and nginx by 37.4\%, yet applying PostgreSQL's preferred variant to Redis degrades SET and GET by 14.1\% and 43.0\%, echoing policy conflicts across congestion control, page cache eviction, prefetching, paging, and synchronization~\cite{bbr,cubic,cacheext,fetchbpf,pageflex,syncord}.
+% 类似地，公平调度器唤醒路径的三个变体分别使单跑的 PostgreSQL 提速 15.6\%、Redis SET 与 GET 提速 478\% 与 91.3\%、nginx 提速 37.4\%，但将适合 PostgreSQL 的变体用于 Redis 会使其 SET 与 GET 倒退 14.1\% 与 43.0\%，这与拥塞控制、页缓存淘汰、预取、换页及同步原语中已证实的策略冲突相呼应~\cite{bbr,cubic,cacheext,fetchbpf,pageflex,syncord}。
 
 \paragraph{Global security hardening and legacy compatibility.}
 % 全局安全加固与遗留兼容性的耦合。
@@ -114,14 +112,18 @@ Sandbox / VM~\cite{gvisor,firecracker} & $\checkmark$ & $\checkmark$ & $\triangl
 \label{tab:design-space}
 \end{table}
 
-Table~\ref{tab:design-space} contrasts existing OS architectures across five requirements needed to address these four scenarios.
-% 表~\ref{tab:design-space} 从应对上述四类场景所需的五项核心能力出发，对比了既有操作系统架构。
+Addressing these four scenarios requires five properties summarized in Table~\ref{tab:design-space}: compatibility with \emph{unmodified Linux}, generality with \emph{no fixed hooks} across core paths, dynamic composability \emph{per workload}, monolithic performance and memory sharing over \emph{shared objects} without IPC or VM duplication, and \emph{static safety}.
+% 应对上述四类场景需要表~\ref{tab:design-space} 总结的五项能力：与\emph{未修改 Linux} 的兼容性、覆盖核心路径且\emph{无固定钩子}的通用性、\emph{按负载}动态可组合性、基于\emph{共享对象}免除 IPC 与虚拟机复制的单体性能与内存共享，以及\emph{静态安全}。
+Here, static safety means verifying memory safety and termination at compile and load time, letting operators and AI agents deploy live updates inside a shared kernel address space without runtime sandboxing overhead or host crashes.
+% 此处，静态安全指在编译期与加载期校验内存安全与终止性，使运维人员与 AI agent 无需承担运行期沙箱开销或整机崩溃风险即可在共享内核地址空间内部署在线更新。
 Inside Linux, live patching~\cite{livepatch} redirects individual functions via \texttt{ftrace} and uses task transitions, stack checks, RCU~\cite{rcu}, and manual state callbacks or revert paths to converge the whole host onto one patch version, but lacks static verification and cannot update whole subsystems, swap operations tables, or run concurrent versions per workload.
 % 在 Linux 内部，热补丁~\cite{livepatch} 经 \texttt{ftrace} 转发单个函数，并借助逐任务过渡、栈检查、RCU~\cite{rcu} 及手工状态回调或回退路径将整机收敛至单一补丁版本，但仍缺乏静态验证，无法更新完整子系统、替换操作表或按负载长期并发运行不同版本。
 eBPF extensions~\cite{bpfverifier,schedext,xrp} statically verify small programs at fixed hooks, so they cannot compile or modify core kernel functions outside predefined callbacks.
 % eBPF 扩展~\cite{bpfverifier,schedext,xrp} 在固定钩子处静态验证小型程序，因而无法编译或修改预定义回调之外的核心内核函数。
 Loadable kernel modules operate globally behind fixed interfaces, and Rust for Linux or Rex~\cite{rustlinux,rex} checks only \emph{newly written} Rust code rather than Linux's existing C codebase.
 % 可加载内核模块仅在固定接口后全局生效，而 Rust for Linux 与 Rex~\cite{rustlinux,rex} 仅能检查\emph{新编写}的 Rust 代码而非 Linux 存量 C 代码库。
+Kernel compartmentalization systems such as LXDs and KSplit~\cite{lxds,ksplit} automatically modularize unmodified Linux C subsystems across hardware protection domains for fault isolation, but incur domain crossing and state synchronization overhead and partition code at build time rather than composing versions dynamically per workload.
+% LXDs 与 KSplit~\cite{lxds,ksplit} 等内核隔离系统将未修改的 Linux C 子系统自动拆分到不同硬件保护域以实现故障隔离，但会引入跨域切换与状态同步开销，且在编译期固定划分而非按负载动态组合版本。
 Conversely, architectures that split or duplicate the OS, including microkernels~\cite{minix3,sel4}, library OSes and unikernels~\cite{exokernel,ebbrt,unikraft}, and sandboxes or microVMs~\cite{gvisor,firecracker}, can customize whole subsystems, but give up sharing kernel objects in memory across Linux processes while paying IPC overhead, syscall interception costs that drop nginx to 7.3\% of native throughput under gVisor on our testbed, or extra VM memory and restarts.
 % 反过来，微内核~\cite{minix3,sel4}、库操作系统与 unikernel~\cite{exokernel,ebbrt,unikraft} 以及沙箱与微虚拟机~\cite{gvisor,firecracker} 等拆分或复制操作系统的架构虽能定制完整子系统，却放弃了 Linux 进程间在内存中共享内核对象，并承受 IPC 开销、在测试平台上使 gVisor 下 nginx 吞吐跌至原生 7.3\% 的系统调用拦截代价，或额外的虚拟机内存与重启。
 Finally, safe language OSes written from scratch, such as Theseus and RedLeaf~\cite{theseus,redleaf}, use compile and load time checks to swap components live without hardware IPC, but require rewriting the entire OS so components never directly modify shared data structures.

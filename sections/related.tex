@@ -10,8 +10,8 @@ In Linux, eBPF supports callback extensions across networking~\cite{xdp,bmc,k2,e
 % 在 Linux 中，eBPF 支撑了网络~\cite{xdp,bmc,k2,etran,enetstl}、存储与内存~\cite{xrp,syncord,cacheext,fetchbpf,pageflex}、CPU 与 GPU 调度~\cite{schedext,ghost,gpuext}、安全~\cite{bpflsm,bpftoken}、卸载与替代运行时~\cite{kflex,bpftime,vbpf}、自动化合成~\cite{kgent,policysmith,schedcp} 及生态研究~\cite{ebpfdev,depsurf} 等回调扩展。
 Complementary work verifies or fuzzes the eBPF verifier~\cite{prevail,agni,statembed,proveit} and JITs~\cite{jitk,jitterbug}, writes extensions in Rust~\cite{rex,untenable}, or sandboxes extension execution~\cite{moat,beebox,krakenguard}.
 % 互补研究验证或模糊测试了 eBPF verifier~\cite{prevail,agni,statembed,proveit} 与 JIT~\cite{jitk,jitterbug}、用 Rust 编写扩展~\cite{rex,untenable}，或对扩展执行做沙箱加固~\cite{moat,beebox,krakenguard}。
-Whereas eBPF extensions are confined to predefined callbacks and kernel modules, including Rust modules~\cite{rex,rustlinux}, cannot evolve core C subsystems per workload, \sys{} compiles Linux's existing C codebase directly and benefits from ongoing verifier and JIT advances.
-% 不同于受限于预定义回调的 eBPF 扩展以及无法按负载演进核心 C 子系统的内核模块与 Rust 模块~\cite{rex,rustlinux}，\sys{} 直接编译 Linux 存量 C 代码库，并可持续受益于 verifier 与 JIT 的演进。
+Whereas eBPF extensions use predefined callbacks and kernel or Rust modules~\cite{rex,rustlinux} cannot evolve core C subsystems per workload, \sys{} compiles Linux C directly and benefits from verifier and JIT advances.
+% 不同于受限于预定义回调的 eBPF 扩展以及无法按负载演进核心 C 子系统的内核与 Rust 模块~\cite{rex,rustlinux}，\sys{} 直接编译 Linux C 代码，并持续受益于 verifier 与 JIT 的演进。
 
 \paragraph{Decomposed, safe language, and specialized OSes.}
 % 拆分式、安全语言与专用化操作系统。
@@ -23,8 +23,8 @@ To specialize OS behavior, exokernels, library OSes, and unikernels link special
 % 为特化操作系统行为，exokernel、库操作系统与 unikernel 在构建期将专用 OS 栈链接进各应用~\cite{exokernel,ebbrt,mirage,flexos,unikraft}，内核旁路数据面与用户态运行时则将网络、存储与调度移出内核~\cite{arrakis,ix,demikernel,caladan}。
 Other systems build separate real-time, trimmed, or tuned Linux images~\cite{preemptrt,lupine,ukl,xkernel} or isolate each tenant in its own sandbox kernel, microVM, or container unit~\cite{gvisor,firecracker,metteagle}.
 % 另一类系统构建独立的实时、裁剪或调优 Linux 镜像~\cite{preemptrt,lupine,ukl,xkernel}，或将每个租户放入独立沙箱内核、微虚拟机或容器单元~\cite{gvisor,firecracker,metteagle}。
-\sys{} instead enforces modular boundaries at compile and load time so co-located workloads evolve code dynamically over shared kernel objects without IPC or domain switches.
-% \sys{} 则在编译期与加载期执行模块边界检查，免除 IPC 与保护域切换，使混部负载在共享内核对象上动态演进代码。
+\sys{} instead checks modular boundaries at compile and load time so workloads evolve over shared objects without IPC or domain switches.
+% \sys{} 则在编译期与加载期检查模块边界，免除 IPC 与保护域切换，使混部负载在共享对象上动态演进。
 
 \paragraph{Live kernel updates and concurrent versions.}
 % 内核在线更新与多版本并发执行。
