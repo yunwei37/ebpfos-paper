@@ -47,7 +47,7 @@ b1 = ax.barh(ys, [v / 1000 for v in VERIFIED], color=BLUE, height=0.64, label="v
 b2 = ax.barh(ys, [t / 1000 for t in TRUSTED], left=[v / 1000 for v in VERIFIED], color=TEAL, height=0.64,
              label="trusted (eBPF)", zorder=2)
 s1 = ax.scatter([l / 1000 for l in LIVE], ys, marker="|", s=195, color="#111827", linewidths=1.8,
-                label="live replaceable (91.8%)", zorder=3)
+                label="live replaceable", zorder=3)
 for y, v, s in zip(ys, VERIFIED, SHARE):
     ax.text(v / 2000, y, s, ha="center", va="center", color="white", fontsize=8.9, fontweight="bold", zorder=4)
 ax.set_yticks(ys, CONF, fontsize=9.0)

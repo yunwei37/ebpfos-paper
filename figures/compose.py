@@ -40,7 +40,7 @@ a1.axhline(0.0, color="#1f2937", linewidth=0.85, zorder=3)
 
 g0_x = [-0.20, 0.02, 0.24]
 a1.bar(g0_x, [15.6, -14.1, -43.0], width=0.20, color=[GRAY, RED, RED], zorder=2)
-a1.text(-0.06, 19, "+16%", ha="right", va="bottom", fontsize=7.1, color="#374151")
+a1.text(-0.12, 19.5, "+16%", ha="right", va="bottom", fontsize=6.9, color="#374151")
 a1.text(0.24, -45, "-43%", ha="center", va="top", fontsize=8.1, fontweight="bold", color=RED)
 
 g1_x = [0.88, 1.11, 1.34]
