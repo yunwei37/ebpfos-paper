@@ -88,8 +88,8 @@ To audit which kernel properties unlock \tier{verified} coverage and what keeps 
 % 为审计哪些内核代码性质支撑了 \tier{verified} 覆盖率以及其余函数留在 \tier{trusted} 的原因，我们检查了各函数的验证日志。
 In a sample of 2,089 \emph{isolation} and 1,985 \emph{file systems} \tier{verified} functions, logs rely on typed indirect calls and per-CPU accesses for 1,529 and 1,444 functions, pointers already checked by callers for 829 and 767, valid typed kernel pointers for 306 and 322, and lock or list loops for 247 and 215, while 370 in each build pass standard eBPF verification with no extra kernel assumptions.
 % 在 \emph{isolation} 的 2,089 个与 \emph{file systems} 的 1,985 个 \tier{verified} 函数抽样日志里，依赖带类型间接调用与 per-CPU 访问的分别有 1,529 与 1,444 个，依赖调用方已判空指针的有 829 与 767 个，依赖有效类型化内核指针的有 306 与 322 个，依赖锁或链表循环收敛的有 247 与 215 个，而两种构建各有 370 个函数无需任何额外内核前提即可通过标准 eBPF 验证。
-Among the remaining 10,711 \tier{trusted} functions in \emph{isolation}, logs classify the first rejection for 8,165, while 2,546 exceed verification budgets or contain unmodeled assembly: unknown pointer origin accounts for 3,684 rejections, offsets out of range for 1,367, accesses past an object's end for 1,358, and program context accesses for 342.
-% 在 \emph{isolation} 其余 10,711 个 \tier{trusted} 函数中，日志分类了 8,165 个函数的首条拒绝原因，另外 2,546 个因超出验证预算或含未建模汇编直接划入 \tier{trusted}：来源未知的指针占 3,684 次拒绝，偏移超出范围占 1,367 次，越过对象末尾的访问占 1,358 次，程序上下文访问占 342 次。
+Among the remaining 10,711 \tier{trusted} functions in \emph{isolation}, logs classify the first rejection for 8,165, while 2,546 exceed verification budgets or contain unmodeled assembly, led by unknown pointer origin with 3,684 rejections, offsets out of range with 1,367, accesses past an object's end with 1,358, and program context accesses with 342.
+% 在 \emph{isolation} 其余 10,711 个 \tier{trusted} 函数中，日志分类了 8,165 个函数的首条拒绝原因，另外 2,546 个因超出验证预算或含未建模汇编直接划入 \tier{trusted}；主要原因依次为来源未知的指针（3,684 次）、偏移超出范围（1,367 次）、越过对象末尾的访问（1,358 次）以及程序上下文访问（342 次）。
 This ranking holds across all four configurations, showing that untracked pointer provenance in legacy C is the main barrier to higher verification coverage.
 % 这一排序在全部四种配置中保持一致，表明存量 C 中不可静态追踪的指针来源是提升验证覆盖率的首要障碍。
 
@@ -200,7 +200,7 @@ The use cases in Table~\ref{tab:usecases} either modify core VFS, TCP, memory ma
 \textbf{Use Case} & \textbf{Kernel Area} & \textbf{Scope} & \textbf{Key Empirical Outcome} \\
 \midrule
 \multicolumn{4}{@{}l}{\emph{Resolving conflicting subsystem \& policy demands}} \\
-File system per service & \texttt{ext4} (730 funcs) & cgroup & v7.2 ext4 for nginx; Redis SET preserved at 4,801 vs.\ 3,706 req/s \\
+File system per service & \texttt{ext4} (730 funcs) & cgroup & v7.2 ext4 for nginx; Redis SET matches restored baseline (4,801 vs.\ 4,799) \\
 Congestion control by port & TCP BBR / CUBIC & port & 48/48 conns matched; HTTP p99 10.8\,s $\to$ 1.2\,s; Redis keeps CUBIC \\
 Scheduler wakeup variants & Fair wakeup path & cgroup & PG +15.6\%, Redis +478\%/+91.3\%, nginx +37.4\% (peers --14\% to --43\%) \\
 \midrule
@@ -208,7 +208,7 @@ Scheduler wakeup variants & Fair wakeup path & cgroup & PG +15.6\%, Redis +478\%
 Slab memory zeroing & Slab free path & cgroup & 0.30--1.03\,s live publish vs.\ 71--171\,s VM reboot; $<$50\% guest memory \\
 Upstream ext4 / EEVDF fixes & \texttt{ext4}, EEVDF & cgroup & ext4 9,942 vs.\ 9,075/9,680 writes; PG +2.7\%/+1.0\% beside 3 peers \\
 Process \texttt{mmap\_min\_addr} & VM mmap check & process & Runs Windows 7-Zip under Wine (7/7 boots); peers keep machine limit \\
-Container kernel view & 1,368 verified funcs & container & PG 93.3\%, nginx 69.9\% (gVisor 7.3\%); isolated \texttt{clone\_mnt}/BTF fixes \\
+Container kernel views & 1,368 verified / fixes & container & 9.6$\times$ gVisor nginx, 93.3\% PG; isolated mount (6/6) \& BTF (3/3) fix \\
 \midrule
 \multicolumn{4}{@{}l}{\emph{Service specialization \& verified kernel fast paths}} \\
 Verified network fast paths & TCP recv path & service & BIND 14.0$\times$, Unbound 11.6$\times$, Apache 11.0$\times$, nginx 5.7$\times$, Memc.\ 2.9$\times$, Redis 2.5$\times$ \\
@@ -253,14 +253,6 @@ Each variant accelerates its target service in standalone runs yet hurts neighbo
 \label{fig:vm}
 \end{figure}
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/usecases.pdf}
-\caption{Container views and agent sandboxes: (a) container throughput relative to native Linux for \sys{}'s verified kernel view versus gVisor's userspace sandbox, and (b) sandbox creation and removal throughput versus OverlayFS.}
-% 图注：容器内核视图与 agent 沙箱对比基线：(a) \sys{} 经验证内核视图与 gVisor 用户态沙箱相对原生 Linux 的吞吐，(b) 自定义路径查找对比 OverlayFS 的沙箱创建与销毁吞吐。
-\label{fig:usecases}
-\end{figure}
-
 \paragraph{Selective hardening, live fixes, and compatibility.}
 % 选择性安全加固、在线修复与兼容性。
 We next evaluate whether \sys{} can isolate security mitigations, bug fixes, and legacy relaxations to individual services without splitting hosts into separate VMs.
@@ -273,10 +265,8 @@ To test a bug fix on one service before trusting the whole host, isolating an \t
 % 为在推广至整机前先在单个服务上试跑缺陷修复，将 \texttt{ext4\_block\_write\_begin} 修复隔离在单个 \texttt{libMicro} 写 cgroup 内、并将新版 EEVDF 调度修复仅部署于 PostgreSQL cgroup 使其达到 11,749 TPS，同机两个 HTTP 服务与 Redis 丝毫不受影响（表~\ref{tab:usecases}）。
 For legacy binary compatibility, standard Linux enforces \texttt{mmap\_min\_addr} globally and BPF LSM hooks can only tighten it~\cite{bpflsm}, whereas \sys{} lowers the check for one unprivileged process so Windows 7-Zip 16.04 loading at 4\,MiB runs under Wine across all 7 boots and extracts identical 90,112 byte files while the host 8\,MiB limit continues blocking peers.
 % 在遗留程序兼容方面，标准 Linux 全局强制 \texttt{mmap\_min\_addr} 且 BPF LSM 钩子只能收紧限制~\cite{bpflsm}，而 \sys{} 为单个普通权限进程放宽检查，使加载于 4\,MiB 的 Windows 版 7-Zip 16.04 在 Wine 中全部 7 次启动均逐字节一致解压 90,112 字节文件，整机 8\,MiB 下限则继续拦截其他进程。
-Finally, to measure the cost of running verified hot paths inside a container view, publishing \tier{verified} machine code for the 1,368 verified functions among 2,218 invoked by the workload retains near native PostgreSQL and over two thirds of native nginx throughput, reflecting separate program pages and 4\,KiB view splits while avoiding the system call interception cost of gVisor's userspace kernel for untrusted tenants~\cite{gvisor} (Figure~\ref{fig:usecases}a, Table~\ref{tab:usecases}).
-% 最后，为衡量在容器视图内运行经验证热路径的开销，为负载调用的 2,218 个函数中的 1,368 个经验证函数发布 \tier{verified} 机器码保持了接近原生的 PostgreSQL 与逾三分之二原生 nginx 吞吐，差额源于独立程序页与 4\,KiB 视图拆页开销，同时避免了面向不可信租户的 gVisor~\cite{gvisor} 用户态内核带来的系统调用拦截损耗（图~\ref{fig:usecases}a、表~\ref{tab:usecases}）。
-Two further views isolate upstream \texttt{clone\_mnt} and BTF fixes, passing 6 of 6 mount assertions versus 1 of 6 outside and 3 of 3 BTF tests versus 2 of 3 outside.
-% 另外两个视图则隔离了上游 \texttt{clone\_mnt} 与 BTF 修复，在视图内通过 6/6 项挂载断言与 3/3 项 BTF 测试，而视图外仅通过 1/6 与 2/3。
+Finally, publishing all 1,368 \tier{verified} functions exercised by a container into a dedicated kernel view delivers 9.6$\times$ the nginx throughput of gVisor's userspace kernel~\cite{gvisor} and 93.3\% of native PostgreSQL throughput, while two further container views isolate upstream \texttt{clone\_mnt} and BTF fixes without changing the host, passing 6 of 6 mount assertions versus 1 of 6 outside and 3 of 3 BTF tests versus 2 of 3 outside (Table~\ref{tab:usecases}).
+% 最后，将容器负载执行的全部 1,368 个 \tier{verified} 函数发布至专属内核视图时，nginx 吞吐达到 gVisor 用户态内核~\cite{gvisor} 的 9.6 倍、PostgreSQL 保持原生 93.3\% 吞吐；另外两个容器视图在不改动宿主机的前提下隔离了上游 \texttt{clone\_mnt} 与 BTF 修复，在视图内通过 6/6 项挂载断言与 3/3 项 BTF 测试，而视图外仅通过 1/6 与 2/3（表~\ref{tab:usecases}）。
 
 \begin{figure}[t]
 \centering
@@ -303,14 +293,31 @@ To test finer granularities and deeper subsystems, selecting a VFS component per
 In storage and timers, chasing a five level index over 2,097,152 keys inside one disk's block callback completes all lookups across 320 reads without affecting a second disk, and binding scheduler and timer components to a 1\,ms real-time loop alongside PostgreSQL and a kernel build halves period overruns without a \texttt{PREEMPT\_RT} kernel~\cite{preemptrt} (Table~\ref{tab:usecases}).
 % 在存储与定时层，在目标磁盘块回调内追踪 2,097,152 键五层索引于 320 次块读中精确完成全部查找而不影响第二块磁盘，为与 PostgreSQL 和内核编译混部的 1\,ms 实时控制环绑定调度与定时器组件则无需编译 \texttt{PREEMPT\_RT} 内核~\cite{preemptrt} 即可将周期超时率减半（表~\ref{tab:usecases}）。
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/usecases.pdf}
+\caption{AI Agent sandboxes and builds relative to OverlayFS: (a) workspace creation and removal throughput, and (b) normalized 64 input Bazel~6.5.0 setup and action time (lower is better).}
+% 图注：相对于 OverlayFS 的 AI Agent 沙箱与构建加速：(a) 工作区创建与销毁吞吐，(b) 64 输入 Bazel~6.5.0 准备与动作归一化耗时（越低越好）。
+\label{fig:usecases}
+\end{figure}
+
 \paragraph{AI Agent driven kernel customization.}
 % AI Agent 驱动的内核定制。
 Finally, to test automated kernel iteration without risking the host, we evaluate a coding agent synthesizing and deploying components inside its own cgroup.
 % 最后，为检验在不危及整机的前提下支撑自动化内核迭代的能力，我们评估了编码 agent 在自身 cgroup 内合成并部署组件的全流程。
 The agent generates C implementations of \texttt{filemap\_get\_entry} and \texttt{alloc\_pid} that pass compilation, verification, and checks confirming matching native outputs, publishing them inside its cgroup while peer processes observe normal behavior.
 % 该 agent 生成了 \texttt{filemap\_get\_entry} 与 \texttt{alloc\_pid} 的 C 实现，通过编译、verifier 验证及与原生输出的一致性核对后仅在自身 cgroup 中发布，外部同机进程行为完全不受影响。
-To avoid mount namespace and OverlayFS overhead in agent sandboxes, a custom path lookup component nearly doubles workspace throughput over OverlayFS (Figure~\ref{fig:usecases}b) and cuts 64 input Bazel~6.5.0 setup by 21.2\% and action time by 15.1\% (Table~\ref{tab:usecases}) without forks or reboots.
-% 为消除 agent 沙箱中的挂载命名空间与 OverlayFS 开销，定制路径查找组件将工作区吞吐提升至接近 OverlayFS 的两倍（图~\ref{fig:usecases}b），无需分支或重启即将 64 输入的 Bazel~6.5.0 准备耗时缩短 21.2\%、总动作耗时缩短 15.1\%（表~\ref{tab:usecases}）。
+To avoid mount namespace and OverlayFS overhead in agent sandboxes, a custom path lookup component nearly doubles workspace throughput over OverlayFS and cuts 64 input Bazel~6.5.0 setup by 21.2\% and action time by 15.1\% without forks or reboots (Figure~\ref{fig:usecases}, Table~\ref{tab:usecases}).
+% 为消除 agent 沙箱中的挂载命名空间与 OverlayFS 开销，定制路径查找组件将工作区吞吐提升至接近 OverlayFS 的两倍，无需分支或重启即将 64 输入的 Bazel~6.5.0 准备耗时缩短 21.2\%、总动作耗时缩短 15.1\%（图~\ref{fig:usecases}、表~\ref{tab:usecases}）。
+
+\paragraph{Concurrency and isolation unit tests.}
+% 并发与隔离单元测试。
+In a standalone test, toggling two functions 4,000 times during concurrent runs completes all 1,473,518 operations on one version with zero mixed calls, and all 104 queued asynchronous work items keep their originating version.
+% 在独立压测中，并发运行期间对双函数组件切换 4,000 次后，全部 1,473,518 次操作均完整运行于单一版本且零混合调用，入队的 104 个异步工作项也全部沿用发起版本。
+Across 104 publications and rollbacks of four components in two cgroups, every instruction pointer sample in published code stays within its target scope while 16 client streams verify 8,000 shared keys without mismatch, and owner exit rolls back active links in 1\,ms while a peer completes 15,048,865 checks without error.
+% 在两个 cgroup 内对四个组件连续执行 104 次发布与回滚时，落入已发布代码的指令指针采样全部严格限于目标作用域，16 路客户端流核对 8,000 个共享键零不一致；持有进程退出可在 1\,ms 内回滚活跃 link，同机邻居进程完成 15,048,865 次检查零错误。
+Finally, two containers sharing open files over the same \texttt{ext4} backing page frames run original \tier{trusted} and updated \tier{verified} versions of \texttt{ovl\_fsync} concurrently without corruption, showing that both trust tiers coexist on shared objects.
+% 最后，两个在同一 \texttt{ext4} 底层页帧上共享已打开文件的容器并发运行原始 \tier{trusted} 与更新后的 \tier{verified} 版 \texttt{ovl\_fsync} 且无损坏，证实两种信任层级可在共享对象上共存。
 
 % \subsection{Empirical Validation of Formal Guarantees}
 % % 并发负载下形式化保证的实证检验

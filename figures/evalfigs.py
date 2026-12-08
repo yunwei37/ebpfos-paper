@@ -89,43 +89,45 @@ fig.legend(handles=leg4, loc="upper center", ncol=2, frameon=False, fontsize=8.4
 fig.tight_layout(pad=0.22, rect=(0, 0, 1, 0.88))
 fig.savefig(HERE / "switching.pdf")
 
-# 3. Use cases (Figure 7): (a) Container verified view vs Native (100%) & gVisor (7.3%), (b) Agent sandboxes vs OverlayFS
-fig, (a1, a2) = plt.subplots(1, 2, figsize=(3.33, 1.80), gridspec_kw={"width_ratios": [1.36, 0.98]})
+# 3. Use cases (Figure 8): AI Agent sandboxes & Bazel 6.5.0 builds vs OverlayFS
+fig, (a1, a2) = plt.subplots(1, 2, figsize=(3.33, 1.80), gridspec_kw={"width_ratios": [1.0, 1.32]})
 
-# (a) Container throughput (% of Native Linux = 100% baseline): gVisor nginx 7.3% vs BPFOS nginx 69.9% & PG 93.3%
-a1.axhline(100.0, color="#374151", linewidth=0.85, linestyle=(0, (3, 2)), zorder=3)
-a1.text(-0.42, 104.0, "Native (100%)", ha="left", va="bottom", fontsize=7.8, color="#374151")
-
-xs_c = [0.0, 1.08, 2.16]
-vals_c = [7.3, 69.9, 93.3]
-cols_c = [RED, BLUE, BLUE]
-a1.bar(xs_c, vals_c, width=0.56, color=cols_c, zorder=2)
-a1.text(0.0, 7.3 + 3.2, "7.3%", ha="center", va="bottom", fontsize=8.3, fontweight="bold", color=RED)
-a1.text(1.08, 69.9 + 3.2, "69.9%", ha="center", va="bottom", fontsize=8.3, fontweight="bold", color=BLUE)
-a1.text(2.16, 103.5, "93.3%", ha="center", va="bottom", fontsize=8.3, fontweight="bold", color=BLUE)
-
-a1.set_xlim(-0.52, 2.70)
-a1.set_ylim(0, 126)
-a1.set_yticks([0, 50, 100], ["0%", "50%", "100%"])
-a1.set_xticks(xs_c, ["gVisor\nnginx", "BPFOS\nnginx", "BPFOS\nPG"], fontsize=8.0)
-a1.set_ylabel("% of native tput", labelpad=1.5)
-a1.set_title("(a) Container view", fontsize=8.9, fontweight="bold", loc="left", pad=5)
+# (a) Agent sandboxes: OverlayFS baseline (25.9K/s) vs BPFOS custom lookup (46.2K/s, 1.8x)
+ws_vals = [25.940, 46.165]
+a1.bar([0.0, 1.05], ws_vals, color=[GRAY, BLUE], width=0.52, zorder=2)
+a1.text(0.0, 25.94 + 1.8, "25.9K", ha="center", va="bottom", fontsize=8.2, fontweight="bold", color="#374151")
+a1.text(1.05, 46.165 + 1.8, "46.2K", ha="center", va="bottom", fontsize=8.4, fontweight="bold", color=BLUE)
+a1.set_xlim(-0.52, 1.57)
+a1.set_ylim(0, 58)
+a1.set_yticks([0, 20, 40], ["0", "20K", "40K"])
+a1.set_xticks([0.0, 1.05], ["Overlay\nFS", "BPFOS"], fontsize=8.1)
+a1.set_ylabel("workspaces/s", labelpad=1.5)
+a1.set_title("(a) Sandboxes", fontsize=8.9, fontweight="bold", loc="left", pad=5)
 tidy(a1)
 
-# (b) Agent sandboxes: OverlayFS baseline (25.9K/s) vs BPFOS custom lookup (46.2K/s)
-ws_vals = [25.940, 46.165]
-a2.bar([0.0, 1.08], ws_vals, color=[GRAY, BLUE], width=0.52, zorder=2)
-a2.text(0.0, 25.94 + 1.8, "25.9K", ha="center", va="bottom", fontsize=8.2, fontweight="bold", color="#374151")
-a2.text(1.08, 46.165 + 1.8, "46.2K", ha="center", va="bottom", fontsize=8.4, fontweight="bold", color=BLUE)
-a2.set_xlim(-0.50, 1.58)
-a2.set_ylim(0, 58)
-a2.set_yticks([0, 20, 40], ["0", "20K", "40K"])
-a2.set_xticks([0.0, 1.08], ["Overlay\nFS", "BPFOS"], fontsize=8.1)
-a2.set_ylabel("workspaces/s", labelpad=1.5)
-a2.set_title("(b) Sandboxes", fontsize=8.9, fontweight="bold", loc="left", pad=5)
+# (b) 64-input Bazel 6.5.0 normalized time vs OverlayFS (100%, lower is better): setup -21.2%, action -15.1%
+a2.axhline(100.0, color="#374151", linewidth=0.80, linestyle=(0, (3, 2)), zorder=3)
+xs_b = [0.0, 1.15]
+w_b = 0.36
+a2.bar([x - w_b / 2 for x in xs_b], [100.0, 100.0], width=w_b, color=GRAY, zorder=2)
+a2.bar([x + w_b / 2 for x in xs_b], [78.8, 84.9], width=w_b, color=BLUE, zorder=2)
+a2.text(0.0 + w_b / 2 + 0.04, 103.5, "-21.2%", ha="center", va="bottom", fontsize=7.9, fontweight="bold", color=BLUE)
+a2.text(1.15 + w_b / 2 + 0.04, 103.5, "-15.1%", ha="center", va="bottom", fontsize=7.9, fontweight="bold", color=BLUE)
+a2.set_xlim(-0.52, 1.72)
+a2.set_ylim(0, 126)
+a2.set_yticks([0, 50, 100], ["0%", "50%", "100%"])
+a2.set_xticks(xs_b, ["Setup", "Action"], fontsize=8.3)
+a2.set_ylabel("norm. time", labelpad=1.5)
+a2.set_title("(b) Bazel 6.5.0", fontsize=8.9, fontweight="bold", loc="left", pad=5)
 tidy(a2)
 
-fig.tight_layout(pad=0.22, w_pad=0.52)
+leg7 = [
+    Patch(facecolor=GRAY, label="OverlayFS (baseline)"),
+    Patch(facecolor=BLUE, label="BPFOS (custom lookup)"),
+]
+fig.legend(handles=leg7, loc="upper center", ncol=2, frameon=False, fontsize=8.2,
+           bbox_to_anchor=(0.5, 1.01), handlelength=0.95, columnspacing=0.8, handletextpad=0.35)
+fig.tight_layout(pad=0.22, rect=(0, 0, 1, 0.88), w_pad=0.52)
 fig.savefig(HERE / "usecases.pdf")
 
 # 4. Fast paths (Figure 8): ONLY Native Linux (1.0x) vs BPFOS verified fast path across all 6 services!

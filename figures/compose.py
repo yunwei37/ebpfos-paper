@@ -46,7 +46,7 @@ a1.text(0.24, -45, "-43%", ha="center", va="top", fontsize=8.1, fontweight="bold
 g1_x = [0.88, 1.11, 1.34]
 a1.bar(g1_x, [105.0, 91.3, -21.6], width=0.20, color=[GRAY, GRAY, RED], zorder=2)
 a1.text(0.88, 109, "+478%", ha="center", va="bottom", fontsize=7.7, fontweight="bold", color="#374151")
-a1.text(1.24, -25, "-22%", ha="left", va="top", fontsize=8.0, fontweight="bold", color=RED)
+a1.text(1.26, -24.5, "-22%", ha="left", va="top", fontsize=7.5, fontweight="bold", color=RED)
 
 g2_x = [1.94, 2.16, 2.38, 2.64]
 a1.bar(g2_x, [15.6, 105.0, 91.3, 37.4], width=0.18, color=BLUE, zorder=2)
