@@ -65,12 +65,12 @@ These limits prevent operators both from upgrading whole subsystems such as \tex
 % 同机混部负载在内核实现与策略上的正面冲突。
 To make full use of server hardware, deployments often pack web servers, databases, caches, real-time control loops, and batch builds in containers and cgroups onto a shared Linux kernel where processes share \texttt{inode}, \texttt{socket}, and page cache objects in memory, yet remain bound to one global implementation of each subsystem.
 % 为充分使用服务器硬件，生产环境常将 Web 服务、数据库、缓存、实时控制环与批处理编译以容器和 cgroup 混部在同一 Linux 内核上，各进程虽在内存中共享 \texttt{inode}、\texttt{socket} 与页缓存对象，却被迫绑定每个子系统的单一全局实现。
-For example, deploying Linux v7.2 \texttt{ext4} globally raises nginx throughput from 18,543 to 18,821 HTTP req/s, yet drops co-located Redis SET throughput from 4,370 to 3,706 req/s.
-% 例如，全局启用 Linux v7.2 的 \texttt{ext4} 虽能将 nginx 吞吐从 18,543 提升至 18,821 HTTP req/s，却使同机 Redis SET 吞吐从 4,370 跌至 3,706 req/s。
+For example, deploying Linux v7.2 \texttt{ext4} globally raises nginx throughput by 1.3\%, yet slows co-located PostgreSQL by 5.8\% and Redis by 3.4\%--4.0\%.
+% 例如，全局启用 Linux v7.2 的 \texttt{ext4} 虽能将 nginx 吞吐提升 1.3\%，却使同机 PostgreSQL 与 Redis 分别放慢 5.8\% 与 3.4\%--4.0\%。
 Scheduler wakeup policies diverge even more sharply across services.
 % 调度器唤醒策略在各服务间的分化更为剧烈。
-Three variants of Linux's fair scheduler wakeup path boost standalone PostgreSQL by 15.6\%, Redis SET and GET by 478\% and 91.3\%, and nginx by 37.4\%, yet applying PostgreSQL's preferred variant to Redis degrades SET and GET by 14.1\% and 43.0\%, and similar conflicts arise across allocator policies between build and test suites.
-% 公平调度器唤醒路径的三个变体分别使单跑的 PostgreSQL 提速 15.6\%、Redis SET 与 GET 提速 478\% 与 91.3\%、nginx 提速 37.4\%，但将适合 PostgreSQL 的变体用于 Redis 会使其 SET 与 GET 倒退 14.1\% 与 43.0\%，类似冲突同样存在于编译与测试负载的分配器策略之间。
+Three variants of Linux's fair scheduler wakeup path boost standalone PostgreSQL by 15.6\%, Redis SET and GET by 478\% and 91.3\%, and nginx by 37.4\%, yet applying PostgreSQL's preferred variant to Redis degrades SET and GET by 14.1\% and 43.0\%, echoing policy conflicts across congestion control, page cache eviction, prefetching, paging, and synchronization~\cite{bbr,cubic,cacheext,fetchbpf,pageflex,syncord}.
+% 公平调度器唤醒路径的三个变体分别使单跑的 PostgreSQL 提速 15.6\%、Redis SET 与 GET 提速 478\% 与 91.3\%、nginx 提速 37.4\%，但将适合 PostgreSQL 的变体用于 Redis 会使其 SET 与 GET 倒退 14.1\% 与 43.0\%，这与拥塞控制、页缓存淘汰、预取、换页及同步原语中已证实的策略冲突相呼应~\cite{bbr,cubic,cacheext,fetchbpf,pageflex,syncord}。
 
 \paragraph{Global security hardening and legacy compatibility.}
 % 全局安全加固与遗留兼容性的耦合。
@@ -83,10 +83,10 @@ Operators must therefore either impose hardening overhead and compatibility rela
 
 \paragraph{Rapid kernel specialization and iteration with AI agents.}
 % 内核快路径特化与 AI agent 快速迭代。
-Finally, services and AI coding or tuning agents~\cite{kgent,policysmith,schedcp} can now synthesize custom kernel fast paths and subsystem optimizations in seconds: services gain 2.5--14.0$\times$ throughput by answering cached DNS, HTTP, or KV requests along TCP receive paths or chasing disk indices in block completion callbacks, while AI agents generate custom VFS, allocator, and path lookup components to accelerate their own build and test sandboxes.
-% 最后，现代服务以及 AI 编码与调优 agent~\cite{kgent,policysmith,schedcp} 已能在数秒内生成定制的内核快路径与子系统优化：业务服务通过在 TCP 接收路径内直接应答缓存的 DNS、HTTP 或键值请求以及在块完成回调中追踪磁盘索引可获得 2.5--14.0 倍吞吐，AI agent 也能自动合成定制的 VFS、分配器与路径查找组件来加速自身的编译测试沙箱。
-Today, however, safe kernel iteration via eBPF is confined to fixed hooks merged upstream in advance~\cite{schedext}, so testing or deploying changes to arbitrary VFS, TCP, allocator, or scheduler functions outside those hooks still requires maintaining custom kernel forks, rebooting guests, or risking the entire host with unsafe global patches.
-% 然而，现有的 eBPF 安全迭代被限制在预先合入上游的固定钩子之内~\cite{schedext}，要想测试或上线钩子之外任意 VFS、TCP、分配器或调度函数的改动，依然不得不维护定制内核分支、重启客户机，或让整机承担不安全全局补丁的风险。
+Finally, services and AI coding or tuning agents~\cite{kgent,policysmith,schedcp} can now synthesize custom kernel fast paths and subsystem optimizations in seconds: services gain 2.5--14.0$\times$ throughput by answering cached DNS, HTTP, or KV requests along TCP receive paths or chasing disk indices in block completion callbacks, while AI agents generate custom VFS, PID, and path lookup components to accelerate their own build and test sandboxes.
+% 最后，现代服务以及 AI 编码与调优 agent~\cite{kgent,policysmith,schedcp} 已能在数秒内生成定制的内核快路径与子系统优化：业务服务通过在 TCP 接收路径内直接应答缓存的 DNS、HTTP 或键值请求以及在块完成回调中追踪磁盘索引可获得 2.5--14.0 倍吞吐，AI agent 也能自动合成定制的 VFS、PID 与路径查找组件来加速自身的编译测试沙箱。
+Today, however, safe kernel iteration via eBPF is confined to fixed hooks merged upstream in advance~\cite{schedext}, so testing or deploying changes to arbitrary VFS, TCP, memory, or scheduler functions outside those hooks still requires maintaining custom kernel forks, rebooting guests, or risking the entire host with unsafe global patches.
+% 然而，现有的 eBPF 安全迭代被限制在预先合入上游的固定钩子之内~\cite{schedext}，要想测试或上线钩子之外任意 VFS、TCP、内存或调度函数的改动，依然不得不维护定制内核分支、重启客户机，或让整机承担不安全全局补丁的风险。
 
 \subsection{Design Space and Existing Limitations}
 % 设计空间与既有架构局限
