@@ -141,8 +141,8 @@ Running multiple component versions inside one shared kernel address space requi
 % 在同一共享内核地址空间内并发运行多个组件版本需要明确的信任与隔离边界。
 \sys{} protects co-located workloads against accidental memory, termination, and concurrency bugs in components from privileged, cooperative authors such as operators, kernel developers, or AI agents, whereas isolating malicious unprivileged tenants, the threat model of hardware VMs or gVisor, is outside our scope.
 % \sys{} 保护混部负载免受运维人员、内核开发者或 AI agent 等特权合作作者组件中意外内存、终止性与并发缺陷的影响，而硬件虚拟机或 gVisor 所针对的恶意非特权租户隔离不在本文范围内。
-Our trusted computing base (TCB) comprises the compiler, kernel verifier and JIT, publication and view runtime, and x86-TSO hardware.
-% 系统的可信计算基（TCB）包含编译器、内核 verifier 与 JIT、发布与视图运行时以及 x86-TSO 硬件。
+Our trusted computing base (TCB) comprises the compiler, as in native Linux and safe language OSes, together with the kernel verifier and JIT, publication and view runtime, and x86-TSO hardware.
+% 系统的可信计算基（TCB）与原生 Linux 及安全语言操作系统一样包含编译器，此外还包括内核 verifier 与 JIT、发布与视图运行时以及 x86-TSO 硬件。
 To prevent static analysis limits on legacy C from blocking live subsystem upgrades or forcing source rewrites, \sys{} pairs isolated deployment per workload and atomic rollback with three explicit \emph{tiers} per function.
 % 为避免存量 C 代码的静态分析边界阻碍子系统在线升级或迫使开发者重写源码，\sys{} 将按负载隔离灰度与原子回滚同每个函数的三个显式\emph{层级}相结合。
 \tier{verified} functions pass the verifier under the explicit kernel properties logged below to catch memory and termination bugs at load time, and strict scopes such as AI agent tuning or service fast paths admit only \tier{verified} updates.
