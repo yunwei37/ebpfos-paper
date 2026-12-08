@@ -113,7 +113,7 @@ Fourth, because a scope can switch versions while calls are already in flight, a
 \draw[arr] (view.south) -- node[note,right=1.2pt] {direct calls} (43.8,-49.1);
 \draw[arr] (ops.south) -- node[note,right=1.2pt] {indirect calls} (132.2,-49.1);
 \end{tikzpicture}
-\caption{Architecture of \sys{}. (a) At build time, LLVM LTO passes infer safety contracts across C functions, the verifier assigns trust tiers, and the relocatable JIT links machine code into the boot image with native direct calls intact. (b) At runtime, newly loaded versions pass function and component verification, update BPF links atomically, and bind once per operation through sparse kernel views or object operations tables over shared kernel objects.}
+\caption{Architecture of \sys{}. (a) At build time, LLVM LTO passes infer safety contracts, the verifier assigns trust tiers, and the relocatable JIT links machine code into the boot image with direct calls intact. (b) At runtime, new versions pass function and component checks, update BPF links atomically, and bind once per operation via sparse kernel views or operations tables over shared objects.}
 % 图注：\sys{} 整体架构。(a) 构建期，LLVM 分析跨 C 函数推导安全契约，verifier 划分信任层级，可重定位 JIT 将机器码链接进启动镜像并保留原生直接调用。(b) 运行期，新加载版本通过单函数与组件验证，原子更新 BPF link，并在共享内核对象上经稀疏内核视图或对象操作表按操作绑定一次。
 \label{fig:design}
 \end{figure*}

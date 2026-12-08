@@ -67,8 +67,8 @@ We count a function as covered from boot when Kbuild links its JIT output into a
 
 Across all four configurations in Figure~\ref{fig:coverage}, \sys{} compiles all 22,217 to 31,692 configured C functions into eBPF and links them into a bootable eBPF JIT kernel while matching native Linux across all 214 LTP and 125 kselftest programs~\cite{ltp,kselftest}.
 % 在图~\ref{fig:coverage} 的全部四种配置中，\sys{} 将全部 22,217 至 31,692 个配置的 C 函数编译为 eBPF 并链接为可启动的 eBPF JIT 内核，同时在全部 214 个 LTP 与 125 个 kselftest 测试上与原生 Linux 完全一致~\cite{ltp,kselftest}。
-In the largest \emph{isolation} configuration, all 31,692 C functions compile to eBPF and 31,691 execute as eBPF JIT code from boot; the sole unemitted function is an internal \texttt{wbnoinvd} wrapper whose instruction is absent on our test CPU.
-% 在规模最大的 \emph{isolation} 配置下，全部 31,692 个 C 函数均编译为 eBPF，其中 31,691 个从启动起以 eBPF JIT 代码运行；唯一未被 JIT 发射的函数是内部 \texttt{wbnoinvd} 包装函数，因测试机 CPU 不支持该指令而未发射。
+In the largest \emph{isolation} configuration, all 31,692 C functions compile to eBPF and 31,691 execute as eBPF JIT code from boot; the sole unemitted function is an internal \texttt{wbnoinvd} wrapper whose instruction is absent on the guest vCPU.
+% 在规模最大的 \emph{isolation} 配置下，全部 31,692 个 C 函数均编译为 eBPF，其中 31,691 个从启动起以 eBPF JIT 代码运行；唯一未被 JIT 发射的函数是内部 \texttt{wbnoinvd} 包装函数，因客户机 vCPU 不支持该指令而未发射。
 Static verification covers 66.2\% to 70.0\% of all functions, while 91.5\% in \emph{file systems} and 91.8\%, or 29,094 of 31,692 functions, in \emph{isolation} support standalone live replacement and rollback.
 % 静态验证覆盖了 66.2\% 至 70.0\% 的函数，\emph{file systems} 中的 91.5\% 以及 \emph{isolation} 中的 91.8\%（即 31,692 个函数中的 29,094 个）支持独立的在线替换与回滚。
 Of the remaining 2,598 C functions in \emph{isolation}, the kernel reclaims 1,988, or 76.5\%, in \texttt{.init.text} once boot finishes, while 609 belong to \sys{}'s TCB or \texttt{noinstr} and inlined helpers that update atomically with their root component alongside the unemitted \texttt{wbnoinvd} wrapper, meaning nearly every runtime function outside the TCB is live replaceable after boot.
@@ -79,7 +79,7 @@ To confirm that code compiled to eBPF, including \tier{verified} functions, actu
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/coverage.pdf}
-\caption{eBPF compilation and verification coverage across four kernel configurations; markers show functions replaceable at runtime.}
+\caption{eBPF compilation and verification coverage across four kernel configurations; markers show functions dynamic replaceable.}
 % 图注：四种内核配置下的 eBPF 编译与验证覆盖率，黑色竖线标示支持运行期在线替换的函数数量。
 \label{fig:coverage}
 \end{figure}
@@ -128,6 +128,8 @@ Published Linux v7.2 ext4 (842 programs) & +24.2\,MB JIT code \\
 
 Because calls inside the kernel remain native direct calls, runtime overhead stays between 1.4\% and 6.7\% on compilation, key value, and database workloads and reaches 14.2\% on \texttt{nginx}, where short HTTP requests most expose suppressed LTO inlining across replaceable entries, task system call dispatch, and 10 register eBPF JIT prologues (Table~\ref{tab:cost}).
 % 由于内核内部调用保持为原生直接调用，编译、键值与数据库负载的运行开销保持在 1.4\% 至 6.7\% 之间，仅在短 HTTP 请求最密集暴露可替换入口抑制跨函数 LTO 内联、任务系统调用分发及 10 寄存器 eBPF JIT 序言开销的 \texttt{nginx} 上达到 14.2\%（表~\ref{tab:cost}）。
+In ten syscall microbenchmark cycles with a \tier{verified} \texttt{task\_rule\_resolve} avoiding default per-task table copies, overhead spans 1.02$\times$ on key-value work and 1.11$\times$--1.15$\times$ on \texttt{exec}, \texttt{read}, \texttt{pipe}, \texttt{write}, and \texttt{getpid} to 1.30$\times$ on \texttt{stat} and 1.43$\times$ on \texttt{socket}, matching 158 LTP tests.
+% 在搭载经验证的 \texttt{task\_rule\_resolve} 组件（避免为默认任务拷贝每任务系统调用表）的十轮交替系统调用微基准测试中，开销分布从键值操作 1.02$\times$ 及 \texttt{exec}、\texttt{read}、\texttt{pipe}、\texttt{write}、\texttt{getpid} 的 1.11$\times$--1.15$\times$ 到 \texttt{stat} 1.30$\times$ 与 \texttt{socket} 1.43$\times$，全部 158 项 LTP 测试完全一致。
 On the space side, JIT alignment and relocation metadata add 14.8\,MiB at boot, while dynamically loaded programs allocate executable pages that the kernel frees once rolled back and active calls return, avoiding unbounded memory growth.
 % 在空间方面，JIT 对齐与重定位元数据在启动期增加 14.8\,MiB 内存，动态加载程序分配可执行页，并在回滚且活跃调用返回后由内核释放，不会带来持续累积的内存增长。
 
@@ -139,8 +141,8 @@ We next ask whether \sys{} can upgrade entire core subsystems from newer Linux r
 % 接下来我们检验 \sys{} 能否在应用持续承压时在线升级来自新版本 Linux 的完整核心子系统（RQ3，对应第三项设计目标）。
 Whereas conventional eBPF extensions and live patching cannot replace whole file systems, network drivers, or scheduling classes without reboots or detaching active resources, we test three upstream subsystems exercising interrupt packet I/O, continuous CPU scheduling, and stateful mounted storage.
 % 传统 eBPF 扩展与热补丁无法在不重启或断开活跃资源的前提下替换完整的文件系统、网卡驱动或调度类，为此我们选取分别代表中断包处理、高频 CPU 调度与有状态挂载存储的三个上游子系统进行实测。
-First, to verify batch scaling, a running guest loads 7,612 \tier{verified} and 4,195 \tier{trusted} functions from its image and redirects 4,605 entries while Redis serves 1,953,569 commands over 30\,s without disruption.
-% 首先，为验证批量扩展能力，运行中的客户机在 Redis 于 30\,s 内持续处理 1,953,569 条命令期间动态加载了镜像中的 7,612 个 \tier{verified} 函数与 4,195 个 \tier{trusted} 函数，并零中断重定向了 4,605 个函数入口。
+First, loading 7,612 \tier{verified} and 4,195 \tier{trusted} bytecode programs live in a 7\,GiB guest redirects 4,605 entries while Redis serves 1,953,569 commands over 30\,s without disruption, yet verifying those 11,807 programs at runtime takes 4.1\,h and triggers 16 verifier OOM kills, motivating build-time AOT linking.
+% 首先，为验证批量扩展能力并量化构建期 AOT 链接的必要性，在 7\,GiB 客户机中运行期加载 7,612 个 \tier{verified} 与 4,195 个 \tier{trusted} 字节码程序并在 Redis 于 30\,s 内处理 1,953,569 条命令期间零中断重定向 4,605 个入口，但仅运行期验证这 11,807 个程序就耗时 4.1\,小时并触发 16 次 verifier OOM，直接印证了构建期 AOT 链接的必要性。
 
 \paragraph{Upstream \texttt{virtio-net} driver.}
 % 上游 \texttt{virtio-net} 网卡驱动。
@@ -167,7 +169,7 @@ Within 100\,ms of each switch, p99 latencies stay at 218\,ms for PostgreSQL, 8.6
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/switching.pdf}
-\caption{Median live update latency in \sys{} under active load with zero errors across upstream \texttt{ext4} fixes, \texttt{fair\_sched\_class}, and \texttt{virtio-net} versus a full VM reboot.}
+\caption{Median live update latency under active load with zero errors across \texttt{ext4}, \texttt{fair\_sched\_class}, and \texttt{virtio-net} versus VM reboot.}
 % 图注：活跃负载下 \sys{} 在上游 \texttt{ext4} 修复、\texttt{fair\_sched\_class} 与 \texttt{virtio-net} 上的零错误在线更新中位耗时（对比整机重启）。
 \label{fig:switching}
 \end{figure}
@@ -219,7 +221,7 @@ Block index \& real-time loop & Block / timer & disk / process & 5 level block i
 AI Agent customization & VFS / PID / lookup & cgroup & Verified \texttt{filemap\_get\_entry} \& \texttt{alloc\_pid}; 46.2K vs.\ 25.9K workspaces/s; Bazel --15.1\% \\
 \bottomrule
 \end{tabular*}
-\caption{Overview of kernel composition use cases per workload evaluated in \sys{}, spanning file systems, networking, scheduling, memory safety, storage, containers, and real-time control.}
+\caption{Kernel composition use cases in \sys{} across storage, networking, scheduling, safety, containers, and real-time control.}
 % 表注：\sys{} 所评估的按服务内核组合用例总览，覆盖文件系统、网络、调度、内存安全、存储、容器与实时控制。
 \label{tab:usecases}
 \end{table*}
@@ -248,7 +250,7 @@ Each variant accelerates its target service in standalone runs yet hurts neighbo
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/vmcompare.pdf}
-\caption{Enabling slab memory zeroing for PostgreSQL per cgroup on one shared \sys{} kernel versus isolating PostgreSQL in a separate VM across repeated runs with 8 vCPUs and 4\,GiB RAM: (a) activation time, (b) resident memory, and (c) PostgreSQL TPS.}
+\caption{Enabling slab zeroing for PostgreSQL per cgroup on one \sys{} kernel versus a separate VM with 8 vCPUs and 4\,GiB RAM: (a) activation time, (b) resident memory, and (c) PostgreSQL TPS.}
 % 图注：在 8 vCPU、4\,GiB 内存下，于单一共享 \sys{} 内核上仅为 PostgreSQL 的 cgroup 开启 slab 内存清零，对比将其拆入独立虚拟机：(a) 开启耗时，(b) 驻留内存，(c) PostgreSQL TPS。
 \label{fig:vm}
 \end{figure}
