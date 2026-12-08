@@ -79,7 +79,7 @@ To confirm that code compiled to eBPF, including \tier{verified} functions, actu
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/coverage.pdf}
-\caption{eBPF compilation and verification coverage across four kernel configurations, where vertical markers denote functions replaceable while running.}
+\caption{eBPF compilation and verification coverage across four kernel configurations; markers show functions replaceable at runtime.}
 % 图注：四种内核配置下的 eBPF 编译与验证覆盖率，黑色竖线标示支持运行期在线替换的函数数量。
 \label{fig:coverage}
 \end{figure}
@@ -286,7 +286,7 @@ Two further views isolate upstream \texttt{clone\_mnt} and BTF fixes, passing 6 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/fastpath.pdf}
-\caption{Median throughput of verified kernel fast paths per service relative to native Linux.}
+\caption{Median throughput of verified kernel fast paths relative to native Linux.}
 % 图注：经验证的单服务内核快路径相对原生 Linux 的中位吞吐。
 \label{fig:fastpath}
 \end{figure}

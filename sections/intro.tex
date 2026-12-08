@@ -42,7 +42,7 @@
 }
 \node[cell,dashed,fill=gray!10,minimum width=60mm,minimum height=5.8mm] at (146,-35.7) {shared \texttt{inode}, \texttt{socket}, and \texttt{task\_struct} objects};
 \end{tikzpicture}
-\caption{Unmodified Linux forces all workloads onto a single version of each kernel subsystem (left). In \sys{}, each cgroup, process tree, or container dynamically selects its own component versions while operating over the same shared kernel objects (right), with v1 denoting the baseline implementation.}
+\caption{Unmodified Linux forces all workloads onto a single version of each kernel subsystem (left). In \sys{}, each cgroup, process tree, or container dynamically selects its own component versions over the same shared kernel objects (right), with v1 as baseline.}
 % 图注：未修改的 Linux 迫使所有负载共享每个内核子系统的同一版本（左）；而在 \sys{} 中，每个 cgroup、进程树或容器可在同一批共享内核对象上动态选择各自的组件版本（右），其中 v1 表示基线实现。
 \label{fig:idea}
 \end{figure*}
