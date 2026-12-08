@@ -79,8 +79,8 @@ To confirm that code compiled to eBPF, including \tier{verified} functions, actu
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/coverage.pdf}
-\caption{eBPF compilation and verification coverage across four kernel configurations; markers show functions dynamic replaceable.}
-% 图注：四种内核配置下的 eBPF 编译与验证覆盖率，黑色竖线标示支持运行期在线替换的函数数量。
+\caption{eBPF compilation and verification coverage across four kernel configurations. Markers indicate the number of functions that support live replacement.}
+% 图注：四种内核配置下的 eBPF 编译与验证覆盖率。黑色竖线标示支持运行期在线替换的函数数量。
 \label{fig:coverage}
 \end{figure}
 
@@ -163,8 +163,12 @@ Across baseline, global activation, isolation to nginx's cgroup, and rollback, a
 % 在基线、整机启用、仅对 nginx cgroup 启用及回滚四个区间中，全部客户端零错误，吞吐稳定在 PostgreSQL 394--430 TPS、HTTP 18.7K--19.9K req/s、Redis SET 4.1K--4.3K/s 与 Redis GET 4.7K--4.8K/s。
 To check for tail latency spikes during transitions, we trigger 100 publications and 100 rollbacks over 410\,s under continuous load at a median of 0.21\,ms per switch (Figure~\ref{fig:switching}).
 % 为检验高频切换期间是否产生尾延迟尖刺，我们在持续负载下于 410\,s 内触发 100 次发布与 100 次回滚，每次切换中位耗时仅为 0.21\,ms（图~\ref{fig:switching}）。
-Within 100\,ms of each switch, p99 latencies stay at 218\,ms for PostgreSQL, 8.6\,ms for nginx, and 34.2\,ms for Redis SET, within steady native levels of 281, 12.9, and 57.1\,ms with no transition spikes, while toggling a component of two functions along nginx's path 4,000 times during this run completes all 1,223,127 operations on one version without quiescence stalls.
-% 在每次切换前后 100\,ms 窗口内，PostgreSQL、nginx 与 Redis SET 的 p99 延迟分别为 218、8.6 与 34.2\,ms，保持在原生稳态水平（281、12.9 与 57.1\,ms）之内且无切换尖刺；同时在该运行期间对 nginx 路径上的双函数组件连续切换 4,000 次，全部 1,223,127 次操作均完整执行单一版本且无静默停顿。
+Within 100\,ms of each switch, p99 latencies stay at 218\,ms for PostgreSQL, 8.6\,ms for nginx, and 34.2\,ms for Redis SET, within steady native levels of 281, 12.9, and 57.1\,ms with no transition spikes.
+% 在每次切换前后 100\,ms 窗口内，PostgreSQL、nginx 与 Redis SET 的 p99 延迟分别为 218、8.6 与 34.2\,ms，保持在原生稳态水平（281、12.9 与 57.1\,ms）之内且无切换尖刺。
+During this run, we also toggle a two-function component along nginx's path 4,000 times.
+% 在同一次运行中，我们还对 nginx 路径上的双函数组件切换 4,000 次。
+Each of the 1,223,127 operations completes on a single version without a quiescence stall.
+% 这 1,223,127 次操作各自在单一版本上完成，未因等待静默而停顿。
 
 \begin{figure}[t]
 \centering
@@ -242,8 +246,12 @@ First, to resolve the ext4 conflict observed above, publishing the 730 file path
 % 首先，针对上文观测到的 ext4 冲突，通过 772 个程序仅为 nginx 所在 cgroup 发布 Linux v7.2 ext4 的 730 个文件操作路径函数、同时让 PostgreSQL 与 Redis 在同一套挂载 VFS 缓存上保持基线 ext4，各服务读写零错误且文件完整，既避免了整机切换导致的 Redis 吞吐下跌又与恢复基线持平（表~\ref{tab:usecases}）。
 Similarly, on the network path, whereas BPF \texttt{sock\_ops} and \texttt{struct\_ops}~\cite{tcpstructops} switch registered algorithms or reimplement logic in BPF, \sys{} compiles Linux's unmodified C BBR and CUBIC~\cite{bbr,cubic} directly into components and selects BBR by port for HTTP while co-located Redis keeps CUBIC without application or routing changes, matching all 48 measured connections and cutting HTTP p99 latency by 9$\times$ under periodic link buffering (Figure~\ref{fig:compose}b, Table~\ref{tab:usecases}).
 % 类似地，在网络路径上，不同于切换预注册算法或以 BPF 重写逻辑的 BPF \texttt{sock\_ops} 与 \texttt{struct\_ops}~\cite{tcpstructops}，\sys{} 直接将 Linux 未修改的 C 版 BBR 与 CUBIC~\cite{bbr,cubic} 编译为组件，无需改动应用或路由即可按端口为 HTTP 选择 BBR、让同机 Redis 保持 CUBIC，在周期性链路缓冲下使全部 48 条实测连接命中目标算法并将 HTTP p99 延迟降低 9 倍（图~\ref{fig:compose}b、表~\ref{tab:usecases}）。
-On the CPU path, we test three variants of Linux's fair scheduler wakeup path within task affinity masks that wake tasks on the waker's CPU, enqueue directly while holding the target runqueue lock, or keep a task's previous CPU when the waker's CPU is busy.
-% 在 CPU 调度路径上，我们在任务亲和掩码内测试公平调度唤醒路径的三个变体，分别在唤醒核上唤醒、持有目标运行队列锁时直接入队，或在唤醒核繁忙时保留原 CPU。
+On the CPU path, we test three variants of Linux's fair scheduler wakeup path.
+% 在 CPU 调度路径上，我们测试 Linux 公平调度唤醒路径的三个变体。
+Each variant respects task affinity masks.
+% 每个变体都遵守任务的 CPU 亲和掩码。
+The variants wake tasks on the waker's CPU, enqueue tasks directly while holding the target runqueue lock, or keep a task on its previous CPU when the waker's CPU is busy.
+% 三个变体分别在唤醒方的 CPU 上唤醒任务、在持有目标运行队列锁时直接将任务入队，或在唤醒方的 CPU 繁忙时让任务留在原 CPU 上。
 Each variant accelerates its target service in standalone runs yet hurts neighboring services when applied globally, including a 21.6\% nginx regression under the waker variant, whereas selecting each cgroup's preferred variant preserves those gains with zero peer regressions (Figure~\ref{fig:compose}a, Table~\ref{tab:usecases}).
 % 各变体在单服务测试中虽能加速目标服务，但全局启用会损害邻近负载（其中唤醒核变体导致 nginx 退化 21.6\%），而按 cgroup 选择各自偏好变体即可保留目标收益且实现零同机退化（图~\ref{fig:compose}a、表~\ref{tab:usecases}）。
 
