@@ -9,8 +9,8 @@ Realizing this vision poses three challenges: compiling kernel C into components
 % 实现这一构想面临三大挑战：在零人工注解下将内核 C 代码编译为组件；在不引入逐次调用检查的前提下追踪每个负载的内核执行；以及在并发操作以不同版本访问共享状态时保障安全与一致性。
 We present \sys{}, which processes Linux source through an extended eBPF compiler and JIT, binds component versions once per operation, and enforces safety and consistency with the verifier and formal proofs.
 % 我们提出 \sys{}：它通过扩展的 eBPF 编译器与 JIT 处理 Linux 源码，在单次操作入口绑定组件版本，并借助 verifier 与形式化证明保障安全与一致性。
-\sys{} boots Linux 7.1.8 with 31,691 of 31,692 C functions compiled to eBPF and 66.2\% verified, passes all tests, and runs applications with 1\% to 14\% overhead.
-% \sys{} 启动了将 31,692 个 C 函数中的 31,691 个编译为 eBPF 且其中 66.2\% 通过静态验证的 Linux 7.1.8 内核，通过全部测试，应用运行开销仅为 1\% 至 14\%。
+\sys{} boots Linux 7.1.8 with all 31,692 C functions compiled to eBPF and 66.2\% verified, passes all tests, and runs applications with 1\% to 14\% overhead.
+% \sys{} 启动了将全部 31,692 个 C 函数编译为 eBPF（其中 66.2\% 通过静态验证）的 Linux 7.1.8 内核，通过全部测试，应用运行开销仅为 1\% 至 14\%。
 Under active load, it goes beyond conventional eBPF and kernel extensions to replace and roll back entire subsystems in milliseconds, let co-located workloads run different kernel code per application or request, and reach 2.5$\times$ to 14.0$\times$ native throughput across production services.
 % 在活跃负载下，它突破传统 eBPF 与内核扩展的边界，在毫秒级时间内在线整块替换并回滚子系统，支持混部负载按应用或请求运行不同内核代码，并在真实生产服务上取得 2.5 至 14.0 倍原生吞吐。
 \end{abstract}

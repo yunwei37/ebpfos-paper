@@ -4,7 +4,7 @@
 
 We show that an unmodified monolithic OS can become dynamically composable without rewriting the kernel or restricting extensions to fixed hooks.
 % 本文证明，无需重写内核，也无需将扩展局限于固定钩子，未经重写的单体操作系统同样可以实现动态可组合性。
-\sys{} compiles Linux's C source into eBPF components, turning 31,691 of 31,692 kernel C functions into eBPF JIT code (66.2\% verified) at 1--14\% application overhead.
-% 通过可重定位 AOT JIT 将 Linux 的 C 源码编译为经 verifier 检查的 eBPF 组件，将 31,692 个内核 C 函数中的 31,691 个转化为 eBPF JIT 代码（66.2\% 通过静态验证），应用开销为 1--14\%。
+\sys{} compiles all 31,692 C functions of Linux into eBPF components, with 66.2\% statically verified, at 1--14\% application overhead.
+% \sys{} 将 Linux 全部 31,692 个 C 函数编译为 eBPF 组件，其中 66.2\% 通过静态验证，应用开销为 1--14\%。
 At runtime, \sys{} replaces entire upstream file systems, drivers, and scheduling classes under load with zero errors, runs conflicting per-service implementations over shared objects, reaches 14.0$\times$ native throughput via verified fast paths, and proves concurrent version safety in Lean~4.
 % 在运行期，\sys{} 能在负载下零错误整块在线替换上游文件系统、驱动与调度类，在共享对象上并发运行不同服务实现，通过经验证快路径取得 14.0 倍原生吞吐，并以 Lean~4 证明并发版本安全。
