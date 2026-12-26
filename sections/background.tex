@@ -94,14 +94,14 @@ Today, however, safe kernel iteration via eBPF is confined to fixed hooks merged
 \setlength{\tabcolsep}{0pt}
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lccccc@{}}
 \toprule
-\textbf{Architecture} & \begin{tabular}[b]{@{}c@{}}\textbf{Unmod.}\\ \textbf{Linux}\end{tabular} & \begin{tabular}[b]{@{}c@{}}\textbf{No Fixed}\\ \textbf{Hooks}\end{tabular} & \begin{tabular}[b]{@{}c@{}}\textbf{Per}\\ \textbf{Workload}\end{tabular} & \begin{tabular}[b]{@{}c@{}}\textbf{Shared}\\ \textbf{Objects}\end{tabular} & \begin{tabular}[b]{@{}c@{}}\textbf{Static}\\ \textbf{Safety}\end{tabular} \\
+\textbf{Architecture} & \begin{tabular}[b]{@{}c@{}}\scriptsize\textbf{Unmod.}\\ \scriptsize\textbf{Linux}\end{tabular} & \scriptsize\textbf{Generality} & \begin{tabular}[b]{@{}c@{}}\scriptsize\textbf{Per}\\ \scriptsize\textbf{Workload}\end{tabular} & \begin{tabular}[b]{@{}c@{}}\scriptsize\textbf{Low}\\ \scriptsize\textbf{Overhead}\end{tabular} & \begin{tabular}[b]{@{}c@{}}\scriptsize\textbf{Static}\\ \scriptsize\textbf{Safety}\end{tabular} \\
 \midrule
 Livepatch~\cite{livepatch} & $\checkmark$ & $\triangle$ & -- & $\checkmark$ & -- \\
 eBPF Hooks~\cite{schedext,xrp} & $\checkmark$ & -- & $\triangle$ & $\checkmark$ & $\checkmark$ \\
 Kernel Modules~\cite{rustlinux,rex} & $\checkmark$ & $\triangle$ & -- & $\checkmark$ & $\triangle$ \\
 Microkernels~\cite{minix3,sel4} & -- & $\checkmark$ & -- & -- & $\triangle$ \\
-LibOS / Exokernel~\cite{exokernel,unikraft} & -- & $\checkmark$ & $\triangle$ & -- & -- \\
-Safe Language OS~\cite{theseus,redleaf} & -- & $\checkmark$ & -- & $\triangle$ & $\checkmark$ \\
+LibOS / Exokernel~\cite{exokernel,unikraft} & -- & $\checkmark$ & $\triangle$ & $\triangle$ & -- \\
+Safe Language OS~\cite{theseus,redleaf} & -- & $\checkmark$ & -- & $\checkmark$ & $\checkmark$ \\
 Sandbox / VM~\cite{gvisor,firecracker} & $\checkmark$ & $\checkmark$ & $\triangle$ & -- & -- \\
 \midrule
 \textbf{\sys{}} & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\triangle$ \\
@@ -112,8 +112,8 @@ Sandbox / VM~\cite{gvisor,firecracker} & $\checkmark$ & $\checkmark$ & $\triangl
 \label{tab:design-space}
 \end{table}
 
-Addressing these four scenarios requires five properties summarized in Table~\ref{tab:design-space}: compatibility with \emph{unmodified Linux}, generality with \emph{no fixed hooks} across core paths, dynamic composability \emph{per workload}, monolithic performance and memory sharing over \emph{shared objects} without IPC or VM duplication, and \emph{static safety}.
-% 应对上述四类场景需要表~\ref{tab:design-space} 总结的五项能力：与\emph{未修改 Linux} 的兼容性、覆盖核心路径且\emph{无固定钩子}的通用性、\emph{按负载}动态可组合性、基于\emph{共享对象}免除 IPC 与虚拟机复制的单体性能与内存共享，以及\emph{静态安全}。
+Addressing these four scenarios requires five properties summarized in Table~\ref{tab:design-space}: compatibility with \emph{unmodified Linux}, \emph{generality} across core kernel paths without fixed hooks, dynamic composability \emph{per workload}, \emph{low overhead} in runtime and memory without IPC or VM duplication, and \emph{static safety}.
+% 应对上述四类场景需要表~\ref{tab:design-space} 总结的五项能力：与\emph{未修改 Linux} 的兼容性、覆盖核心路径且不依赖固定钩子的\emph{通用性}、\emph{按负载}动态可组合性、免除 IPC 与虚拟机复制的\emph{低开销}（运行期与内存），以及\emph{静态安全}。
 Here, static safety means verifying memory safety and termination at compile and load time, letting operators and AI agents deploy live updates inside a shared kernel address space without runtime sandboxing overhead or host crashes.
 % 此处，静态安全指在编译期与加载期校验内存安全与终止性，使运维人员与 AI agent 无需承担运行期沙箱开销或整机崩溃风险即可在共享内核地址空间内部署在线更新。
 Inside Linux, live patching~\cite{livepatch} redirects individual functions via \texttt{ftrace} and uses task transitions, stack checks, RCU~\cite{rcu}, and manual state callbacks or revert paths to converge the whole host onto one patch version, but lacks static verification and cannot update whole subsystems, swap operations tables, or run concurrent versions per workload.

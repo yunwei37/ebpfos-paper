@@ -36,10 +36,10 @@ def tidy(ax, grid="y"):
 
 # 1. Coverage (Figure 3): keep horizontal stacked bar layout, crisp large fonts
 CONF = ["minimal", "network", "file systems", "isolation"]
-VERIFIED = [15540, 18794, 20539, 20980]
-TRUSTED = [6676, 8072, 10198, 10711]
+VERIFIED = [15540, 18794, 20539, 24362]
+TRUSTED = [6676, 8072, 10198, 7329]
 LIVE = [20117, 24327, 28132, 29094]
-SHARE = ["69.9%", "70.0%", "66.8%", "66.2%"]
+SHARE = ["69.9%", "70.0%", "66.8%", "76.9%"]
 
 fig, ax = plt.subplots(figsize=(3.33, 1.40))
 ys = list(range(len(CONF)))[::-1]
@@ -54,10 +54,10 @@ ax.set_yticks(ys, CONF, fontsize=9.0)
 ax.set_xlabel("C function definitions (thousands)", fontsize=9.2)
 ax.set_xlim(0, 33.5)
 tidy(ax, grid="x")
-ax.legend(handles=[b1, b2, s1], loc="lower center", ncol=3, frameon=False, fontsize=7.9,
-          bbox_to_anchor=(0.43, 1.0), handlelength=0.9, columnspacing=0.45, handletextpad=0.25, markerscale=0.82)
-fig.tight_layout(pad=0.22)
-fig.savefig(HERE / "coverage.pdf")
+ax.legend(handles=[b1, b2, s1], loc="lower center", ncol=3, frameon=False, fontsize=7.6,
+          bbox_to_anchor=(0.38, 1.0), handlelength=0.85, columnspacing=0.42, handletextpad=0.22, markerscale=0.80)
+fig.tight_layout(pad=0.20)
+fig.savefig(HERE / "coverage.pdf", bbox_inches="tight", pad_inches=0.02)
 
 # 2. Live subsystem replacement (Figure 4): spacious single-panel comparison of live switch time vs kernel reboot baseline
 fig, ax = plt.subplots(figsize=(3.33, 1.36))
