@@ -8,5 +8,5 @@ We show that an unmodified monolithic OS can become dynamically composable witho
 % \sys{} 将 Linux 全部 31,692 个 C 函数编译为 eBPF 组件，其中 76.9\% 通过静态验证，应用开销为 1--14\%。
 At runtime, \sys{} replaces entire upstream file systems, drivers, and scheduling classes under load with zero errors, runs conflicting implementations per service over shared objects, and reaches 14.0$\times$ native throughput via verified fast paths.
 % 在运行期，\sys{} 能在负载下零错误整块在线替换上游文件系统、驱动与调度类，在共享对象上并发运行不同服务实现，并通过经验证快路径取得 14.0 倍原生吞吐。
-We prove concurrent version safety and static admission rules in Lean~4.
-% 我们在 Lean~4 中证明了并发版本安全与静态准入规则。
+We prove concurrent version safety in Lean~4.
+% 我们在 Lean~4 中证明并发版本安全。

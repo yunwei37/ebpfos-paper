@@ -10,12 +10,12 @@ The extended BPF backend, verifier, and x86-64 JIT map a sixth argument register
 % 扩展的 BPF 后端、verifier 与 x86-64 JIT 映射第六个参数寄存器，支持最多 16 字节整数结构体按值传递及双寄存器与缓冲区返回，将 LLVM 单帧栈上限从 512\,B 提升至 32\,KiB（verifier 与 JIT 默认调用链栈上限为 8\,KiB），并将间接调用、per-CPU 访问与早期启动全局变量直接降级为原生 x86 指令。
 Inside KVM, our AOT JIT emits relocatable ELF sections per function preserving kernel patch, exception, and stack unwinding records, and a Kbuild link wrapper swaps those objects into the boot image ahead of final table generation.
 % 在 KVM 中，AOT JIT 为每个函数输出保留内核修补、异常与栈展开记录的可重定位 ELF 节，由 Kbuild 链接包装器在最终元数据表生成前替换进启动镜像。
-At runtime, extended \texttt{bpf()} link commands, batched direct jump patching, sparse page table cloning, and subsystem lifecycle hooks implement atomic publication and dispatch per workload, while the \tier{safe} admission profile enforces kernel blocking closures, per frame lock, RCU, preemption, and reference pairing, resident BTF argument and field write checks, and verified to trusted call gates without trusting compiler annotations.
-% 在运行期，扩展的 \texttt{bpf()} link 命令、成批直接跳转修补、稀疏页表克隆与子系统生命周期钩子共同实现原子发布与按负载分发，同时 \tier{safe} 准入配置在不信任编译器注解的前提下由内核直接强制执行阻塞闭包、按帧锁、RCU、抢占与引用配对、常驻 BTF 参数与字段写校验以及从经验证到可信代码的调用门禁。
+At runtime, extended \texttt{bpf()} link commands, batched direct jump patching, sparse page table cloning, and subsystem lifecycle hooks implement atomic publication and dispatch per workload.
+% 在运行期，扩展的 \texttt{bpf()} link 命令、成批直接跳转修补、稀疏页表克隆与子系统生命周期钩子共同实现原子发布与按负载分发。
 
 Relative to upstream Linux 7.1.8, our kernel modifications total +38,731 / --3,710 LoC across 268 files, including 15,517 LoC in 131 new files, while core subsystems require under 200 LoC of lifecycle hooks and zero specialization logic.
 % 相对上游 Linux 7.1.8，内核改动在 268 个文件上共计 +38,731 / --3,710 行，含 131 个新建文件共 15,517 行，核心业务子系统仅需不足 200 行生命周期钩子且不含任何特化逻辑。
-Most of \sys{}'s complexity stays out of the running kernel in build and verification tools, comprising 159K LoC of C++ and Python compiler passes, a 19K LoC AOT builder, a 60K LoC userspace loader and CLI, 28K LoC of verification and test harnesses, and a 42K LoC Lean~4 formalization across 174 files proving 2,182 theorems and lemmas from Lean's core axioms without \texttt{sorry} or custom axioms.
-% \sys{} 将绝大多数复杂度留在运行中内核之外的离线构建与验证工具中，包含 159K 行 C++ 与 Python 编译 pass、19K 行 AOT 构建器、60K 行用户态加载器与 CLI、28K 行验证与测试工具，以及分布在 174 个文件、仅基于 Lean 核心公理且不含 \texttt{sorry} 或自定义公理、证明 2,182 条定理与引理的 42K 行 Lean~4 形式化模型。
+Most of \sys{}'s complexity stays out of the running kernel in build and verification tools, comprising 159K LoC of C++ and Python compiler passes, a 19K LoC AOT builder, a 60K LoC userspace loader and CLI, 36K LoC of verification and test harnesses, and a 42K LoC Lean~4 formalization across 174 files proving 2,182 theorems and lemmas from Lean's core axioms without \texttt{sorry} or custom axioms.
+% \sys{} 将绝大多数复杂度留在运行中内核之外的离线构建与验证工具中，包含 159K 行 C++ 与 Python 编译 pass、19K 行 AOT 构建器、60K 行用户态加载器与 CLI、36K 行验证与测试工具，以及分布在 174 个文件、仅基于 Lean 核心公理且不含 \texttt{sorry} 或自定义公理、证明 2,182 条定理与引理的 42K 行 Lean~4 形式化模型。
 We develop \sys{} using coding agents powered by local models; the architecture, formal model, experimental evaluation, and design insights were directed and validated by the authors.
 % \sys{} 的系统工程开发采用了本地模型驱动的 coding agent 辅助，设计、形式化模型、实验评估与分析洞察均由作者主导并验证。
