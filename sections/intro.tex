@@ -88,8 +88,8 @@ At build time, \sys{} analyzes the kernel through an extended eBPF compiler to i
 % 在构建期，\sys{} 通过扩展的 eBPF 编译器自动推导安全契约，将每个函数显式划分为 \tier{verified}、\tier{trusted} 或 \tier{native} 层级，并将 JIT 代码链接进启动镜像以保持内核内部的原生直接调用。
 At runtime, a verified \emph{selection rule} binds component versions once when a system call or I/O operation enters the kernel, maps the chosen code through kernel page tables or operations tables, and carries that binding across asynchronous work, letting workloads evolve subsystems or add safe fast paths anywhere without predefined hooks or reboots.
 % 在运行期，经验证的\emph{选择规则}在系统调用或 I/O 操作进入内核时绑定一次版本，通过内核页表或操作表映射所选代码并沿异步工作传递，使负载无需预定义钩子或重启即可演进子系统或注入安全的快路径。
-Finally, to protect shared kernel objects across concurrent versions and live updates, \sys{} checks layout and data contracts before committing reversible updates, backed by a Lean~4 formal proof of version consistency, workload isolation, and atomic rollback.
-% 最后，为在并发多版本与在线更新下保护共享内核对象，\sys{} 在提交可逆更新前校验布局与数据契约，并以 Lean~4 形式化模型证明版本一致性、负载隔离与原子回滚。
+Finally, to protect shared kernel objects across concurrent versions and live updates, \sys{} checks layout and data contracts before committing reversible updates, removes the compiler from the runtime TCB for dynamic \tier{safe} updates by verifying contracts directly against fixed boot metadata and operator policies, and backs both concurrency and admission rules with Lean~4 formal proofs.
+% 最后，为在并发多版本与在线更新下保护共享内核对象，\sys{} 在提交可逆更新前校验布局与数据契约，针对动态 \tier{safe} 更新直接对照启动期固定元数据与运维策略校验契约以将编译器移出运行期 TCB，并以 Lean~4 形式化模型证明并发安全与静态准入规则。
 
 Applied to Linux 7.1.8 with cgroups, namespaces, networking, and ext4, \sys{} compiles all 31,692 C functions to eBPF and verifies 76.9\% statically, passes all 214 LTP and 125 kselftest programs, and runs applications with 1\% to 14\% overhead.
 % 将这一设计应用于启用 cgroup、namespace、网络与 ext4 的 Linux 7.1.8，\sys{} 将全部 31,692 个 C 函数编译为 eBPF 并静态验证其中 76.9\%，通过全部 214 个 LTP 与 125 个 kselftest 测试，应用运行开销仅为 1\% 至 14\%。
@@ -97,8 +97,8 @@ Under continuous load, \sys{} replaces and rolls back entire upstream subsystems
 % 在持续负载下，\sys{} 零错误在线整块替换并回滚了 ext4、\texttt{virtio-net} 与公平调度类等完整上游子系统，驱动与调度器切换耗时低于一毫秒。
 Across ten workloads spanning databases, web and DNS servers, Wine, and Bazel, \sys{} supports adaptations beyond conventional eBPF extensions: isolating conflicting upgrades, applying security hardening and legacy compatibility per service or process, letting AI coding agents safely deploy kernel specializations in their own cgroup, and delivering 2.5$\times$ to 14.0$\times$ native throughput via verified fast paths.
 % 在涵盖数据库、Web 与 DNS 服务器、Wine 及 Bazel 等十类生产负载的评估中，\sys{} 实现了传统 eBPF 钩子无法支持的动态定制：隔离混部冲突升级，按服务或进程启用安全加固与遗留兼容，支持 AI 编码 agent 在自身 cgroup 内安全部署内核特化组件，并通过经验证的快路径取得 2.5 至 14.0 倍原生吞吐。
-\sys{} is open source.
-% \sys{} 已开源。
+\sys{} is open source at \url{https://github.com/eunomia-bpf/ebpfos}.
+% \sys{} 已在 \url{https://github.com/eunomia-bpf/ebpfos} 开源。
 
 \paragraph{Contributions.}
 % 贡献。
@@ -110,8 +110,8 @@ This paper makes four contributions:
 % \textbf{将 Linux 编译为 eBPF 组件：}将未修改的 Linux C 函数转化为可替换且保留直接调用的 eBPF 组件（\S\ref{sec:compile}--\S\ref{sec:aot}）。
 \item \textbf{Runtime for concurrent versions:} Binding component versions once per operation via kernel page tables, operations tables, and asynchronous work (\S\ref{sec:scope}).
 % \textbf{面向并发版本的运行时：}通过内核页表、操作表与异步工作传递，在单次操作入口绑定组件版本（\S\ref{sec:scope}）。
-\item \textbf{Formal concurrency proofs:} A Lean~4 model proving version consistency, workload isolation, and atomic rollback over shared memory (\S\ref{sec:safety}).
-% \textbf{形式化并发证明：}构建 Lean~4 模型，证明共享内存上的版本一致性、负载隔离与原子回滚（\S\ref{sec:safety}）。
+\item \textbf{Formal concurrency and admission proofs:} A Lean~4 model proving version consistency, workload isolation, atomic rollback, and \tier{safe} static admission rules over shared memory (\S\ref{sec:safety}).
+% \textbf{形式化并发与准入证明：}构建 Lean~4 模型，证明共享内存上的版本一致性、负载隔离、原子回滚及 \tier{safe} 静态准入规则（\S\ref{sec:safety}）。
 \item \textbf{Linux implementation and evaluation:} Compiling the Linux kernel, live replacement of whole subsystems, concurrent version execution, and verified fast paths (\S\ref{sec:impl}, \S\ref{sec:eval}).
 % \textbf{Linux 实现与评估：}完成整核编译、完整子系统在线替换、并发版本共存与经验证快路径评估（\S\ref{sec:impl}、\S\ref{sec:eval}）。
 \end{itemize}

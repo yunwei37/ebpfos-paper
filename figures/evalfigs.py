@@ -82,7 +82,7 @@ ax.set_ylabel("switch / downtime", labelpad=2)
 tidy(ax)
 leg4 = [
     Patch(facecolor=RED, label="Baseline reboot"),
-    Patch(facecolor=BLUE, label="BPFOS live update (0 errors)"),
+    Patch(facecolor=BLUE, label="eBPFOS live update (0 errors)"),
 ]
 fig.legend(handles=leg4, loc="upper center", ncol=2, frameon=False, fontsize=8.4,
            bbox_to_anchor=(0.5, 1.01), handlelength=0.95, columnspacing=0.9, handletextpad=0.35)
@@ -92,7 +92,7 @@ fig.savefig(HERE / "switching.pdf")
 # 3. Use cases (Figure 8): AI Agent sandboxes & Bazel 6.5.0 builds vs OverlayFS
 fig, (a1, a2) = plt.subplots(1, 2, figsize=(3.33, 1.56), gridspec_kw={"width_ratios": [1.0, 1.32]})
 
-# (a) Agent sandboxes: OverlayFS baseline (25.9K/s) vs BPFOS custom lookup (46.2K/s, 1.8x)
+# (a) Agent sandboxes: OverlayFS baseline (25.9K/s) vs eBPFOS custom lookup (46.2K/s, 1.8x)
 ws_vals = [25.940, 46.165]
 a1.bar([0.0, 1.05], ws_vals, color=[GRAY, BLUE], width=0.52, zorder=2)
 a1.text(0.0, 25.94 + 1.8, "25.9K", ha="center", va="bottom", fontsize=8.2, fontweight="bold", color="#374151")
@@ -100,7 +100,7 @@ a1.text(1.05, 46.165 + 1.8, "46.2K", ha="center", va="bottom", fontsize=8.4, fon
 a1.set_xlim(-0.52, 1.57)
 a1.set_ylim(0, 58)
 a1.set_yticks([0, 20, 40], ["0", "20K", "40K"])
-a1.set_xticks([0.0, 1.05], ["Overlay\nFS", "BPFOS"], fontsize=8.1)
+a1.set_xticks([0.0, 1.05], ["Overlay\nFS", "eBPFOS"], fontsize=8.1)
 a1.set_ylabel("workspaces/s", labelpad=1.5)
 a1.set_title("(a) Sandboxes", fontsize=8.9, fontweight="bold", loc="left", pad=5)
 tidy(a1)
@@ -123,14 +123,14 @@ tidy(a2)
 
 leg7 = [
     Patch(facecolor=GRAY, label="OverlayFS (baseline)"),
-    Patch(facecolor=BLUE, label="BPFOS (custom lookup)"),
+    Patch(facecolor=BLUE, label="eBPFOS (custom lookup)"),
 ]
 fig.legend(handles=leg7, loc="upper center", ncol=2, frameon=False, fontsize=8.2,
            bbox_to_anchor=(0.5, 1.01), handlelength=0.95, columnspacing=0.8, handletextpad=0.35)
 fig.tight_layout(pad=0.22, rect=(0, 0, 1, 0.88), w_pad=0.52)
 fig.savefig(HERE / "usecases.pdf")
 
-# 4. Fast paths (Figure 8): ONLY Native Linux (1.0x) vs BPFOS verified fast path across all 6 services!
+# 4. Fast paths (Figure 8): ONLY Native Linux (1.0x) vs eBPFOS verified fast path across all 6 services!
 SVC = ["BIND", "Unbound", "Apache", "nginx", "Memc.\nGET", "Redis\nGET"]
 NAT_V = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
 VE = [14.0, 11.6, 11.0, 5.7, 2.9, 2.5]
@@ -139,7 +139,7 @@ fig, ax = plt.subplots(figsize=(3.33, 1.44))
 xs = list(range(len(SVC)))
 w = 0.34
 p_na = ax.bar([x - w / 2 for x in xs], NAT_V, width=w, color=GRAY, label="Native Linux (1.0x)", zorder=2)
-p_ve = ax.bar([x + w / 2 for x in xs], VE, width=w, color=BLUE, label="BPFOS verified fast path", zorder=2)
+p_ve = ax.bar([x + w / 2 for x in xs], VE, width=w, color=BLUE, label="eBPFOS verified fast path", zorder=2)
 
 for x, v in zip(xs, VE):
     ax.text(x + w / 2, v + 0.38, f"{v:.1f}x", ha="center", va="bottom", fontsize=8.4, fontweight="bold", color=BLUE)
