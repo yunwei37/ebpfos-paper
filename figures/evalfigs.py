@@ -90,7 +90,7 @@ fig.tight_layout(pad=0.22, rect=(0, 0, 1, 0.88))
 fig.savefig(HERE / "switching.pdf")
 
 # 3. Use cases (Figure 8): AI Agent sandboxes & Bazel 6.5.0 builds vs OverlayFS
-fig, (a1, a2) = plt.subplots(1, 2, figsize=(3.33, 1.56), gridspec_kw={"width_ratios": [1.0, 1.32]})
+fig, (a1, a2) = plt.subplots(1, 2, figsize=(3.33, 1.40), gridspec_kw={"width_ratios": [1.0, 1.32]})
 
 # (a) Agent sandboxes: OverlayFS baseline (25.9K/s) vs eBPFOS custom lookup (46.2K/s, 1.8x)
 ws_vals = [25.940, 46.165]

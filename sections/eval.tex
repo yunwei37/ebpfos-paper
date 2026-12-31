@@ -69,8 +69,8 @@ Across all four configurations in Figure~\ref{fig:coverage}, \sys{} compiles all
 % 在图~\ref{fig:coverage} 的全部四种配置中，\sys{} 将全部 22,217 至 31,692 个配置的 C 函数编译为 eBPF 并链接为可启动的 eBPF JIT 内核，同时在全部 214 个 LTP 与 125 个 kselftest 测试上与原生 Linux 完全一致~\cite{ltp,kselftest}。
 In the largest \emph{isolation} configuration, all 31,692 C functions compile to eBPF and 31,691 execute as eBPF JIT code from boot; the sole unemitted function is an internal \texttt{wbnoinvd} wrapper whose instruction is absent on the guest vCPU.
 % 在规模最大的 \emph{isolation} 配置下，全部 31,692 个 C 函数均编译为 eBPF，其中 31,691 个从启动起以 eBPF JIT 代码运行；唯一未被 JIT 发射的函数是内部 \texttt{wbnoinvd} 包装函数，因客户机 vCPU 不支持该指令而未发射。
-Static verification covers 66.8\% to 76.9\% of all functions (24,362 of 31,692, or 76.9\%, in \emph{isolation}, and 80.6\% of the 30,226 functions completing within verifier budgets), while 91.5\% in \emph{file systems} and 91.8\%, or 29,094 of 31,692 functions, in \emph{isolation} support standalone live replacement and rollback.
-% 静态验证覆盖了 66.8\% 至 76.9\% 的函数（其中 \emph{isolation} 为 31,692 个函数中的 24,362 个，占 76.9\%，在未触发 verifier 预算上限的 30,226 个函数中占 80.6\%），\emph{file systems} 中的 91.5\% 以及 \emph{isolation} 中的 91.8\%（即 31,692 个函数中的 29,094 个）支持独立的在线替换与回滚。
+Static verification covers 66.8\% to 76.9\% of all functions (24,362 of 31,692, or 76.9\%, in \emph{isolation}, and 80.6\% within verifier budgets), while 91.5\% in \emph{file systems} and 91.8\%, or 29,094 of 31,692 functions, in \emph{isolation} support standalone live replacement and rollback.
+% 静态验证覆盖了 66.8\% 至 76.9\% 的函数（其中 \emph{isolation} 为 31,692 个函数中的 24,362 个，占 76.9\%，在未超验证预算函数中占 80.6\%），\emph{file systems} 中的 91.5\% 以及 \emph{isolation} 中的 91.8\%（即 31,692 个函数中的 29,094 个）支持独立的在线替换与回滚。
 Of the remaining 2,598 C functions in \emph{isolation}, the kernel reclaims 1,988, or 76.5\%, in \texttt{.init.text} once boot finishes, while 609 belong to \sys{}'s TCB or \texttt{noinstr} and inlined helpers that update atomically with their root component alongside the unemitted \texttt{wbnoinvd} wrapper, meaning nearly every runtime function outside the TCB is live replaceable after boot.
 % 在 \emph{isolation} 其余 2,598 个 C 函数中，内核在启动完成后释放 1,988 个（占 76.5\%）\texttt{.init.text} 函数，609 个属于 \sys{} 自身的 TCB 或随根组件整包原子更新的 \texttt{noinstr} 与内联辅助函数，外加上述唯一 1 个 \tier{native} 包装函数，意味着启动后除 TCB 外的几乎所有运行期函数均可在线替换。
 To confirm that code compiled to eBPF, including \tier{verified} functions, actually covers core workload hot paths, we sampled the instruction pointer while running nginx, Redis, PostgreSQL, ROS~2, and an LLVM build, observing 1,165 distinct eBPF functions actively executing with native direct calls intact, including 24 direct calls in \texttt{ext4\_file\_write\_iter} and 3 in \texttt{tcp\_sendmsg}, while tracing all 2,218 kernel functions exercised by PostgreSQL and nginx shows that 1,368, or 61.7\%, pass static verification.
@@ -306,8 +306,8 @@ In storage and timers, chasing a five level index over 2,097,152 keys inside one
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/usecases.pdf}
-\caption{AI Agent sandboxes and builds relative to OverlayFS: (a) workspace creation and removal throughput, and (b) normalized 64 input Bazel~6.5.0 setup and action time (lower is better).}
-% 图注：相对于 OverlayFS 的 AI Agent 沙箱与构建加速：(a) 工作区创建与销毁吞吐，(b) 64 输入 Bazel~6.5.0 准备与动作归一化耗时（越低越好）。
+\caption{AI Agent sandboxes and builds vs.\ OverlayFS: (a) workspace throughput and (b) normalized 64 input Bazel~6.5.0 time.}
+% 图注：相对 OverlayFS 的 AI Agent 沙箱与构建加速：(a) 工作区吞吐，(b) 64 输入 Bazel~6.5.0 归一化耗时。
 \label{fig:usecases}
 \end{figure}
 
